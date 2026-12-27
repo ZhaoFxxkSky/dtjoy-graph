@@ -12,6 +12,32 @@ async function openFixture(page: Page) {
   await page.goto('/vue-workspace-fixture.html')
 }
 
+test('Vue 受控对齐固定可见选中的基准，等距分布忽略隐藏的基准', async ({ page }) => {
+  await openFixture(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const node = (id: string) => page.locator('.ec-node[data-node-id="' + id + '"]')
+  const moves = page.locator('#moves')
+  await node('pay').press('Enter')
+  await node('report').press('Shift+Enter')
+  await button('顶对齐 order').click()
+  await button('切换只读').click()
+  await button('顶对齐 report').click()
+  await expect(moves).toHaveText('0')
+  await button('切换只读').click()
+  const anchorBox = await node('report').boundingBox()
+  await button('顶对齐 report').click()
+  await button('顶对齐 report').click()
+  await expect(moves).toHaveText('1')
+  expect(await node('report').boundingBox()).toEqual(anchorBox)
+  await expect(node('pay')).toHaveAttribute('transform', 'translate(265 100)')
+  await node('order').press('Shift+Enter')
+  await button('水平等距').click()
+  await expect(moves).toHaveText('2')
+  await expect(node('pay')).toHaveAttribute('transform', 'translate(250 100)')
+  await expect(node('order')).toHaveAttribute('transform', 'translate(0 0)')
+  await expect(node('report')).toHaveAttribute('transform', 'translate(500 100)')
+})
+
 test('Vue 小地图按实际视口导航，缩放、拖动和居中保持只读选区与坐标', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

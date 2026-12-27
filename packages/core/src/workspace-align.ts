@@ -138,12 +138,13 @@ function distribute(axis: Axis, moving: Entry[], out: Map<string, WorkspacePosit
 }
 
 /**
- * Return fresh centre positions for all visible boxes in input order. Align to the
- * selection bounds or space the boxes between fixed endpoints. Distribution is a
- * no-op with fewer than three visible selected boxes or insufficient room.
+ * Return fresh centre positions for all visible boxes in input order. Align to
+ * the selection bounds or to a fixed selected box. An anchor outside the visible
+ * selection leaves positions unchanged. Distribution ignores the anchor and
+ * requires at least three visible selected boxes and room between the endpoints.
  */
 export function alignWorkspace(
-  boxes: ReadonlyMap<string, WorkspaceBox>, ids: readonly string[], command: WorkspaceAlignment,
+  boxes: ReadonlyMap<string, WorkspaceBox>, ids: readonly string[], command: WorkspaceAlignment, anchorId?: string,
 ): Map<string, WorkspacePosition> {
   let axis: Axis
   switch (command) {
@@ -158,16 +159,27 @@ export function alignWorkspace(
   const { moving } = partition(boxes, ids)
   const out = new Map<string, WorkspacePosition>()
   for (const [id, { x, y }] of boxes) out.set(id, { x, y })
-  if (moving.length < 2) return out
   if (command === 'distributeX' || command === 'distributeY') {
     distribute(axis, moving, out)
     return out
   }
-  const { min, max, mid } = span(axis, moving)
+  if (anchorId !== undefined && typeof anchorId !== 'string') throw new TypeError('Expected a string id')
+  if (moving.length < 2) return out
+  const factor = command === 'left' || command === 'top' ? 0.5
+    : command === 'right' || command === 'bottom' ? -0.5 : 0
+  let target: number, referenceSize = 0
+  if (anchorId === undefined) {
+    const { min, max, mid } = span(axis, moving)
+    target = factor > 0 ? min : factor < 0 ? max : mid
+  } else {
+    const anchor = moving.find(([id]) => id === anchorId)?.[1]
+    if (!anchor) return out
+    target = anchor[axis]
+    referenceSize = size(axis, anchor)
+  }
   for (const [id, box] of moving) {
-    const half = size(axis, box) / 2
-    out.get(id)![axis] = command === 'left' || command === 'top' ? min + half
-      : command === 'right' || command === 'bottom' ? max - half : mid
+    // Subtract sizes first so equal-sized cards retain the exact anchor coordinate.
+    if (id !== anchorId) out.get(id)![axis] = finite(target + factor * (size(axis, box) - referenceSize))
   }
   return out
 }

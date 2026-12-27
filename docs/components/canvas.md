@@ -175,7 +175,9 @@ function save(next: Map<string, WorkspacePosition> | null) {
 
 ## 多选与对齐
 
-提供 `selectedIds` 和 `@selection-change` 后，按住 Shift、Ctrl 或 ⌘ 增减选择。移动已选中的任一卡片会移动整个选区。通过 Vue 模板引用调用 `align(command)`，有位置变化时会触发一次 `@positions` 并返回 `true`。
+提供 `selectedIds` 和 `@selection-change` 后，按住 Shift、Ctrl 或 ⌘ 增减选择。移动已选中的任一卡片会移动整个选区。Vue 模板引用和 React 的 `handleRef` 都提供 `align(command, anchorId?: string)`。坐标变化时返回 `true`，并触发一次 `@positions` 或 `onPositions`。
+
+在[对齐练习](/playground.md?panel=align)中试试切换基准。例如同时选中订单和支付服务，`align('top')` 会对齐到选区顶边，`align('top', 'pay')` 则保持支付服务原位，让订单服务的顶边与它对齐。若指定的基准节点不可见或未选中，对齐返回 `false`。等距分布始终忽略基准节点参数。
 
 | 操作 | 命令 | 条件 |
 | --- | --- | --- |
@@ -183,7 +185,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 | 纵向对齐 | `top`、`middle`、`bottom` | 至少两个可见节点 |
 | 等距分布 | `distributeX`、`distributeY` | 至少三个可见节点，且首尾之间有足够空间 |
 
-`WorkspaceCanvasHandle` 还提供 `getPositions()` 获取当前可见节点的位置副本，`fit()` 重新适应画布并保留手动位置。完整的模板引用和坐标合并示例见 [Vue 二维工作区](/vue-workspace.zh-CN.md)。
+`WorkspaceCanvasHandle` 还提供 `getPositions()` 获取当前可见节点的位置副本，`fit()` 重新适应画布并保留手动位置。参见 [Vue 模板引用和坐标合并](/vue-workspace.zh-CN.md)及[不同高度卡片的对齐计算](/workspace-align.zh-CN.md)。
 
 ## React 接入
 

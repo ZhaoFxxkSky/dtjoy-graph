@@ -2,9 +2,29 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { layoutWorkspace, relationId, validate } from 'dtjoy-graph/headless'
 import { editGraph } from '../docs/.vitepress/demos/playground-edit.ts'
-import { paymentDesign, portExample, presets } from '../docs/.vitepress/demos/playground-data.ts'
+import { paymentDesign, portExample, presets, alignmentExample } from '../docs/.vitepress/demos/playground-data.ts'
+import { checkArrangement } from '../docs/.vitepress/demos/playground-arrange.ts'
 import { portFields } from '../docs/.vitepress/demos/playground-ports.ts'
 import { businessFields } from '../docs/.vitepress/demos/playground-business.ts'
+
+test('arrangement previews anchored moves and counts each new overlap once', () => {
+  const { points, ids } = alignmentExample()
+  const initial = structuredClone(points)
+  assert.equal(checkArrangement(points, ids, 'middle', 'pay').count, 0)
+  assert.equal(checkArrangement(points, ids, 'distributeX', 'pay').count, 0)
+  assert.deepEqual(checkArrangement(points, ids, 'left', 'pay'), { count:2, first:['cashier','payments'] })
+  assert.deepEqual(points, initial)
+})
+
+test('arrangement checks unselected cards, ignores touching edges and pre-existing overlaps', () => {
+  const points = new Map([
+    ['a',{x:0,y:100}], ['b',{x:260,y:0}], ['outside',{x:405,y:100}],
+    ['touch',{x:260,y:160}], ['existing',{x:0,y:101}],
+  ])
+  assert.deepEqual(checkArrangement(points, ['a','b'], 'middle', 'a'), { count:1, first:['b','outside'] })
+  assert.equal(checkArrangement(points, ['a','b'], 'middle', 'b').count, 0)
+  assert.equal(checkArrangement(points, ['a','b'], 'middle', 'outside').count, 0)
+})
 
 test('business card updates bindings and typed values atomically without changing unrelated properties', () => {
   const input = state()

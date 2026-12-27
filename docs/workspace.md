@@ -7,7 +7,7 @@ Both frameworks expose one output port per card by default when editing with `on
 Use React 18 or 19. The SVG entry supports SSR and loads no WebGL, Three.js, Vue or diff code. Three.js is still a package-level peer. For 3D, see [React](react.md) and [Vue](vue.md).
 
 ```sh
-npm install ./dtjoy-graph-0.26.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.27.0-alpha.0.tgz react react-dom three
 ```
 
 ## Large graphs
@@ -140,7 +140,8 @@ export function Topology({ data }: { data: StrataData }) {
 
 - The explicit `routing` prop takes precedence over `view.routing`. The default is `curve`. Orthogonal routes avoid card bounds where possible. Overlapping cards can block all exits. A fallback path then carries `data-blocked="true"`. Edge crossings and label overlap remain possible.
 - Snapping is opt-in. The threshold is measured in screen pixels and defaults to 6. Hold Alt during a drag to bypass it. Guides are transient.
-- `handleRef` exposes `align(command)`, `nudge(dx, dy)`, `getPositions()` and `fit()`. The first two return false when no change can be made. With a controlled view, merge the visible positions from `onPositions` into a new map. On reset, remove only visible entries.
+- `handleRef` exposes `align(command, anchorId?: string)`, `nudge(dx, dy)`, `getPositions()` and `fit()`. The first two return `false` when no change can be made. With a controlled view, merge the visible positions from `onPositions` into a new map. On reset, remove only visible entries.
+- Alignment uses the selection bounds by default. Call `tools.current?.align('top', 'pay')` to keep `pay` in place and align the other selected cards to its top edge, even when their heights differ. Alignment returns `false` if the specified anchor is hidden or unselected. Distribution ignores `anchorId` and keeps both endpoints fixed.
 - Save the routing choice in the view. Older files omit the property and retain curved edges. Older readers may drop the new field on save.
 
 ### Templates and selection copies

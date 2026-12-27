@@ -17,6 +17,7 @@ import PlayFiles from './PlayFiles.vue'
 import PlayIcon from './PlayIcon.vue'
 import PlayDialog from './PlayDialog.vue'
 import PlayInspector from './PlayInspector.vue'
+import PlayArrange from './PlayArrange.vue'
 import PlayCommands from './PlayCommands.vue'
 import './playground.css'
 import './playground-editor.css'
@@ -24,7 +25,7 @@ import './playground-files.css'
 import './playground-design.css'
 import './playground-view.css'
 
-const { current, options, graph, tokens, edge, panel, selection, message, past, future, canvas,
+const { current, options, graph, tokens, edge, panel, selection, message, past, future, canvas, anchor,
   initial, openWorkspace, nameWorkspace, select, configure, changeGraph, showBusiness, edit, reset, travel, setPositions } = usePlayground()
 const root = ref<HTMLElement>()
 const sidebar = ref<HTMLElement>()
@@ -56,6 +57,7 @@ const files = ref<InstanceType<typeof PlayFiles>>()
 const dialog = ref<InstanceType<typeof PlayDialog>>()
 const commands = ref<InstanceType<typeof PlayCommands>>()
 const inspector = ref<InstanceType<typeof PlayInspector>>()
+const arrange = ref<InstanceType<typeof PlayArrange>>()
 const stage = ref<HTMLElement>()
 const emptyPoints = new Map()
 const layouts = [['layered','分层'],['radial','环形'],['grid','网格']] as const
@@ -123,6 +125,10 @@ function shortcut(e: KeyboardEvent) {
   else if (mod && key==='a') selectAll()
   else if (!mod && key==='escape') select([])
   else if (!options.value.editable) return
+  else if (!mod && !e.shiftKey && key==='a' && current.value.ids.length>1) {
+    inspect()
+    nextTick(() => arrange.value?.focusAnchor())
+  }
   else if (mod && key==='g') { if (!e.repeat) createFrame() }
   else if (mod && key==='d' && current.value.ids.length) {
     if (!e.repeat && edit({ type:'duplicate' })) focusItem()
@@ -146,6 +152,7 @@ function shortcut(e: KeyboardEvent) {
               @click="changeGraph(example.id,example.data)">{{ example.name }}</button>
             <button :aria-pressed="current.id==='business'" @click="showBusiness">业务监控</button>
             <span v-if="current.id==='custom'">自定义</span>
+            <span v-if="current.id==='align'">排列练习</span>
           </div>
           <div class="pg-history">
             <button title="添加节点" aria-label="添加节点" :disabled="!options.editable" @click="commands?.open('addNode')">
@@ -205,8 +212,12 @@ function shortcut(e: KeyboardEvent) {
           :editable="options.editable" :edit="edit" :message="message" @clear="message=''" @select="select" />
         <PlayInspector v-else-if="panel==='inspector' && (current.ids.length || edge)" ref="inspector"
           :graph="graph" :ids="current.ids" :styles="current.styles" :edge="edge" :edge-style="current.edge!==undefined ? current.edgeStyles?.get(current.edge) : undefined" :editable="options.editable"
-          :labels="options.showLabels" @edit="edit" @align="canvas?.align($event)" @remove="commands?.open('remove')"
-          @connect="commands?.open('connect')" @reconnect="commands?.open('reconnect')" />
+          :labels="options.showLabels" @edit="edit" @remove="commands?.open('remove')"
+          @connect="commands?.open('connect')" @reconnect="commands?.open('reconnect')">
+          <template #arrange>
+            <PlayArrange v-if="canvas" ref="arrange" :frame="current" :canvas="canvas" v-model:anchor="anchor" />
+          </template>
+        </PlayInspector>
         <div v-else class="pg-body">
           <div class="pg-group">
             <h3>布局方式</h3>

@@ -40,6 +40,8 @@ createApp({
       h('button', { onClick: () => canvas.value?.zoom(3) }, '外部放大'),
       h('button', { onClick: () => canvas.value?.focusNode('report') }, '定位报表'),
       h('button', { onClick: () => canvas.value?.fit() }, '外部适应'),
+      ...['order', 'report'].map(id => h('button', { onClick: () => canvas.value?.align('top', id) }, '顶对齐 ' + id)),
+      h('button', { onClick: () => canvas.value?.align('distributeX', 'outside') }, '水平等距'),
       h('output', { id: 'moves' }, String(moves.value)),
       h(WorkspaceCanvas, {
         ref: canvas, minimap: minimap.value, hideControls: hide.value,

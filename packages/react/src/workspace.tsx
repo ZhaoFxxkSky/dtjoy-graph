@@ -54,7 +54,8 @@ export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNo
 
 /** Commands operate on the current visible selection. Controlled hosts receive onPositions. */
 export interface WorkspaceCanvasHandle {
-  align(command: WorkspaceAlignment): boolean
+  /** Align to the selection or a selected anchor. Distribution ignores the anchor. False if read-only or unchanged. */
+  align(command: WorkspaceAlignment, anchorId?: string): boolean
   nudge(dx: number, dy: number): boolean
   getPositions(): Map<string, WorkspacePosition>
   fit(): void
@@ -484,8 +485,8 @@ function Scene(props: WorkspaceCanvasProps) {
     return commitMove(next)
   }
   useImperativeHandle(props.handleRef,()=>({
-    align(command) {
-      return !readOnly && activeIds.size>1 && commitMove(alignWorkspace(boxes,[...activeIds],command))
+    align(command,anchorId) {
+      return !readOnly && activeIds.size>1 && commitMove(alignWorkspace(boxes,[...activeIds],command,anchorId))
     },
     nudge,
     getPositions:()=>new Map(Array.from(points,([id,p])=>[id,{...p}])),

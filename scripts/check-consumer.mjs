@@ -540,6 +540,7 @@ try {
       })
       assert.deepEqual(api.alignWorkspace(boxes,['a','b','c'],'distributeX').get('b'),{x:250,y:0})
       assert.deepEqual(api.alignWorkspace(boxes,['a','b','c'],'top').get('a'),{x:0,y:-7})
+      assert.deepEqual(api.alignWorkspace(boxes,['a','b','c'],'top','a').get('b'),{x:240,y:7})
       assert.deepEqual(boxes.get('b'),{x:240,y:0,w:146,h:74})
     }
     const grouped = { ...data, groupings: [{ id:'zone', name:'Zone', groups:[{id:'one',name:'One'}] }],
@@ -702,6 +703,7 @@ try {
     }
     export const canvas = createElement(WorkspaceCanvas, props)
     export const changed: boolean | undefined = handleRef.current?.align('distributeY')
+    export const anchored: boolean | undefined = handleRef.current?.align('left','pay')
     export const moved: boolean | undefined = handleRef.current?.nudge(1,0)
     export const positions = handleRef.current?.getPositions()
     handleRef.current?.fit()
@@ -835,7 +837,7 @@ try {
       if (!focused) return undefined
       return handle.getPositions().get('a')?.x
     }
-    const align = (handle: WorkspaceCanvasHandle) => handle.align('middle')
+    const align = (handle: WorkspaceCanvasHandle) => handle.align('middle','pay')
     export const alignInstance = (instance: InstanceType<typeof WorkspaceCanvas>): boolean => align(instance)
     export const local = h(WorkspaceCanvas, props)
     export const overview = h(WorkspaceOverview, { data })

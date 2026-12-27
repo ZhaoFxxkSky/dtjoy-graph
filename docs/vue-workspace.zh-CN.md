@@ -223,7 +223,12 @@ const { view } = readGraphWorkspace(JSON.parse(JSON.stringify(file)))
 
 传入 `selectedIds` 启用受控多选，并用 `@selection-change` 接收新的 ID 数组。普通点击选中一个节点，按住 Shift、Ctrl 或 ⌘ 点击可逐个增减。键盘也可以组合这些修饰键与 Enter 或空格。拖动选中的任一节点会整体移动当前选择，保留节点间距。多选优先于 `selectedId`，切换到节点选择时请清空宿主管理的 `edgeId`。
 
-模板引用上的 `align(command)` 接受 `WorkspaceAlignment`。对齐支持 `left`、`center`、`right`、`top`、`middle`、`bottom`。等距分布支持 `distributeX` 和 `distributeY`，保持首尾卡片位置并调整中间卡片的间隙。操作只处理可见的选中节点，坐标变化时触发一次 `@positions` 并返回 `true`。只读、选择不足、分布空间不足或位置没有变化时返回 `false`。
+模板引用上的 `align(command, anchorId?: string)` 接受 `WorkspaceAlignment` 命令，只处理可见的选中节点。
+
+- `left`、`center`、`right`、`top`、`middle`、`bottom` 默认以选区为基准。在上例中选中支付服务和支付流水，调用 `canvas.value?.align('top', 'pay')` 会固定支付服务，按两张卡片的实际高度对齐顶边。若指定的基准节点不可见或未选中，对齐返回 `false`。
+- `distributeX` 和 `distributeY` 忽略 `anchorId`，保持首尾卡片位置并均分间隙。
+
+坐标变化时触发一次 `@positions` 并返回 `true`。只读、选择不足、分布空间不足或位置没有变化时返回 `false`。
 
 `getPositions(): Map<string, WorkspacePosition>` 返回可见节点的坐标副本，包含自动布局结果和拖动中的预览位置。修改副本不会改变画布。上例可在组件挂载后调用 `if (canvas.value) save(canvas.value.getPositions())` 把自动布局结果合并进宿主管理的位置表。
 

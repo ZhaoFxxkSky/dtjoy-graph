@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { pickText, type StrataData, type WorkspaceNodeStyle, type WorkspaceEdgeStyle, type RelationSpec } from 'dtjoy-graph/headless'
-import type { WorkspaceAlignment } from 'dtjoy-graph/vue/workspace'
 import type { EditCommand } from './playground-edit'
 import PlayColors from './PlayColors.vue'
 import PlayEdgeStyle from './PlayEdgeStyle.vue'
@@ -14,7 +13,7 @@ const props = defineProps<{
   editable: boolean; labels: boolean; edgeStyle?:WorkspaceEdgeStyle
 }>()
 const emit = defineEmits<{
-  edit:[command:EditCommand]; align:[command:WorkspaceAlignment]; remove:[]; connect:[]; reconnect:[]
+  edit:[command:EditCommand]; remove:[]; connect:[]; reconnect:[]
 }>()
 const shapes = [['round','圆角'],['rect','方形'],['pill','胶囊']] as const
 const templates = [['card','标准'],['compact','紧凑'],['detail','详情'],['business','业务']] as const
@@ -22,7 +21,6 @@ const icons = [
   ['auto','自动'],['app','应用'],['service','服务'],['database','数据库'],
   ['people','用户'],['chart','图表'],['cloud','云端'],
 ] as const
-const alignment = [['left','左对齐'],['top','顶对齐'],['distributeX','水平等距'],['distributeY','垂直等距']] as const
 const nodes = computed(() => props.ids.map(id => props.graph.nodes.find(n => n.id === id)!))
 const name = computed(() => props.edge
   ? pickText(props.edge.label,'zh-CN') ?? props.edge.type ?? ''
@@ -59,6 +57,7 @@ defineExpose({ focusName() { field.value?.focus(); field.value?.select() } })
     </div>
     <p v-if="!editable" class="pg-explain">当前为只读模式。可在画布设置中开启「拖动节点」后编辑。</p>
     <fieldset :disabled="!editable">
+      <slot v-if="ids.length > 1" name="arrange" />
       <div v-if="edge" class="pg-endpoints">
         <div>起点 <b>{{ title(edge.source) }}</b><span v-if="edge.sourcePort">{{ edge.sourcePort }}</span></div>
         <div>终点 <b>{{ title(edge.target) }}</b><span v-if="edge.targetPort">{{ edge.targetPort }}</span></div>
@@ -111,10 +110,6 @@ defineExpose({ focusName() { field.value?.focus(); field.value?.select() } })
           <PlayColors label="节点颜色" :value="common('color')" inherit="跟随图层" @change="style({color:$event})" />
         </div>
         <p v-if="!labels" class="pg-explain">已关闭标签，画布只显示节点名称。</p>
-        <div v-if="ids.length > 1" class="pg-align">
-          <button v-for="[key,text] in alignment" :key="key" :disabled="key.startsWith('distribute')&&ids.length<3"
-            @click="emit('align',key)">{{text}}</button>
-        </div>
       </template>
       <PlayEdgeStyle v-else :key="JSON.stringify([edge.id,edge.source,edge.target])" :appearance="edgeStyle"
         @patch="emit('edit',{type:'edgeStyle',patch:$event})" />

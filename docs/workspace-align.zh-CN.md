@@ -27,15 +27,23 @@ for (const id of ids) {
 console.log(preview.get('payment')) // { x: 252, y: 233 }
 console.log(guides) // [{ axis: 'y', value: 270, from: 179, to: 633 }]
 
-// 从原始位置分别试两条命令。
+// 每次都从原始位置开始。
 const all = [...boxes.keys()]
 const top = alignWorkspace(boxes, all, 'top')
+const byPayment = alignWorkspace(boxes, all, 'top', 'payment')
 const row = alignWorkspace(boxes, all, 'distributeX')
 console.log(top.get('payment')) // { x: 250, y: 7 }
+console.log(byPayment.get('payment')) // { x: 250, y: 110 }
+console.log(byPayment.get('ledger')) // { x: 560, y: 103 }
 console.log(row.get('payment')) // { x: 280, y: 110 }
 ```
 
-示例里支付卡片高 74，账本卡片高 60。吸附后，两者底边都在 `y = 270`。执行顶部对齐时，三张卡片顶边都在 `y = -30`，所以支付卡片中心比另外两个中心低 7 个单位。
+吸附后，支付和账本的底边都在 `y = 270`。回到原始位置，试试两种顶部对齐方式。
+
+- **按选区对齐**。选区顶边在 `y = -30`，支付卡片的中心移到 `-30 + 74 / 2 = 7`。
+- **以支付卡片为基准**。支付卡片保持原位，顶边在 `y = 110 - 74 / 2 = 73`。账本卡片高 60，中心移到 `73 + 60 / 2 = 103`。
+
+在[对齐练习](/playground.md?panel=align)中切换基准，观察哪张卡片保持原位。
 
 ## 拖动时显示参考线
 
@@ -54,12 +62,14 @@ console.log(row.get('payment')) // { x: 280, y: 110 }
 
 ## 对齐与分布命令
 
-`alignWorkspace(boxes, ids, command)` 返回新的 `Map<string, WorkspacePosition>`，包含全部可见节点的中心，沿用 `boxes` 的迭代顺序。未选节点原地保留。若工作区还保存了隐藏节点的位置，请把返回值合并到原坐标表中。
+`alignWorkspace(boxes, ids, command, anchorId?: string)` 返回新的 `Map<string, WorkspacePosition>`，包含全部可见节点的中心，沿用 `boxes` 的迭代顺序。未选节点原地保留。若工作区还保存了隐藏节点的位置，请把返回值合并到原坐标表中。
+
+六种对齐命令默认以选区的外接矩形为基准。传入 `anchorId` 时，改用该卡片的实际边界和中心，基准卡片保持原位。若指定的节点不在可见选区内，所有坐标保持不变。两种分布命令始终忽略 `anchorId`。
 
 | `WorkspaceAlignment` | 效果 |
 |---|---|
-| `left`、`center`、`right` | 对齐选区的左边、水平中心或右边，只改变 x。 |
-| `top`、`middle`、`bottom` | 对齐选区的顶边、垂直中心或底边，只改变 y。 |
+| `left`、`center`、`right` | 对齐左边、水平中心或右边，只改变 x。 |
+| `top`、`middle`、`bottom` | 对齐顶边、垂直中心或底边，只改变 y。 |
 | `distributeX`、`distributeY` | 沿对应轴均分相邻卡片边缘间的空隙，只移动中间的卡片。 |
 
 分布按原始中心坐标升序排列，中心相同时按节点 id 字符串升序排列。两端卡片保持不动。少于三张卡片或放不下全部卡片时原位返回，空间刚好够用时边缘相贴。对齐和吸附可以让卡片重合，分布只计算选中卡片在指定轴上的间距。若需避让其他节点，请另做碰撞检查。

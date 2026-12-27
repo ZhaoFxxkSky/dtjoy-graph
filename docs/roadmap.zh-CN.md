@@ -1,12 +1,14 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)提供预览包，当前版本为 dtjoy-graph@0.26.0-alpha.0，尚未发布至 npm。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)提供预览包，当前版本为 dtjoy-graph@0.27.0-alpha.0，尚未发布至 npm。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
 [实测、缺陷和首批任务](research/release-audit.zh-CN.md) · [可运行的验收样例](research/verify-roadmap.mjs) · [原布局规格](component-spec.zh-CN.md)
 
 ## 预览进度
+
+- 0.27 增加[基准节点对齐](guide/arrange.md)。Vue、React 和无渲染入口共用对齐算法，配置器在排列选区前检查新增的卡片重叠。
 
 - 0.26 增加[字段定位](guide/import-checks.md)。图数据校验返回原始路径，配置器可选中出错的 JSON 值，简表导入会将路径映射回业务列名。
 - v0.13.0-alpha.0 在 Windows 本机通过 842 项单元测试、6 项命令行测试和每种浏览器 62 项端到端测试。已验证 Edge、Firefox 和 Playwright WebKit。真实 iPhone 或 macOS Safari 仍需单独验收。未对外发布。

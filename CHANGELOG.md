@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.27.0-alpha.0 · preview
+
+- Align selected cards to a specific visible node in the headless API or either framework's canvas handle. Existing calls still align to the selection bounds. Equal spacing always keeps the two outer cards in place.
+- The playground now exposes all six alignments and both spacing commands. Press A with multiple cards selected to choose the reference. A warning lets you cancel before introducing new card overlaps.
+
 ## 0.26.0-alpha.0 · preview
 
 - `validate` now returns source paths for semantic errors and warnings as well as malformed input. Existing issue codes, levels and localized messages are preserved. The import demo uses these paths to identify the original columns in mapped data.

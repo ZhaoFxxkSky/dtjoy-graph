@@ -61,7 +61,6 @@
 .pg-route-fields label + label { flex:0 0 36% }
 .dt-play .pg-command .pg-route-fields select { width:100% }
 .pg-explain { color:var(--pg-muted); font-size:12px; margin-bottom:10px }
-.pg-align { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:4px }
 .pg-command { width:min(402px,94vw) }
 .pg-command form { display:grid; gap:15px; margin-top:18px }
 .pg-command form p { margin:0; overflow-wrap:anywhere }
@@ -83,6 +82,7 @@
 @media(max-width:1000px) {
   .pg-inspector { padding-inline:15px }
   .dt-play .pg-presets { gap:14px }
+  .dt-play .pg-bar { flex-wrap:wrap }
   .pg-history button:has(span) { width:31px; padding:0 }
   .pg-history button span { display:none }
   .pg-panel-tabs { gap:14px }
@@ -95,7 +95,7 @@
   .pg-inspector fieldset { gap:17px }
 }
 @media(max-width:600px) {
-  .pg-presets { flex:1 0 100%; justify-content:space-evenly }
+  .dt-play .pg-presets { flex:1 0 100%; justify-content:space-evenly; gap:0 }
   .dt-play .pg-bar { padding:0; gap:0 }
   .pg-history { width:100%; border-top:1px solid var(--pg-line); padding:3px 9px }
   .pg-history i { margin-left:auto; background:none }
@@ -110,4 +110,9 @@
 @media(max-width:368px) {
   .pg-history button:has(span) { padding-inline:6px }
   .pg-inspector .pg-row select,.pg-inspector .pg-row input { width:67% }
+}
+@media(max-width:336px) {
+  /* A 320px window with a non-overlay scrollbar can have only 305px of content. */
+  body:has(.dt-play) { min-width:0 }
+  .dt-play { width:calc(100% - 16px) }
 }

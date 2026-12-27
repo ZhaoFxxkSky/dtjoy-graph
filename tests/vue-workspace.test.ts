@@ -805,6 +805,29 @@ describe('native Vue workspaces', () => {
     } finally { app.unmount() }
   })
 
+  it('emits a single controlled move when aligning to a visible selected anchor', async () => {
+    const positions = shallowRef(new Map([['shop', { x: 0, y: 0 }], ['order', { x: 260.1, y: 40.2 }]]))
+    const readOnly = shallowRef(false)
+    const onPositions = vi.fn()
+    const { app, handle } = mountCanvas(() => ({
+      data, positions: positions.value, selectedIds: ['shop', 'order', 'hidden'], readOnly: readOnly.value, onPositions,
+    }))
+    try {
+      expect(handle.value!.align('left', 'hidden')).toBe(false)
+      expect(handle.value!.align('left', 'order')).toBe(true)
+      expect(positions.value.get('shop')).toEqual({ x: 0, y: 0 })
+      positions.value = onPositions.mock.calls[0][0]
+      expect(positions.value.get('shop')).toEqual({ x: 260.1, y: 0 })
+      expect(positions.value.get('order')).toEqual({ x: 260.1, y: 40.2 })
+      await nextTick()
+      expect(handle.value!.align('left', 'order')).toBe(false)
+      readOnly.value = true
+      await nextTick()
+      expect(handle.value!.align('top', 'order')).toBe(false)
+      expect(onPositions).toHaveBeenCalledTimes(1)
+    } finally { app.unmount() }
+  })
+
   it('copies visible positions and fits the viewport independently from resetting the layout', async () => {
     const positions = new Map([['shop', { x: 45, y: -29 }], ['hidden', { x: 0, y: 0 }]])
     const onPositions = vi.fn()

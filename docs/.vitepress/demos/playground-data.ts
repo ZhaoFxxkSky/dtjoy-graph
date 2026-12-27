@@ -106,6 +106,19 @@ export function paymentDesign(flow:WorkspaceEdgeStyle['flow']='normal') {
   }
 }
 
+/** The top row is deliberately staggered, with uneven horizontal gaps. */
+export function alignmentExample() {
+  const { styles, edgeStyles } = paymentDesign()
+  return {
+    id:'align', name:'支付链路排列', data:presets[0].data, styles, edgeStyles,
+    points:new Map([
+      ['cashier',{ x:-270, y:-112 }], ['pay',{ x:-42, y:-26 }], ['payments',{ x:270, y:-78 }],
+      ['order',{ x:-270, y:132 }], ['stock',{ x:0, y:132 }], ['inventory',{ x:270, y:132 }],
+    ]),
+    ids:['cashier','pay','payments'],
+  }
+}
+
 export function portExample(): StrataData {
   const graph = structuredClone(presets[0].data)
   const sockets:Record<string,NonNullable<StrataData['nodes'][number]['ports']>> = {

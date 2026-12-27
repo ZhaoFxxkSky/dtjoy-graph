@@ -22,8 +22,8 @@ export type {
 } from '@dtjoy-graph/core/workspace'
 
 export interface WorkspaceCanvasHandle {
-  /** Apply a command to the visible selection. False if read-only or nothing changed. */
-  align(command: WorkspaceAlignment): boolean
+  /** Align to the selection or a selected anchor. Distribution ignores the anchor. False if read-only or unchanged. */
+  align(command: WorkspaceAlignment, anchorId?: string): boolean
   /** Copy the visible positions, including an in-progress drag. */
   getPositions(): Map<string, WorkspacePosition>
   /** Cancel an active gesture and fit the current layout without moving nodes. */
@@ -450,14 +450,16 @@ export const WorkspaceCanvas = defineComponent({
       if (!props.positions) local.value = points ?? undefined
       emit('positions', points && copyPositions(points))
     }
-    function align(command: WorkspaceAlignment) {
+    function align(command: WorkspaceAlignment, anchorId?: string) {
       if (props.readOnly || active.value.size < (command === 'distributeX' || command === 'distributeY' ? 3 : 2)) return false
       cancel()
       const before = positions.value
-      const next = alignWorkspace(boxes(before), [...active.value], command)
+      const next = alignWorkspace(boxes(before), [...active.value], command, anchorId)
       for (const [id, p] of next) {
         const old = before.get(id)!
         if (p.x === old.x && p.y === old.y) continue
+        // Keep stationary cards fixed on screen even when alignment shrinks the graph bounds.
+        camera.value = view.value
         commit(next)
         return true
       }

@@ -11,6 +11,7 @@
 | 想做什么 | 打开示例 | 可以试试 |
 | --- | --- | --- |
 | 排查导入数据 | [定位练习](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=diagnostics) | 点击错误路径，选中并修正 JSON 中的关系终点和重要度 |
+| 批量排列节点 | [对齐练习](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=align) | 以支付服务为基准，点击「垂直居中」，再点「水平等距」 |
 | 判断改表会影响哪些服务 | [三维依赖图](https://zhaofxxksky.github.io/dtjoy-graph/previews/index.html?data=dependency&layers=3&layout=force&lang=zh) | 分析支付表的影响，沿账单服务追踪到销售看板 |
 | 做一张服务监控图 | [业务卡片](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=business) | 把支付服务的延迟从 382ms 改为 68ms，再切换状态 |
 | 搭建可编辑的流程 | [节点素材库](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=palette) | 拖入节点，设置输入和输出端口，导出 Vue 或 React 源码 |
@@ -21,7 +22,7 @@
 当前提供预览包，尚未发布到 npm。先在[安装页](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html)下载全量包，把 `.tgz` 文件放到应用根目录。在已有的 Vue 3 或 React 项目中运行下面的命令。
 
 ```sh
-pnpm add ./dtjoy-graph-0.26.0-alpha.0.tgz three@0.187.0
+pnpm add ./dtjoy-graph-0.27.0-alpha.0.tgz three@0.187.0
 ```
 
 下面的 Vue 组件用两层数据表示支付服务写入流水表。React 版和带选择事件的完整示例见[快速开始](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html)。

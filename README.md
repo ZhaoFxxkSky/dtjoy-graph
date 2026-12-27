@@ -11,6 +11,7 @@
 | Task | Live example | What to try |
 | --- | --- | --- |
 | Diagnose an import | [JSON editor](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=diagnostics) | Select a problem to highlight the original JSON value and repair it before applying changes. |
+| Arrange several cards | [Alignment example](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=align) | Align the top row to the payment service, then space the cards evenly. |
 | Assess the impact of a schema change | [3D dependency graph](https://zhaofxxksky.github.io/dtjoy-graph/previews/index.html?data=dependency&layers=3&layout=force&lang=en) | Trace the sales dashboard back through billing to the payments table. |
 | Monitor a service | [Business cards](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=business) | Change the latency from 382ms to 68ms and update the service status. |
 | Build an editor | [Node palette](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=palette) | Drag in nodes, define input and output ports, then export Vue or React code. |
@@ -21,7 +22,7 @@
 Preview packages are available from the [download page](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html). They are not on npm yet. Save the full `.tgz` archive in your Vue or React project root and run this command.
 
 ```sh
-pnpm add ./dtjoy-graph-0.26.0-alpha.0.tgz three@0.187.0
+pnpm add ./dtjoy-graph-0.27.0-alpha.0.tgz three@0.187.0
 ```
 
 This React component shows a service writing to a table. See the [quick start](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html) for Vue and React examples with selection handlers.

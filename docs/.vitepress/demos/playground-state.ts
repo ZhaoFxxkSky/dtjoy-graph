@@ -1,9 +1,9 @@
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useData } from 'vitepress'
 import { pickText, relationId, type StrataData, type WorkspacePosition } from 'dtjoy-graph/headless'
 import { workspaceTokens, type WorkspaceCanvasHandle } from 'dtjoy-graph/vue/workspace'
 import type { PlayOptions } from './playground-code'
-import { presets, paymentDesign, portExample, businessExample } from './playground-data'
+import { presets, paymentDesign, portExample, businessExample, alignmentExample } from './playground-data'
 import { editGraph, type EditCommand } from './playground-edit'
 import { retainExtras, type WorkspaceDocument } from './playground-file'
 
@@ -27,6 +27,13 @@ export function usePlayground() {
     id:first.id, name:first.name, data:first.data, options:defaults(), styles:new Map(), ids:[first.data.nodes[0].id],
   })
   const canvas = ref<WorkspaceCanvasHandle>()
+  // A reference is a property of this selection, not a saved node lock.
+  const anchor = ref<string>()
+  watch(() => current.value, (now, prev) => {
+    if (anchor.value !== undefined && (now.data !== prev.data || now.ids.length < 2 || !now.ids.includes(anchor.value))) {
+      anchor.value = undefined
+    }
+  }, { flush:'sync' })
   const panel = ref<'canvas'|'inspector'|'frames'|'palette'>('canvas')
   const message = ref('')
   const graph = computed(() => current.value.data)
@@ -157,6 +164,11 @@ export function usePlayground() {
   onMounted(() => {
     current.value = { ...current.value, options:initial() }
     const view = new URLSearchParams(window.location.search).get('panel')
+    if (view === 'align') {
+      current.value = { ...current.value, ...alignmentExample(), options:{ ...options.value, direction:'LR' } }
+      anchor.value = 'pay'
+      panel.value = 'inspector'
+    }
     if (view === 'palette') panel.value = 'palette'
     if (view === 'business') {
       current.value = { ...current.value, ...businessExample() }
@@ -177,6 +189,6 @@ export function usePlayground() {
       else select(['stock','pay'])
     }
   })
-  return { current, options, graph, tokens, edge, panel, selection, message, past, future, canvas, initial, openWorkspace, nameWorkspace,
+  return { current, options, graph, tokens, edge, panel, selection, message, past, future, canvas, anchor, initial, openWorkspace, nameWorkspace,
     select, configure, changeGraph, showBusiness, edit, reset, travel, setPositions }
 }

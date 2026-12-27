@@ -208,7 +208,9 @@ The `WorkspaceCanvasHandle` template ref also exposes two methods for working wi
 
 | Method | Effect |
 | --- | --- |
-| `align(command)` | Align two or more selected cards with `left`, `center`, `right`, `top`, `middle` or `bottom`. Use `distributeX` or `distributeY` with at least three cards and enough space. A change emits one positions event and returns `true`. |
+| `align(command, anchorId?: string)` | Align two or more selected cards with `left`, `center`, `right`, `top`, `middle` or `bottom`. Use `distributeX` or `distributeY` with at least three cards and enough space. A change emits one positions event and returns `true`. |
 | `getPositions()` | Copy visible coordinates into a new map, including automatic positions and a drag in progress. |
+
+Alignment uses the selection bounds by default. In the example above, select `pay` and `ledger`, then call `canvas.value?.align('top', 'pay')`. The payment card stays in place and the ledger moves so their top edges match, even if their heights differ. Alignment returns `false` if the specified anchor is hidden or unselected. Distribution ignores `anchorId` and keeps both endpoints fixed.
 
 To provide a context menu, bind `@menu="openMenu"`. The handler receives `(x, y, hit)` in viewport CSS pixels on right click, Shift + F10 or the Context Menu key. A node gives `{ node: id }`, an edge gives `{ edge: id }`, and the background or a frame title gives `{}`. Opening the menu preserves selection. Without a handler the browser menu stays available.

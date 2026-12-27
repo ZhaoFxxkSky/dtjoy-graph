@@ -173,7 +173,9 @@ try {
 
   verify('headless', ['core'], [], graph + `
     import { layoutWorkspace, shortestPath, validate, validateWorkspaceConnection, createWorkspaceNodeCatalog, reconnectWorkspaceRelation, workspaceBusinessCard } from '@dtjoy-graph/core/headless'
-    import { layoutWorkspace as shared } from '@dtjoy-graph/core/workspace'
+    import { layoutWorkspace as shared, alignWorkspace } from '@dtjoy-graph/core/workspace'
+    const boxes = new Map([['a',{x:5,y:2,w:20,h:8}],['b',{x:35,y:1,w:30,h:6}]])
+    assert.deepEqual(alignWorkspace(boxes,['a','b'],'right','a').get('b'),{x:0,y:1})
     absent('vue', 'react', 'three', '@kgdiff/core')
     assert.deepEqual(validate(data), [])
     const broken = { ...data, relations: [{ source: 'order', target: 'absent' }] }

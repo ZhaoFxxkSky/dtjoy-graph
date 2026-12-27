@@ -63,6 +63,7 @@ docs/.vitepress/demos/AnalysisDemo.vue
 docs/.vitepress/demos/CanvasDemo.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/OverviewDemo.vue
+docs/.vitepress/demos/PlayArrange.vue
 docs/.vitepress/demos/PlayBusinessCard.vue
 docs/.vitepress/demos/PlayColors.vue
 docs/.vitepress/demos/PlayCommands.vue
@@ -85,6 +86,7 @@ docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
 docs/.vitepress/demos/json-location.ts
+docs/.vitepress/demos/playground-arrange.ts
 docs/.vitepress/demos/playground-business.ts
 docs/.vitepress/demos/playground-code.ts
 docs/.vitepress/demos/playground-data.ts
@@ -123,6 +125,7 @@ docs/examples/index.md
 docs/examples/sync.md
 docs/getting-started.md
 docs/getting-started.zh-CN.md
+docs/guide/arrange.md
 docs/guide/business-cards.md
 docs/guide/canvas-design.md
 docs/guide/choosing.md

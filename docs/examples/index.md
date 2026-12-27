@@ -16,6 +16,7 @@ import { withBase } from 'vitepress'
 | 示例 | 试一试 |
 | --- | --- |
 | [画布配置器](/playground.md) | 调整布局和主题，导入自己的 JSON，导出 Vue 3 或 React 源码。 |
+| [批量排列节点](/playground.md?panel=align) | 以支付服务为基准排齐三张卡片，再让相邻卡片的间距相等。 |
 | [节点素材库](/playground.md?panel=palette) | 选择目标图层，搜索并拖入网关、缓存或数据库，生成带样式的节点。 |
 | [节点设计面板](/playground.md?panel=node) | 选中支付服务，调整外形、图标和模板，复制选区并编辑连线。 |
 | [交易流向与分组](/guide/canvas-design.md) | 试调支付连线速度，创建分组框，导出带流动动画的工作区。 |

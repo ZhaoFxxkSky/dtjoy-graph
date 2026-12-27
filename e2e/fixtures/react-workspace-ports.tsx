@@ -1,7 +1,7 @@
-import { StrictMode, useState } from 'react'
+import { StrictMode, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceConnectionRules, type WorkspaceNodeRenderer,
+  WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps, type WorkspaceConnectionRules, type WorkspaceNodeRenderer,
 } from '@dtjoy-graph/react/workspace'
 import '@dtjoy-graph/react/workspace.css'
 
@@ -32,6 +32,7 @@ const custom: WorkspaceConnectionRules = {
 }
 
 function Fixture() {
+  const canvas = useRef<WorkspaceCanvasHandle>(null)
   const [graph, setGraph] = useState(named ? namedData : data)
   const [readOnly, setReadOnly] = useState(false)
   const [rules, setRules] = useState<WorkspaceConnectionRules | undefined>(strict)
@@ -43,8 +44,12 @@ function Fixture() {
     <button onClick={() => setRules(strict)}>Strict</button>
     <button onClick={() => setRules(custom)}>Custom</button>
     <button onClick={() => setReadOnly(value => !value)}>Read only</button>
+    {['a', 'c'].map(id => <button key={id} onClick={() => record('align-' + canvas.current?.align('top', id))}>
+      Top to {id}
+    </button>)}
     <output id="events">{events.join(' ')}</output>
     <WorkspaceCanvas data={graph} locale="zh-CN" style={{ width: '100%', height: 500 }} readOnly={readOnly}
+      handleRef={canvas} onPositions={() => record('move')}
       nodeRenderers={nodeRenderers} renderNode={named ? ({ name }) => <text data-fallback={name}>{name}</text> : undefined}
       connectionRules={rules} layout={{ mode: 'grid' }}
       onSelect={ids => record('select-' + ids.join(','))}

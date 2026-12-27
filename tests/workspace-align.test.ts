@@ -78,11 +78,34 @@ describe('alignWorkspace', () => {
     expect(cards.get('outside')).toEqual(box(-500, -600))
   })
 
+  const anchored: typeof cases = [
+    ['left', 60, 120, 35, 0], ['center', 40, 120, 40, 0], ['right', 20, 120, 45, 0],
+    ['top', 100, 67, 0, 55], ['middle', 100, 60, 0, 60], ['bottom', 100, 53, 0, 65],
+  ]
+  it.each(anchored)('aligns %s to a fixed selected card with its own dimensions', (command, x, y, u, v) => {
+    const map = boxes({ b: box(100, 120, 80, 74), '': box(40, 60, 40, 60), c: box(0, 0, 30, 50), other: box(-50, -60) })
+    const out = alignWorkspace(map, ['', 'c', 'hidden', 'b', ''], command, '')
+    expect([...out]).toEqual([['b', point(x, y)], ['', point(40, 60)], ['c', point(u, v)], ['other', point(-50, -60)]])
+    expect(map.get('b')).toEqual(box(100, 120, 80, 74))
+  })
+
+  it('preserves fractional anchor coordinates exactly and ignores stale or unselected anchors', () => {
+    const map = boxes({ a: box(0.1, -0.2), b: box(20, 30), c: box(0, 0) })
+    const ids = ['a', 'b', 'hidden']
+    expect(alignWorkspace(map, ids, 'left', 'a').get('b')).toEqual(point(0.1, 30))
+    expect(alignWorkspace(map, ids, 'bottom', 'a').get('b')).toEqual(point(20, -0.2))
+    for (const anchor of ['hidden', 'c']) {
+      const out = alignWorkspace(map, ids, 'right', anchor)
+      expect([...out.values()]).toEqual([point(0.1, -0.2), point(20, 30), point(0, 0)])
+    }
+  })
+
   it('spaces variable widths with equal gaps, breaking tied centres by id', () => {
     const row = boxes({ a: box(0, 7), c: box(40, 9, 60), b: box(40, 8, 10), d: box(220, 10, 20) })
     const expected = boxes({ a: box(0, 7), b: box(65, 8, 10), c: box(140, 9, 60), d: box(220, 10, 20) })
     for (const map of [row, new Map([...row].reverse())]) {
       const out = alignWorkspace(map, [...map.keys(), 'a'], 'distributeX')
+      expect(alignWorkspace(map, [...map.keys()], 'distributeX', 'b')).toEqual(out)
       expect([...out.keys()]).toEqual([...map.keys()])
       for (const [id, { x, y }] of expected) expect(out.get(id)).toEqual(point(x, y))
     }
@@ -92,6 +115,7 @@ describe('alignWorkspace', () => {
     const column = boxes({ a: box(1, 0, 40, 40), b: box(2, 30, 40, 60), c: box(3, 100, 40, 40) })
     const ids = [...column.keys()]
     expect(alignWorkspace(column, ids, 'distributeY').get('b')).toEqual(point(2, 50))
+    expect(alignWorkspace(column, ids, 'distributeY', 'hidden').get('b')).toEqual(point(2, 50))
     column.get('b')!.h = 61
     for (const selection of [ids, ['a', 'b', 'b'], ['b', 'hidden'], []]) {
       expect([...alignWorkspace(column, selection, 'distributeY').values()]).toEqual([point(1, 0), point(2, 30), point(3, 100)])
@@ -132,5 +156,6 @@ it('rejects malformed inputs, invalid dimensions and non-finite results', () => 
   expect(() => snapWorkspace(cards, [], point(NaN, 0))).toThrow(RangeError)
   expect(() => snapWorkspace(cards, [1] as never, point(0, 0))).toThrow(TypeError)
   expect(() => alignWorkspace(cards, ['a'], 'unknown' as never)).toThrow(TypeError)
+  expect(() => alignWorkspace(cards, ['a'], 'left', 1 as never)).toThrow(TypeError)
   expect(() => alignWorkspace(null as never, [], 'left')).toThrow(TypeError)
 })

@@ -22,6 +22,26 @@ async function center(item: Locator) {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
 }
 
+test('React 按指定节点顶对齐，仅在可编辑选区实际变化时提交一次', async ({ page }) => {
+  const { button, node, events } = await ports(page)
+  await node('c').press('Enter')
+  await node('b').press('Shift+Enter')
+  const anchor = await center(node('c')), other = await center(node('a')), moving = await center(node('b'))
+  expect(moving.y).toBeLessThan(anchor.y)
+  await button('Top to a').click()
+  await button('Read only').click()
+  await button('Top to c').click()
+  await expect(events).toHaveText('select-c select-c,b align-false align-false')
+  expect(await center(node('b'))).toEqual(moving)
+  await button('Read only').click()
+  await button('Top to c').click()
+  await button('Top to c').click()
+  await expect(events).toHaveText('select-c select-c,b align-false align-false move align-true align-false')
+  expect(await center(node('c'))).toEqual(anchor)
+  expect(await center(node('a'))).toEqual(other)
+  expect(await center(node('b'))).toEqual({ x: moving.x, y: anchor.y })
+})
+
 test('React 命名端口拖动预览和保存后的端点与选中的圆点对齐', async ({ page }) => {
   const { port, input, node, events, issue } = await ports(page, true)
   await expect(node('a').locator('[data-decision]')).toHaveText('Decision A')
