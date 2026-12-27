@@ -30,6 +30,7 @@ createApp({
     ]))
     const readOnly = ref(false)
     const moves = ref(0)
+    const lock = ref(false), hit = ref('')
     const canvas = shallowRef<WorkspaceCanvasHandle>()
     const minimap = ref(false), hide = ref(false), narrow = ref(false)
     return () => h('main', [
@@ -40,14 +41,22 @@ createApp({
       h('button', { onClick: () => canvas.value?.zoom(3) }, '外部放大'),
       h('button', { onClick: () => canvas.value?.focusNode('report') }, '定位报表'),
       h('button', { onClick: () => canvas.value?.fit() }, '外部适应'),
+      h('button', { onClick: () => { lock.value = !lock.value } }, '切换支付锁'),
+      h('button', { onClick: () => canvas.value?.align('top') }, '顶对齐'),
+      h('button', { onClick: () => canvas.value?.align('top', 'pay') }, '顶对齐 pay'),
       ...['order', 'report'].map(id => h('button', { onClick: () => canvas.value?.align('top', id) }, '顶对齐 ' + id)),
       h('button', { onClick: () => canvas.value?.align('distributeX', 'outside') }, '水平等距'),
       h('output', { id: 'moves' }, String(moves.value)),
+      h('output', { id: 'saved' }, [...positions.value.keys()].join(',')),
+      h('output', { id: 'hit' }, hit.value),
       h(WorkspaceCanvas, {
         ref: canvas, minimap: minimap.value, hideControls: hide.value,
         data, frames, edgeStyles, locale: 'zh-CN', routing: 'orthogonal',
         style: narrow.value ? 'height:600px;width:360px' : 'height:540px;width:900px',
         selectedIds: selectedIds.value, edgeId: edgeId.value, positions: positions.value, readOnly: readOnly.value,
+        lockedIds: lock.value ? ['pay', 'outside', 'pay'] : undefined,
+        onMenu(_x, _y, item) { hit.value = item.node ?? '' },
+        onConnect(from, to) { hit.value = from + ' → ' + to },
         onEdge(id) { edgeId.value = id },
         onSelectionChange(ids) {
           selectedIds.value = ids

@@ -93,7 +93,7 @@ export function useWorkspaceSession(
     // Immutable frames let focus and selection changes skip serialization and storage entirely.
     if (!ready || (now.data === prev.data && now.options === prev.options && now.points === prev.points &&
       now.styles === prev.styles && now.frames === prev.frames && now.edgeStyles === prev.edgeStyles &&
-      now.name === prev.name)) return
+      now.lockedIds === prev.lockedIds && now.name === prev.name)) return
     const previous = snapshot.value.text
     capture()
     if (enabled.value && !clearFailed.value &&

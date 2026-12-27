@@ -9,6 +9,19 @@ const fixture = (title = 'A') => createGraphWorkspace({
 }, { positions: new Map([['a', { x: 8, y: 12 }]]) })
 
 describe('workspace history', () => {
+  it('tracks a lock-only edit and treats an empty set of locks as an unchanged legacy file', () => {
+    const file = fixture(), h = createWorkspaceHistory(file)
+    expect(h.commit({ ...file, lockedIds: [] }, 0)).toBe(0)
+    expect(h.commit({ ...file, lockedIds: ['a'] }, 0)).toBe(1)
+    h.snapshot().lockedIds!.pop()
+    expect(h.dirty).toBe(true)
+    h.undo(1)
+    expect(h.snapshot()).toStrictEqual(file)
+    expect(h.dirty).toBe(false)
+    h.redo(2)
+    expect(h.snapshot().lockedIds).toEqual(['a'])
+  })
+
   it('tracks canvas-only changes and restores omission when undoing to an older file', () => {
     const h = createWorkspaceHistory(fixture())
     const file = h.snapshot()

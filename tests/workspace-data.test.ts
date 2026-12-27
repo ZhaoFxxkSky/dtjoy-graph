@@ -15,6 +15,52 @@ const move = { kind:'positions', ids, updates } as const
 const remove = ids.map(id => ({ type:'removeNode' as const, id }))
 
 describe('工作台编辑历史', () => {
+  it('一次锁定选区和可见坐标，保留画布外的锁与位置，重做只需一步', () => {
+    const hidden = { x: 500, y: 300 }
+    const initial = { ...blankView(), lockedIds: ['c'], positions: new Map([['c', hidden]]) }
+    const base = startSession(data, false, initial)
+    const positions = structuredClone(updates)
+    const lock = { kind: 'lock', ids: ['b', 'a', 'b'], locked: true, positions } as const
+    const next = advance(base, lock)
+    positions.get('a')!.x = 1000
+    expect(next.frame.view.lockedIds).toEqual(['a', 'b', 'c'])
+    expect(next.frame.view.positions).toEqual(new Map([...updates, ['c', hidden]]))
+    expect(next.past).toEqual([base.frame])
+    expect(next.frame.data).toBe(base.frame.data)
+    expect(advance(next, lock)).toBe(next)
+    expect(() => advance(next, { ...lock, ids: ['missing'] })).toThrow(/Unknown workspace node/)
+    const undone = advance(next, 'undo')
+    expect(undone.frame.view).toBe(initial)
+    expect(advance(undone, 'redo').frame).toBe(next.frame)
+    const restored = unpackWorkspace(packWorkspace(data, next.frame.view, true), false)
+    expect(restored.view).toStrictEqual(next.frame.view)
+    expect(restored.view.lockedIds).not.toBe(next.frame.view.lockedIds)
+  })
+  it('混合选区只移动和重排未锁定节点，解锁后仍保留原位置', () => {
+    const lock = { kind: 'lock', ids: ['a'], locked: true, positions: updates } as const
+    const pinned = advance(startSession(data), lock)
+    const moved = advance(pinned, { ...move, updates: new Map(ids.map(id => [id, { x: 75, y: 90 }])) })
+    expect(moved.frame.view.positions.get('a')).toEqual(updates.get('a'))
+    expect(moved.frame.view.positions.get('b')).toEqual({ x: 75, y: 90 })
+    const reset = advance(moved, { ...move, updates: null })
+    expect([...reset.frame.view.positions.keys()]).toEqual(['a'])
+    const unlocked = advance(reset, { ...lock, ids, locked: false })
+    expect(unlocked.frame.view).not.toHaveProperty('lockedIds')
+    expect(unlocked.frame.view.positions).toBe(reset.frame.view.positions)
+    expect(advance(unlocked, { ...move, updates: null }).frame.view).toEqual(blankView())
+    expect(advance(unlocked, 'undo').frame).toBe(reset.frame)
+  })
+  it('批删按节点 ID 清理位置锁，撤销恢复，不会锁定之后重用相同 ID 的节点', () => {
+    const base = startSession(data, false, { ...blankView(), lockedIds: ['a', 'b', 'c'] })
+    const deleted = advance(base, remove)
+    expect(deleted.frame.view.lockedIds).toEqual(['c'])
+    const restored = advance(deleted, 'undo')
+    expect(restored.frame).toBe(base.frame)
+    const added = advance(advance(restored, 'redo'), { type: 'addNode', node: data.nodes[0] })
+    expect(added.frame.view.lockedIds).toEqual(['c'])
+    const unpinned = advance(added, { type: 'removeNode', id: 'c' })
+    expect(unpinned.frame.view).toStrictEqual(blankView())
+  })
   it('批删和撤销同时处理节点、边、位置及样式，重复绘制不消耗历史', () => {
     const base = startSession(data)
     const moved = advance(base, move)

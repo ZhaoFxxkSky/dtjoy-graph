@@ -86,6 +86,19 @@ describe('native Vue workspaces', () => {
     expect(await render(() => h(WorkspaceCanvas, props))).toContain('146 by 60')
   })
 
+  it('renders one localized position lock independently of custom card content and named ports', async () => {
+    const html = await render(() => h(WorkspaceCanvas, {
+      data: named, readOnly: false, onConnect: vi.fn(), lockedIds: ['outside', 'shop', 'shop'],
+      nodeRenderers: new Map([['source', () => h('text', 'Shop entry')]]),
+    }))
+    expect(html.match(/data-locked="true"/g)).toHaveLength(1)
+    expect(html).toContain('aria-label="Shop · shop · Position locked"')
+    expect(html).toContain('aria-label="Order · order"')
+    expect(html).toContain('<text>Shop entry</text>')
+    expect(html.match(/data-port-id="shop"/g)).toHaveLength(3)
+    expect(html.match(/class="ec-lock"/g)).toHaveLength(1)
+  })
+
   it('routes named edges at the selected heights, sharing offsets with the editable preview', async () => {
     const onConnect = vi.fn(), onConnectRejected = vi.fn()
     const orthogonal = shallowRef(false)
@@ -825,6 +838,57 @@ describe('native Vue workspaces', () => {
       await nextTick()
       expect(handle.value!.align('top', 'order')).toBe(false)
       expect(onPositions).toHaveBeenCalledTimes(1)
+    } finally { app.unmount() }
+  })
+
+  it('excludes locked nodes from bounds and distribution even if a distribution anchor is passed', () => {
+    const graph = { ...data, nodes: ['shop', 'order', 'pay', 'report'].map(id => ({ id, layer: 'service', label: id })) }
+    const positions = new Map([
+      ['shop', { x: 0, y: 20 }], ['order', { x: 190, y: 80 }],
+      ['pay', { x: 350, y: -200 }], ['report', { x: 570, y: 90 }],
+    ])
+    const onPositions = vi.fn()
+    const { app, handle } = mountCanvas(() => ({
+      data: graph, readOnly: false, positions, selectedIds: [...positions.keys()], lockedIds: ['pay'], onPositions,
+    }))
+    try {
+      expect(handle.value!.align('top')).toBe(true)
+      expect(onPositions.mock.calls[0][0].get('order')).toEqual({ x: 190, y: 20 })
+      expect(handle.value!.align('distributeX', 'pay')).toBe(true)
+      expect(onPositions.mock.calls[1][0].get('order')).toEqual({ x: 285, y: 80 })
+      for (const [result] of onPositions.mock.calls) expect(result.get('pay')).toEqual(positions.get('pay'))
+    } finally { app.unmount() }
+  })
+
+  it('preserves only visible locks in uncontrolled auto layout and skips fully locked edits', async () => {
+    const lockedIds = shallowRef(['outside'])
+    const onPositions = vi.fn()
+    const { app, handle, fire } = mountCanvas(() => ({
+      data, readOnly: false, selectedIds: ['shop', 'order'], lockedIds: lockedIds.value, onPositions,
+    }))
+    const nudge = () => fire('ec-node', 'onKeydown', { key: 'ArrowDown', preventDefault: vi.fn() }, 'shop')
+    try {
+      const before = handle.value!.getPositions()
+      nudge()
+      const shop = handle.value!.getPositions().get('shop')!
+      expect(shop.y).toBe(before.get('shop')!.y + 10)
+      lockedIds.value = ['shop', 'outside', 'order']
+      await nextTick()
+      nudge()
+      expect(handle.value!.align('left', 'order')).toBe(false)
+      fire('ec-auto', 'onClick')
+      expect(onPositions).toHaveBeenCalledOnce()
+      lockedIds.value = ['shop', 'outside', 'shop']
+      await nextTick()
+      fire('ec-auto', 'onClick')
+      expect(onPositions).toHaveBeenLastCalledWith(new Map([['shop', shop]]))
+      onPositions.mock.calls[1][0].get('shop').x = 2222
+      expect(handle.value!.getPositions()).toEqual(new Map([['shop', shop], ['order', before.get('order')!]]))
+      lockedIds.value = ['outside']
+      await nextTick()
+      fire('ec-auto', 'onClick')
+      expect(onPositions).toHaveBeenLastCalledWith(null)
+      expect(handle.value!.getPositions()).toEqual(before)
     } finally { app.unmount() }
   })
 

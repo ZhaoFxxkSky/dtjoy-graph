@@ -260,6 +260,37 @@ describe('工作台边界校验', () => {
 describe('工作台 v1 可选视图字段', () => {
   const frame: WorkspaceFrame = { title: '订单服务', color: '#10aB28', members: ['__proto__', ''] }
 
+  it('位置锁独立于坐标和样式，按图中节点顺序复制，空集合与旧版省略字段一致', () => {
+    const data = sample(), lockedIds = ['', 'constructor', '__proto__']
+    const legacy = createGraphWorkspace(data)
+    expect(createGraphWorkspace(data, { lockedIds: [] })).toStrictEqual(legacy)
+    expect(readGraphWorkspace({ ...legacy, lockedIds: [] })).toStrictEqual(readGraphWorkspace(legacy))
+    const file = createGraphWorkspace(data, { lockedIds })
+    expect(file).toStrictEqual({ ...legacy, lockedIds: ['__proto__', 'constructor', ''] })
+    lockedIds.pop()
+    const first = readGraphWorkspace(file), second = readGraphWorkspace(JSON.parse(JSON.stringify(file)))
+    expect(createGraphWorkspace(first.data, first.view)).toStrictEqual(file)
+    first.view.lockedIds!.pop()
+    expect(file.lockedIds).toEqual(['__proto__', 'constructor', ''])
+    file.lockedIds!.shift()
+    expect(second.view.lockedIds).toEqual(['__proto__', 'constructor', ''])
+  })
+
+  it('读写位置锁均拒绝重复、未知或非法节点，访问器不会被执行', () => {
+    const data = sample(), file = createGraphWorkspace(data), getter = vi.fn()
+    for (const lockedIds of [
+      null, new Set(), {}, '', ['missing'], ['self'], [0], [null], [{ id: '' }], ['', ''],
+      new Array(1), Object.defineProperty([''], 0, { get: getter }),
+    ]) {
+      expect(() => createGraphWorkspace(data, { lockedIds } as Partial<WorkspaceView>)).toThrow(TypeError)
+      expect(() => readGraphWorkspace({ ...file, lockedIds })).toThrow(TypeError)
+    }
+    const lockGetter = { get: getter, enumerable: true }
+    expect(() => createGraphWorkspace(data, Object.defineProperty({}, 'lockedIds', lockGetter))).toThrow(TypeError)
+    expect(() => readGraphWorkspace(Object.defineProperty(file, 'lockedIds', lockGetter))).toThrow(TypeError)
+    expect(getter).not.toHaveBeenCalled()
+  })
+
   it('旧文件和缺省视图不增加字段，显式空映射与默认主题可往返', () => {
     const data = sample()
     const before = { schema: 'dtjoy-graph/workspace-v1', data, positions: [], nodeStyles: [] }

@@ -1,14 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
 
-async function ports(page: Page, named = false) {
+async function ports(page: Page, named = false, locks = false) {
   // Keep Vite's React preamble and replace only this page's application entry.
   const entry = '/@fs/' + resolve('e2e/fixtures/react-workspace-ports.tsx').replaceAll('\\', '/')
   await page.route('**/src/main.tsx*', route => route.fulfill({
     contentType: 'application/javascript',
     body: 'import ' + JSON.stringify(encodeURI(entry)),
   }))
-  await page.goto(named ? '/?named' : '/')
+  const query = [named && 'named', locks && 'locks'].filter(Boolean).join('&')
+  await page.goto(query ? '/?' + query : '/')
   const port = (id: string, name?: string) => page.locator('[data-port-id="' + id + '"]' + (name ? '[data-port-name="' + name + '"]' : ''))
   const input = (id: string, name: string) => page.locator('[data-input-id="' + id + '"][data-port-name="' + name + '"]')
   const node = (id: string) => page.locator('[data-node-id="' + id + '"]')
@@ -21,6 +22,74 @@ async function center(item: Locator) {
   const rect = (await item.boundingBox())!
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
 }
+
+test('React 锁定节点仍可选中、打开菜单和连线，只有显式基准参与对齐', async ({ page }) => {
+  const { button, node, events, port, input } = await ports(page, true, true)
+  const a = node('a'), b = node('b')
+  await expect(page.locator('.ec-node[data-locked="true"]')).toHaveCount(1)
+  await expect(a).toHaveAccessibleName('A · a · 位置锁定')
+  await expect(a.locator('.ec-lock')).toBeVisible()
+  await expect(a.locator('[data-decision]')).toHaveText('Decision A')
+  await a.click({ button: 'right' })
+  await port('a', 'yes').dragTo(input('b', 'queue'))
+  await a.click()
+  await a.press('ArrowDown')
+  await button('Nudge').click()
+  await expect(events).toHaveText('menu-a ok-ab/{"sourcePort":"yes","targetPort":"queue"} select-a nudge-false')
+  await b.press('Shift+Enter')
+  await a.press('ArrowDown')
+  await button('Nudge').click()
+  await button('Top').click()
+  await expect(events).toContainText('select-a,b move move nudge-true align-false')
+  const positions = async () => JSON.parse(await page.locator('#positions').innerText())
+  expect((await positions()).b).toEqual({ x: 242, y: 36 })
+  await button('Top to a').click()
+  await node('c').press('Shift+Enter')
+  await button('Space').click()
+  await expect(events).toContainText('move align-true select-a,b,c space-false')
+  expect(await positions()).toEqual({ a: { x: -35, y: -15 }, b: { x: 242, y: -15 }, c: { x: 480, y: 180 } })
+})
+
+test('React 选区与分组拖动跳过锁定卡片，自动布局只保留可见锁定坐标，途中上锁撤销预览', async ({ page }) => {
+  const { button, node, events } = await ports(page, false, true)
+  const a = node('a'), b = node('b')
+  const position = (item: Locator) => item.evaluate(el => el.parentElement!.getAttribute('transform'))
+  const startDrag = async (item: Locator) => {
+    const { x, y } = await center(item)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 50, y + 35, { steps: 4 })
+  }
+  await startDrag(button('Pair · 2'))
+  await page.mouse.up()
+  await expect(events).toHaveText('move select-a,b')
+  const grouped = await position(b)
+  expect(grouped).not.toBe('translate(232 30)')
+  await startDrag(a)
+  await page.mouse.up()
+  expect(await position(b)).toBe(grouped)
+  await startDrag(b)
+  await page.mouse.up()
+  await expect(events).toHaveText('move select-a,b move')
+  expect(await position(b)).not.toBe(grouped)
+  expect(await position(a)).toBe('translate(-35 -15)')
+  await button('自动布局').click()
+  await expect(page.locator('#positions')).toHaveText('{"a":{"x":-35,"y":-15}}')
+  expect(await position(b)).toBe('translate(232 0)')
+  await startDrag(b)
+  await expect(b).toHaveAttribute('data-drag', 'true')
+  await button('Lock all').press('Enter')
+  await expect(b).toHaveAttribute('data-drag', 'false')
+  await page.mouse.up()
+  await button('自动布局').click()
+  expect(await position(b)).toBe('translate(232 0)')
+  await expect(events).toHaveText('move select-a,b move move')
+  await button('Unlock').click()
+  await expect(page.locator('.ec-lock')).toHaveCount(0)
+  await button('自动布局').click()
+  await expect(page.locator('#positions')).toHaveText('{}')
+  expect(await position(a)).toBe('translate(0 0)')
+})
 
 test('React 按指定节点顶对齐，仅在可编辑选区实际变化时提交一次', async ({ page }) => {
   const { button, node, events } = await ports(page)

@@ -47,7 +47,7 @@ export function AlignTools({zh,count,align}:{zh:boolean,count:number,align:(comm
     <h3>{zh?'对齐与分布':'Align and distribute'}</h3>
     <div>{(Object.keys(alignments) as WorkspaceAlignment[]).map(key=>{
       const label=alignments[key][zh?0:1]
-      return <button type="button" key={key} disabled={key.startsWith('distribute') && count<3}
+      return <button type="button" key={key} disabled={count < (key.startsWith('distribute') ? 3 : 2)}
         onClick={()=>align(key)} aria-label={label} title={label}><Mark glyph={key}/></button>
     })}</div>
   </section>

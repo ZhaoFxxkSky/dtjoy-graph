@@ -1,12 +1,14 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)提供预览包，当前版本为 dtjoy-graph@0.27.0-alpha.0，尚未发布至 npm。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.28.0-alpha.0，尚未发布至 npm。公开预览包见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
 [实测、缺陷和首批任务](research/release-audit.zh-CN.md) · [可运行的验收样例](research/verify-roadmap.mjs) · [原布局规格](component-spec.zh-CN.md)
 
 ## 预览进度
+
+- 0.28 的二维画布支持节点位置锁定。Vue、React、工作区存档与三方合并都会保留锁，图片导出隐藏编辑标记。
 
 - 0.27 增加[基准节点对齐](guide/arrange.md)。Vue、React 和无渲染入口共用对齐算法，配置器在排列选区前检查新增的卡片重叠。
 

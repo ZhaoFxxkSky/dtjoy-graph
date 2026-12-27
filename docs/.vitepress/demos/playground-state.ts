@@ -38,6 +38,7 @@ export function usePlayground() {
   const message = ref('')
   const graph = computed(() => current.value.data)
   const options = computed(() => current.value.options)
+  const lockedCount = computed(() => current.value.ids.filter(id => current.value.lockedIds?.includes(id)).length)
   const tokens = computed(() => workspaceTokens(options.value.theme, options.value.light))
   const edge = computed(() => graph.value.relations.find(r => relationId(r) === current.value.edge))
   const selection = computed(() => {
@@ -85,27 +86,55 @@ export function usePlayground() {
     else if (wholeFrame || panel.value==='frames') panel.value = 'frames'
     else panel.value = ids.length ? 'inspector' : 'canvas'
   }
+  function lockSelection(lock = lockedCount.value !== current.value.ids.length) {
+    const { ids, lockedIds, points } = current.value
+    if (!options.value.editable || !canvas.value || !ids.length) return
+    const locks = new Set(lockedIds)
+    const positions = new Map(points)
+    const visible = canvas.value.getPositions()
+    for (const id of ids) {
+      if (!lock) locks.delete(id)
+      else if (!locks.has(id) && visible.has(id)) {
+        locks.add(id)
+        positions.set(id,visible.get(id)!)
+      }
+    }
+    if (locks.size === (lockedIds?.length ?? 0)) return
+    commit({ lockedIds:locks.size ? [...locks] : undefined, points:lock ? positions : points })
+  }
+  function lockedPositions() {
+    const { lockedIds } = current.value
+    if (!lockedIds?.length || !canvas.value) return
+    const visible = canvas.value.getPositions()
+    return new Map([...visible].filter(([id]) => lockedIds.includes(id)))
+  }
   function configure(patch: Partial<PlayOptions>) {
     const opts = { ...options.value, ...patch }
     const relayout = opts.mode !== options.value.mode || opts.direction !== options.value.direction
     if (Object.entries(patch).some(([k,v]) => options.value[k as keyof PlayOptions] !== v)) {
       const clearEdge = !opts.showEdges && current.value.edge !== undefined
       commit({
-        options:opts, points:relayout ? undefined : current.value.points,
+        options:opts, points:relayout ? lockedPositions() : current.value.points,
         ...(clearEdge ? { edge:undefined, ids:[graph.value.nodes[0].id] } : {}),
       })
     }
   }
   function setPositions(points: Map<string, WorkspacePosition> | null) {
-    if (options.value.editable && (points || current.value.points)) commit({ points:points ?? undefined })
+    const before = current.value.points
+    if (!options.value.editable || (!before && !points)) return
+    if (points && before?.size === points.size && [...points].every(([id,p]) => {
+      const old = before.get(id)
+      return old?.x === p.x && old.y === p.y
+    })) return
+    commit({ points:points ?? undefined })
   }
   function reset() {
-    commit({ options:initial(), points:undefined, ids:[graph.value.nodes[0].id], edge:undefined }, true)
+    commit({ options:initial(), points:lockedPositions(), ids:[graph.value.nodes[0].id], edge:undefined }, true)
     panel.value = 'canvas'
   }
   function showBusiness() {
     if (current.value.id !== 'business') {
-      commit({ ...businessExample(), points:undefined, frames:undefined, edge:undefined,
+      commit({ ...businessExample(), points:undefined, frames:undefined, edge:undefined, lockedIds:undefined,
         options:{ ...options.value, showLabels:true, showEdges:true } }, true)
     }
     select(['pay'])
@@ -120,7 +149,7 @@ export function usePlayground() {
     const extras = id === 'custom' ? retainExtras(current.value,data) : {}
     commit({ id, name:presets.find(p => p.id === id)?.name ?? current.value.name,
       data, points:points.size ? points : undefined, styles, edge:undefined,
-      edgeStyles:extras.edgeStyles, frames:extras.frames,
+      edgeStyles:extras.edgeStyles, frames:extras.frames, lockedIds:extras.lockedIds,
       ids:ids.length ? ids : [data.nodes[0].id] }, true)
     panel.value = 'canvas'
   }
@@ -129,7 +158,7 @@ export function usePlayground() {
     commit({
       id:'custom', name, data:doc.data, points:doc.points, styles:doc.styles,
       options:{ ...doc.options, editable:options.value.editable },
-      frames:doc.frames, edgeStyles:doc.edgeStyles, ids:[doc.data.nodes[0].id], edge:undefined,
+      frames:doc.frames, edgeStyles:doc.edgeStyles, lockedIds:doc.lockedIds, ids:[doc.data.nodes[0].id], edge:undefined,
     }, true)
     panel.value = 'canvas'
   }
@@ -142,14 +171,14 @@ export function usePlayground() {
       const frame = current.value
       const result = editGraph({
         data:frame.data, points:canvas.value.getPositions(), styles:frame.styles, ids:frame.ids, edge:frame.edge,
-        frames:frame.frames, edgeStyles:frame.edgeStyles,
+        frames:frame.frames, edgeStyles:frame.edgeStyles, lockedIds:frame.lockedIds,
       }, command)
       const structural = ['addNode','addTemplate','duplicate','remove'].includes(command.type)
       const opts = command.type === 'connect' ? { ...options.value, showEdges:true } : options.value
       const isFrame = command.type==='frame' || command.type==='frameMembers' || command.type==='unframe'
       commit({
         data:result.data, styles:result.styles, ids:result.ids, edge:result.edge, options:opts,
-        frames:result.frames, edgeStyles:result.edgeStyles,
+        frames:result.frames, edgeStyles:result.edgeStyles, lockedIds:result.lockedIds,
         points:structural || command.type==='connect' || command.type==='reconnect' ? result.points : frame.points, id:'custom',
       }, structural)
       if (command.type==='addTemplate') panel.value = 'palette'
@@ -166,6 +195,12 @@ export function usePlayground() {
     const view = new URLSearchParams(window.location.search).get('panel')
     if (view === 'align') {
       current.value = { ...current.value, ...alignmentExample(), options:{ ...options.value, direction:'LR' } }
+      anchor.value = 'pay'
+      panel.value = 'inspector'
+    }
+    if (view === 'lock') {
+      current.value = { ...current.value, ...alignmentExample(), id:'lock', name:'锁定支付服务',
+        options:{ ...options.value, direction:'LR' }, lockedIds:['pay'] }
       anchor.value = 'pay'
       panel.value = 'inspector'
     }
@@ -190,5 +225,5 @@ export function usePlayground() {
     }
   })
   return { current, options, graph, tokens, edge, panel, selection, message, past, future, canvas, anchor, initial, openWorkspace, nameWorkspace,
-    select, configure, changeGraph, showBusiness, edit, reset, travel, setPositions }
+    select, configure, changeGraph, showBusiness, edit, reset, travel, setPositions, lockedCount, lockSelection }
 }

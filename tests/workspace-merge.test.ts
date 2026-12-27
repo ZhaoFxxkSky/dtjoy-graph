@@ -26,6 +26,57 @@ const versions = () => {
 }
 
 describe('mergeGraphWorkspaces', () => {
+  it('merges position locks per surviving id independently of ordering, styles and coordinates', () => {
+    const { base, local, remote } = versions()
+    base.lockedIds = ['a']
+    local.lockedIds = ['b']
+    remote.lockedIds = ['c', 'a']
+    local.positions.push({ id: 'c', x: 4, y: 16 })
+    remote.nodeStyles.push({ id: 'b', shape: 'rect' })
+    const result = mergeGraphWorkspaces(base, local, remote)
+    expect(result.conflicts).toEqual([])
+    expect(result.workspace!.lockedIds).toEqual(['b', 'c'])
+    expect(result.workspace!.positions).toEqual(local.positions)
+    expect(result.workspace!.nodeStyles).toEqual(remote.nodeStyles)
+    result.workspace!.lockedIds!.pop()
+    expect(remote.lockedIds).toEqual(['c', 'a'])
+    expect(local.lockedIds).toEqual(['b'])
+    local.lockedIds = []
+    remote.lockedIds = ['a']
+    expect(mergeGraphWorkspaces(base, local, remote).workspace).toStrictEqual({
+      ...sample(), positions: local.positions, nodeStyles: remote.nodeStyles,
+    })
+  })
+
+  it.each([false, true])('resolves node deletion and a concurrent lock toggle as one choice (initial lock %s)', locked => {
+    const { base, local, remote } = versions()
+    base.lockedIds = locked ? ['c'] : []
+    local.data.nodes.pop()
+    remote.lockedIds = locked ? [] : ['c']
+    const result = mergeGraphWorkspaces(base, local, remote)
+    expect(result.workspace).toBeUndefined()
+    expect(result.conflicts).toMatchObject([{ section: 'nodes', id: 'c', local: undefined }])
+    const key = result.conflicts[0].key
+    const drop = mergeGraphWorkspaces(base, local, remote, new Map([[key, 'local']]))
+    expect(drop.workspace).toStrictEqual(local)
+    const keep = mergeGraphWorkspaces(base, local, remote, new Map([[key, 'remote']]))
+    expect(keep.workspace!.lockedIds).toEqual(locked ? undefined : ['c'])
+    expect(keep.workspace!.data.nodes).toStrictEqual(remote.data.nodes)
+    expect(mergeGraphWorkspaces(base, local, base).workspace).toStrictEqual(local)
+    expect(mergeGraphWorkspaces(base, base, local).workspace).toStrictEqual(local)
+  })
+
+  it('keeps locks with the chosen branch when both sides add the same node id', () => {
+    const { base, local, remote } = versions()
+    for (const file of [local, remote]) file.data.nodes.push({ id: 'new', label: 'New', layer: 'app' })
+    local.lockedIds = ['new']
+    const { conflicts } = mergeGraphWorkspaces(base, local, remote)
+    expect(conflicts).toMatchObject([{ section: 'nodes', id: 'new' }])
+    const resolve = (side: 'local' | 'remote') => mergeGraphWorkspaces(base, local, remote, new Map([[conflicts[0].key, side]]))
+    expect(resolve('local').workspace).toStrictEqual(local)
+    expect(resolve('remote').workspace).toStrictEqual(remote)
+  })
+
   it('merges canvas preferences by field, including first edits and explicit false values', () => {
     const { base, local, remote } = versions()
     local.canvas = { mode: 'radial', snap: false }

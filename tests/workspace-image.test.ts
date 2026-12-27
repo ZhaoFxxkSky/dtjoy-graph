@@ -132,7 +132,7 @@ describe('exportWorkspaceImage', () => {
     for (const tag of ['foreignObject', 'image', 'script', 'a', 'use', 'animate', 'style', 'animateTransform']) {
       group.append(new Svg(tag, { href: url, onload: 'unsafe()' }))
     }
-    for (const name of ['ec-guide', 'ec-hit', 'ec-port', 'ec-marquee', 'ec-selection', 'ec-flow', 'ec-particle', 'ec-preview']) {
+    for (const name of ['ec-guide', 'ec-hit', 'ec-port', 'ec-lock', 'ec-marquee', 'ec-selection', 'ec-flow', 'ec-particle', 'ec-preview']) {
       group.append(new Svg('path', { class: name, d: 'M15 50L100 0' }))
     }
     group.setAttribute('data-base-width', '2')

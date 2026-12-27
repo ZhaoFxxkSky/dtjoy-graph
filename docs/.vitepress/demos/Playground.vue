@@ -26,7 +26,8 @@ import './playground-design.css'
 import './playground-view.css'
 
 const { current, options, graph, tokens, edge, panel, selection, message, past, future, canvas, anchor,
-  initial, openWorkspace, nameWorkspace, select, configure, changeGraph, showBusiness, edit, reset, travel, setPositions } = usePlayground()
+  initial, openWorkspace, nameWorkspace, select, configure, changeGraph, showBusiness, edit, reset, travel, setPositions,
+  lockedCount, lockSelection } = usePlayground()
 const root = ref<HTMLElement>()
 const sidebar = ref<HTMLElement>()
 watch([panel, () => JSON.stringify([current.value.ids, current.value.edge])], () => {
@@ -125,6 +126,9 @@ function shortcut(e: KeyboardEvent) {
   else if (mod && key==='a') selectAll()
   else if (!mod && key==='escape') select([])
   else if (!options.value.editable) return
+  else if (!mod && !e.shiftKey && key==='l' && current.value.ids.length) {
+    if (!e.repeat) lockSelection()
+  }
   else if (!mod && !e.shiftKey && key==='a' && current.value.ids.length>1) {
     inspect()
     nextTick(() => arrange.value?.focusAnchor())
@@ -153,6 +157,7 @@ function shortcut(e: KeyboardEvent) {
             <button :aria-pressed="current.id==='business'" @click="showBusiness">业务监控</button>
             <span v-if="current.id==='custom'">自定义</span>
             <span v-if="current.id==='align'">排列练习</span>
+            <span v-if="current.id==='lock'">位置锁定</span>
           </div>
           <div class="pg-history">
             <button title="添加节点" aria-label="添加节点" :disabled="!options.editable" @click="commands?.open('addNode')">
@@ -171,7 +176,7 @@ function shortcut(e: KeyboardEvent) {
           :class="{ 'pg-receiving': palette?.dragging }" @dragover="palette?.drag($event)" @drop="palette?.drag($event)">
           <WorkspaceCanvas ref="canvas" :minimap="minimap" locale="zh-CN" :data="graph" :positions="current.points ?? emptyPoints" :node-styles="current.styles"
             :on-connect="options.editable && options.showEdges ? connect : undefined" :connection-rules="rules"
-            :frames="current.frames" :edge-styles="current.edgeStyles"
+            :frames="current.frames" :edge-styles="current.edgeStyles" :locked-ids="current.lockedIds"
             :layout="{ mode:options.mode, direction:options.direction }" :routing="options.routing"
             :tokens="tokens" :light="options.light" :read-only="!options.editable" :snap="options.snap"
             :show-edges="options.showEdges" :show-labels="options.showLabels" :selected-ids="current.ids" :edge-id="current.edge"
@@ -211,6 +216,7 @@ function shortcut(e: KeyboardEvent) {
         <PlayFrames v-else-if="panel==='frames'" ref="groups" :graph="graph" :ids="current.ids" :frames="current.frames"
           :editable="options.editable" :edit="edit" :message="message" @clear="message=''" @select="select" />
         <PlayInspector v-else-if="panel==='inspector' && (current.ids.length || edge)" ref="inspector"
+          :locked-count="lockedCount" @lock="lockSelection"
           :graph="graph" :ids="current.ids" :styles="current.styles" :edge="edge" :edge-style="current.edge!==undefined ? current.edgeStyles?.get(current.edge) : undefined" :editable="options.editable"
           :labels="options.showLabels" @edit="edit" @remove="commands?.open('remove')"
           @connect="commands?.open('connect')" @reconnect="commands?.open('reconnect')">
@@ -286,8 +292,9 @@ function shortcut(e: KeyboardEvent) {
     </div>
     <PlayImage ref="image" :name="current.name" />
     <PlayShow ref="show" :frame="current" />
-    <PlayDialog ref="dialog" :options="{...options, connectionMode:ruleMode}" :data="graph" :points="current.points" :styles="current.styles" :frames="current.frames" :edge-styles="current.edgeStyles" @apply="changeGraph('custom',$event)" />
+    <PlayDialog ref="dialog" :options="{...options, connectionMode:ruleMode}" :data="graph" :points="current.points" :locked-ids="current.lockedIds" :styles="current.styles" :frames="current.frames" :edge-styles="current.edgeStyles" @apply="changeGraph('custom',$event)" />
     <PlayCommands ref="commands" :graph="graph" :ids="current.ids" :edge="current.edge" :editable="options.editable" :rules="rules"
+      :locked="lockedCount===current.ids.length" @lock="lockSelection()"
       :edit="edit" :message="message" @clear="message=''" @inspect="inspect()" @rename="inspect(true)" @select-all="selectAll" @create-frame="createFrame" />
   </main>
 </template>

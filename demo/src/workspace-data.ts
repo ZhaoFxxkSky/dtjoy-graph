@@ -17,6 +17,7 @@ export type Command = GraphEdit | readonly GraphEdit[] | 'undo' | 'redo'
   | { kind: 'edgeStyle'; id: string; style?: WorkspaceEdgeStyle }
   | { kind: 'frame'; id: string; frame?: WorkspaceFrame }
   | { kind: 'detach'; ids: string[] }
+  | { kind: 'lock'; ids: readonly string[]; locked: boolean; positions: ReadonlyMap<string, WorkspacePosition> }
   | { kind: 'positions'; updates: Map<string, WorkspacePosition> | null; ids: string[] }
 
 interface Session {
@@ -51,8 +52,17 @@ function withoutMembers(frames: WorkspaceView['frames'], removed: Set<string>) {
   return next
 }
 
+function withLocks(view: WorkspaceView, lockedIds: string[]): WorkspaceView {
+  const next = { ...view }
+  if (lockedIds.length) next.lockedIds = lockedIds
+  else delete next.lockedIds
+  return next
+}
+
 function prune(view: WorkspaceView, data: StrataData) {
   const ids = new Set(data.nodes.map(n => n.id))
+  const lockedIds = view.lockedIds?.filter(id => ids.has(id))
+  if (lockedIds && lockedIds.length !== view.lockedIds?.length) view = withLocks(view, lockedIds)
   const positions = restrict(view.positions, ids)
   const nodeStyles = restrict(view.nodeStyles, ids)
   const edgeStyles = view.edgeStyles?.size ? restrict(view.edgeStyles, new Set(data.relations.map(relationId))) : view.edgeStyles
@@ -63,7 +73,25 @@ function prune(view: WorkspaceView, data: StrataData) {
   return { ...view, positions, nodeStyles, ...(edgeStyles && { edgeStyles }), ...(frames && { frames }) }
 }
 
-function updateView(view: WorkspaceView, edit: Exclude<Extract<Command, { kind: string }>, { kind: 'insert' }>) {
+function updateView({ data, view }: Frame, edit: Exclude<Extract<Command, { kind: string }>, { kind: 'insert' }>) {
+  if (edit.kind === 'lock') {
+    const locked = new Set(view.lockedIds)
+    for (const id of edit.ids) {
+      if (edit.locked) locked.add(id)
+      else locked.delete(id)
+    }
+    if (locked.size === (view.lockedIds?.length ?? 0)) return view
+    const next = withLocks(view, data.nodes.filter(node => locked.has(node.id)).map(node => node.id))
+    // Capture the current layout and locks together. Keep coordinates outside this neighborhood.
+    if (edit.locked) {
+      next.positions = new Map(view.positions)
+      for (const { id } of data.nodes) {
+        const p = edit.positions.get(id)
+        if (p) next.positions.set(id, { ...p })
+      }
+    }
+    return next
+  }
   if (edit.kind === 'routing') {
     return (view.routing ?? 'curve') === edit.value ? view : { ...view, routing:edit.value }
   }
@@ -114,10 +142,12 @@ function updateView(view: WorkspaceView, edit: Exclude<Extract<Command, { kind: 
     return changed ? { ...view, nodeStyles } : view
   }
   const positions = new Map(view.positions)
+  const locked = new Set(view.lockedIds)
   let changed = false
   for (const id of edit.ids) {
     const p = edit.updates?.get(id)
     const old = positions.get(id)
+    if (old && locked.has(id)) continue
     if (old?.x === p?.x && old?.y === p?.y) continue
     changed = true
     if (p) positions.set(id, { ...p })
@@ -151,7 +181,7 @@ export function advance(session: Session, change: Command): Session {
     }
     if (change.kind === 'edgeStyle' && !frame.data.relations.some(r => relationId(r) === change.id))
       throw new Error('Unknown workspace edge')
-    const view = updateView(frame.view, change)
+    const view = updateView(frame, change)
     if (view === frame.view) return session
     next = { ...frame, view }
   } else {

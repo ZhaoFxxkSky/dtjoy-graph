@@ -1,7 +1,7 @@
 .ec-surface.ec-vue .ec-arrow { fill: var(--ec-paint); }
 .ec-surface.ec-vue .ec-hit { cursor: pointer; }
 .ec-surface.ec-vue .ec-node { cursor: pointer; }
-.ec-surface.ec-vue[data-readonly="false"] .ec-node { cursor: grab; }
+.ec-surface.ec-vue[data-readonly="false"] .ec-node:not([data-locked]) { cursor: grab; }
 .ec-surface.ec-vue[data-readonly="false"] .ec-frame-title { cursor: grab; }
 .ec-surface.ec-vue[data-readonly="false"] .ec-frame-title:active { cursor: grabbing; }
 .ec-surface.ec-vue .ec-node[data-drag="true"] { cursor: grabbing; }

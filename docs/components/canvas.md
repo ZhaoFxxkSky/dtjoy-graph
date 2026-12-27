@@ -98,6 +98,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 | `data` | `StrataData`，必传 | 完整的 v2 图或已提取的局部图。 |
 | `layout` | `WorkspaceLayoutOptions` | 未指定位置的节点默认按 `layered` 从左到右排列。也可选 `grid` 或 `radial`。 |
 | `positions` | `ReadonlyMap<string, WorkspacePosition>` | 按节点 ID 提供中心坐标。省略时由组件保留手动位置。 |
+| `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
 | `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度和流动效果。 |
 | `frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |
@@ -121,7 +122,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 | `@select` | `id: string` | 普通点击或用 Enter、空格选中节点。仅使用 `selectedId` 单选时，选中分组框会返回首个可见成员。 |
 | `@selection-change` | `ids: string[]` | 选择分组框时返回可见成员 ID。传入 `selectedIds` 后，单选、多选和改选关系也会通知宿主。 |
 | `@edge` | `id: string` | 选择关系。 |
-| `@positions` | 坐标 `Map` 或 `null` | 拖动结束、方向键移动或对齐后返回所有可见节点的位置。点击「自动布局」返回 `null`。 |
+| `@positions` | 坐标 `Map` 或 `null` | 移动后返回所有可见节点的位置。自动布局只返回当前可见的锁定坐标，没有锁时返回 `null`，全部锁定时只适应视图。 |
 | `@menu` | `x, y, hit` | 右键或键盘打开菜单。坐标相对视口，命中信息为 `{ node: id }`、`{ edge: id }`，空白处和分组框标题返回 `{}`。 |
 
 当前选中状态可以由组件自行管理。传入选择属性后，宿主应同步相应事件。选择节点时清空旧的 `edgeId`，否则关系仍会优先高亮。
@@ -173,9 +174,17 @@ function save(next: Map<string, WorkspacePosition> | null) {
 
 插槽参数类型为 `WorkspaceNodeRenderProps`。还可以读取原始 `node` 的业务属性、可选节点样式 `style`、卡片 `width` 和 `height`。使用 `text`、`path`、`circle` 等 SVG 元素绘制内容。
 
+## 锁定节点位置
+
+打开[位置锁定示例](/playground.md?panel=lock)，拖动商城收银台。支付流水会跟着移动，带锁标记的支付服务会留在原位。点击「全部解锁」后可以一起拖动三张卡片。在配置器里也可以右键选择「锁定位置」，或在画布上按 `L`。混合选区第一次按 `L` 会锁住其余节点，再按一次全部解锁。
+
+Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设置 `view.lockedIds`。拖动未锁定卡片、移动分组、按方向键和等距分布时，只移动未锁定节点。你仍可调用 `align('middle', 'pay')` 将其他选中卡片对齐到已锁定的支付服务。
+
+位置锁只限制画布内的移动操作。宿主仍可主动替换坐标或删除节点。若要跨布局固定位置，请把锁定时从 `getPositions()` 读到的坐标连同 `lockedIds` 一起保存。复制出来的新卡片默认可移动，导出的静态图片不含锁图标。
+
 ## 多选与对齐
 
-提供 `selectedIds` 和 `@selection-change` 后，按住 Shift、Ctrl 或 ⌘ 增减选择。移动已选中的任一卡片会移动整个选区。Vue 模板引用和 React 的 `handleRef` 都提供 `align(command, anchorId?: string)`。坐标变化时返回 `true`，并触发一次 `@positions` 或 `onPositions`。
+提供 `selectedIds` 和 `@selection-change` 后，按住 Shift、Ctrl 或 ⌘ 增减选择。拖动选中的可移动卡片时，选区内其余未锁定的卡片会一起移动。Vue 模板引用和 React 的 `handleRef` 都提供 `align(command, anchorId?: string)`。坐标变化时返回 `true`，并触发一次 `@positions` 或 `onPositions`。
 
 在[对齐练习](/playground.md?panel=align)中试试切换基准。例如同时选中订单和支付服务，`align('top')` 会对齐到选区顶边，`align('top', 'pay')` 则保持支付服务原位，让订单服务的顶边与它对齐。若指定的基准节点不可见或未选中，对齐返回 `false`。等距分布始终忽略基准节点参数。
 

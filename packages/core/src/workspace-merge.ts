@@ -30,7 +30,7 @@ type Row = Record<string, unknown>
 type Values = [unknown, unknown, unknown]
 
 // Inputs and output pass through the public decoder. This detaches mutable values,
-// strips unsupported view fields and preserves optional collections, even when empty.
+// strips unsupported view fields and normalizes position locks.
 function snapshot(input: unknown): GraphWorkspace {
   const { data, view } = readGraphWorkspace(input)
   const entries = <T extends object>(map: Map<string, T>) => Array.from(map, ([id, value]) => ({ id, ...value }))
@@ -39,6 +39,7 @@ function snapshot(input: unknown): GraphWorkspace {
     positions: entries(view.positions), nodeStyles: entries(view.nodeStyles),
     ...(view.edgeStyles && { edgeStyles: entries(view.edgeStyles) }),
     ...(view.frames && { frames: entries(view.frames) }),
+    ...(view.lockedIds && { lockedIds: view.lockedIds }),
     ...(view.theme && { theme: view.theme }),
     ...(view.routing && { routing: view.routing }),
     ...(view.canvas && { canvas: view.canvas }),
@@ -81,6 +82,8 @@ export function mergeGraphWorkspaces(
   choices?: ReadonlyMap<string, 'local' | 'remote'>,
 ): WorkspaceMergeResult {
   const files = [snapshot(base), snapshot(local), snapshot(remote)] as const
+  const [baseLocks, localLocks, remoteLocks] = files.map(file => new Set(file.lockedIds))
+  const lockedIds: string[] = []
   const conflicts: WorkspaceMergeConflict[] = []
   let pending = false
 
@@ -136,10 +139,23 @@ export function mergeGraphWorkspaces(
       // A new style is a set of overrides on an existing entity. Two new graph
       // entities with the same id, however, can represent unrelated creations.
       const added = !before && !!a && !!b && !style && section !== 'positions'
+      // A deletion against a lock change is a node conflict even if the row itself
+      // did not change. A single choice decides both existence and the lock.
+      const lockEdit = section === 'nodes' && !!before && !!a !== !!b &&
+        (a ? localLocks : remoteLocks).has(key) !== baseLocks.has(key)
       const result = !a || !b || added || section === 'positions'
-        ? pick(section, id, path, values, added) as Row | undefined
+        ? pick(section, id, path, values, added || lockEdit) as Row | undefined
         : fields(section, id, path, values)
-      if (result !== undefined) merged.set(key, result)
+      if (result === undefined) continue
+      merged.set(key, result)
+      if (section === 'nodes') {
+        // Whole-node choices take the winning branch's lock. For shared nodes
+        // membership is a boolean, so either side can toggle it independently.
+        const left = localLocks.has(key), right = remoteLocks.has(key)
+        const locked = a && b && before ? (baseLocks.has(key) === left ? right : left)
+          : result === a ? left : right
+        if (locked) lockedIds.push(key)
+      }
     }
     if (!merged.size) return present(lists) ? [] : undefined
 
@@ -169,6 +185,7 @@ export function mergeGraphWorkspaces(
     schema: files[0].schema,
     data: fields('data', undefined, [], files.map(file => file.data) as Values),
   }
+  if (lockedIds.length) candidate.lockedIds = lockedIds
   for (const key of ['positions', 'nodeStyles', 'edgeStyles', 'frames', 'theme', 'routing'] as const) {
     const values = files.map(file => file[key]) as Values
     const result = key === 'theme' || key === 'routing' ? pick(key, undefined, [], values) : table(key, values)

@@ -14,6 +14,20 @@ const canvas = {
 }
 const load = file => decodeDocument(JSON.stringify(file), defaults)
 
+test('position locks survive workspace files and edits but disappear with deleted nodes', () => {
+  const original = { ...sample(), lockedIds:['pay'] }
+  const text = encodeDocument(original)
+  const { document } = decodeDocument(text,defaults)
+  assert.deepEqual(document.lockedIds, ['pay'])
+  const input = {...document, ids:['pay']}
+  const copy = editGraph(input,{type:'duplicate'})
+  assert.deepEqual(copy.lockedIds,['pay'])
+  assert.equal(editGraph(input,{type:'remove'}).lockedIds,undefined)
+  assert.deepEqual(retainExtras(input, input.data).lockedIds,['pay'])
+  assert.throws(() => load({...JSON.parse(text), lockedIds:['pay','pay']}),/锁定/)
+  assert.throws(() => load({...JSON.parse(text), lockedIds:['missing']}),/不存在/)
+})
+
 function sample() {
   const data = structuredClone(presets[0].data)
   const pay = data.nodes.find(n => n.id === 'pay')

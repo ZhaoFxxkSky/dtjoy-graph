@@ -38,6 +38,8 @@ const symbols = {
   route: 'M2 3h5v5H2zM17 16h5v5h-5zM7 5.5h6v13h4',
   snap: 'M5 3v18M19 3v18M2 12h20M8 9l-3 3 3 3m8-6 3 3-3 3',
   keys: 'M2 5h20v14H2zM6 9h.5M10 9h.5M14 9h.5M18 9h.5M6 12h.5M10 12h.5M14 12h.5M18 12h.5M8 15h8',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  unlock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3',
   copy: 'M8 8h13v13H8zM16 5V3H3v13h2',
   node: 'M12 5v14M5 12h14',
   link: 'M3 9h5V4H3zM16 20h5v-5h-5zM8 7h5a5 5 0 0 1 5 5v3',
@@ -119,6 +121,10 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   const multi = selectedIds.length > 1
   const blockDelete = !edge && selectedIds.length === data.nodes.length
   const selected = new Set(selectedIds)
+  const locked = useMemo(() => new Set(workspace.lockedIds), [workspace.lockedIds])
+  const lockCount = selectedIds.filter(id => locked.has(id)).length
+  const allLocked = lockCount === selectedIds.length
+  const lockTitle = allLocked ? t('解锁位置', 'Unlock position') : t('锁定位置', 'Lock position')
   const partial = data.nodes.length > graph.nodes.length || data.relations.length > graph.relations.length
   const layerName = (id: string) => pickText(data.layers.find(l => l.id === id)?.name, locale) ?? id
   const sizeWarning = useMemo(() => {
@@ -163,6 +169,11 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   function connect(source: string, target: string, ports?: WorkspacePortSelection) {
     setEnds({ source, target, ...ports })
     open('link')
+  }
+  function toggleLock() {
+    if (edge || !canvas.current) return
+    commit({ kind: 'lock', ids: selectedIds, locked: !allLocked, positions: canvas.current.getPositions() })
+    setStatus(allLocked ? t('已解锁位置', 'Positions unlocked') : t('已锁定位置，仍可编辑属性和连线', 'Positions locked. Properties and connections are still editable.'))
   }
   function duplicate() {
     if (edge || !canvas.current) return
@@ -288,6 +299,7 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   const update = edge ? 'update' : 'rename'
   const lastNode = !edge && data.nodes.length === 1
   const selectAll = () => chooseNodes(graph.nodes.map(n => n.id))
+  const lockItem = { title: lockTitle, run: toggleLock }
   const menuItems = menu?.node === undefined && menu?.edge === undefined ? [
     { title: titles.node, run: () => open('node') },
     { title: t('全选可见节点', 'Select visible nodes'), run: selectAll },
@@ -295,10 +307,11 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
     { title: redo, run: () => travel(true), disabled: !canRedo },
   ] : multi ? [
     { title: t('取消多选', 'Clear selection'), run: () => select(root) },
+    lockItem,
     { title: titles.batch, run: () => open('batch'), disabled: blockDelete },
   ] : [
     { title: titles[update], run: () => open(update), disabled: !!sizeWarning },
-    ...(!edge ? [{ title: titles.link, run: () => connect(root, data.nodes.find(n => n.id !== root)?.id ?? root) },
+    ...(!edge ? [lockItem, { title: titles.link, run: () => connect(root, data.nodes.find(n => n.id !== root)?.id ?? root) },
       { title: t('全选可见节点', 'Select visible nodes'), run: selectAll }] : []),
     { title: titles[remove], run: () => open(remove), disabled: lastNode },
   ]
@@ -307,6 +320,9 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
     snap:t('智能吸附','Snap to guides'),undo,redo,file:titles.create,keys:titles.keys }
   const copyTitle=t('复制所选节点','Duplicate selected nodes')
   const copyButton=<button className="ex-btn ed-copy" aria-label={copyTitle} title={copyTitle+' (Ctrl+D)'} onClick={duplicate}><Icon name="copy"/></button>
+  const lockButton = <button type="button" className="ex-link ed-lock" onClick={toggleLock}>
+    <Icon name={allLocked ? 'unlock' : 'lock'} />{lockTitle}
+  </button>
   let templateId=''
   if (preset) {
     let i=1
@@ -348,7 +364,7 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
           nodeId={edge ? undefined : root} edgeId={edge && edgeId} onEdge={chooseEdge}
           selectedIds={selectedIds} onSelect={chooseNodes} onMenu={context}
           routing={workspace.routing} theme={workspace.theme} frames={workspace.frames} edgeStyles={workspace.edgeStyles}
-          positions={workspace.positions} nodeStyles={workspace.nodeStyles}
+          positions={workspace.positions} nodeStyles={workspace.nodeStyles} lockedIds={workspace.lockedIds}
           onPositions={updates => commit({ kind: 'positions', updates, ids: graph.nodes.map(n => n.id) })} />
         {menu && <ContextMenu at={menu} close={() => setMenu(undefined)} items={menuItems} zh={zh} />}
       </div>
@@ -362,7 +378,10 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
     <aside className="ex-side ed-side">
       <button className="ex-search" onClick={() => open('search')}><Icon name="search" />{titles.search}<kbd aria-hidden="true">/</kbd></button>
       {multi ? <div className="ed-info ws-group">
-        <small>{t('批量编辑', 'Batch edit')}</small>
+        <div className="ed-caption">
+          <small>{t('批量编辑', 'Batch edit')}{lockCount > 0 && (zh ? ' · 已锁定 ' + lockCount : ' · ' + lockCount + ' locked')}</small>
+          {lockButton}
+        </div>
         <h2>{zh ? '已选 ' + selectedIds.length + ' 个节点' : selectedIds.length + ' nodes selected'}</h2>
         <div className="ed-actions">
           <button className="ex-btn" onClick={() => select(root)}>{t('取消多选', 'Clear selection')}</button>
@@ -371,7 +390,10 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
         </div>
         {blockDelete && <small>{t('请至少保留一个节点。', 'Keep at least one node.')}</small>}
       </div> : <div className="ed-info">
-        <small>{edge ? t('关系属性', 'Edge properties') : layerName(node.layer)}{latest.type && '  /  ' + latest.type}</small>
+        <div className="ed-caption">
+          <small>{edge ? t('关系属性', 'Edge properties') : layerName(node.layer)}{latest.type && '  /  ' + latest.type}</small>
+          {!edge && lockButton}
+        </div>
         <h2>{currentName}</h2>
         <code>{edge ? relationId(edge) : root}</code>
         {edge && <div className="ed-pair">{point(edge.source)} → {point(edge.target)}</div>}
@@ -384,7 +406,7 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
         </div>
         {lastNode && <small>{t('图谱至少保留一个节点。', 'Keep at least one node.')}</small>}
       </div>}
-      {multi && <AlignTools count={selectedIds.length} zh={zh} align={command=>{
+      {multi && <AlignTools count={selectedIds.length - lockCount} zh={zh} align={command=>{
         const moved=canvas.current?.align(command)
         setStatus(moved?t('已调整所选节点','Selection arranged'):t('位置未变，请检查间距','No change. Check spacing.'))
       }}/>}

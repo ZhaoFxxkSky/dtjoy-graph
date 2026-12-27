@@ -16,6 +16,21 @@ const data: StrataData = {
 }
 
 describe('WorkspaceCanvas', () => {
+  it('marks visible position locks alongside custom cards and badges, unless an explicit empty list overrides the view', () => {
+    const view: WorkspaceView = {
+      positions: new Map(), nodeStyles: new Map(), lockedIds: ['a', 'hidden', 'a'],
+    }
+    const html = renderToStaticMarkup(<WorkspaceCanvas data={data} view={view}
+      renderNode={({ name }) => <text>{name}</text>} renderBadge={() => <circle r={5} />} />)
+    expect(html).toContain('aria-label="Shop · a · Position locked"')
+    expect(html.match(/data-locked="true"/g)).toHaveLength(1)
+    expect(html).toContain('class="ec-lock" aria-hidden="true" pointer-events="none"')
+    expect(html.match(/class="ec-badge"/g)).toHaveLength(2)
+    expect(html.match(/class="ec-content"/g)).toHaveLength(2)
+    expect(renderToStaticMarkup(<WorkspaceCanvas data={data} view={view} lockedIds={[]} />))
+      .not.toMatch(/data-locked|ec-lock|Position locked/)
+  })
+
   it.each(['68ms', '382ms'])('renders a business status and %s beside named ports without resizing the card', latency => {
     const graph: StrataData = {
       ...data,

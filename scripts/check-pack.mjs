@@ -49,7 +49,8 @@ const WORKSPACE_BYTES = 60_000 + 2_048
 const VUE_BYTES = 12_000
 // 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
 // The registry and port bindings share the canvas gesture handlers.
-const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536
+// v0.28 adds the lock marker and filters pointer, frame, keyboard and layout moves.
+const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536 + 512
 // 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
 const VUE_DECORATION_BYTES = 6_500
 const VUE_MINIMAP_BYTES = 5_500
@@ -143,6 +144,8 @@ for (const entry of ['dtjoy-graph', 'dtjoy-graph/headless']) {
     deepStrictEqual(line.end, line.points.at(-1))
     deepStrictEqual(api.snapWorkspace(boxes, ['billing'], { x: 0, y: 5 }).delta, { x: 0, y: 0 })
     deepStrictEqual(api.alignWorkspace(boxes, ['billing', 'payments'], 'top'), view.positions)
+    const locked = api.createGraphWorkspace(data, { ...view, lockedIds:['payments'] })
+    deepStrictEqual(api.readGraphWorkspace(locked).view.lockedIds, ['payments'])
     const copy = api.copyWorkspaceSelection(data, view, ['billing', 'payments'])
     deepStrictEqual(api.createGraphEditor(data).apply(copy.edits).relations.length, 2)
     deepStrictEqual(api.workspaceNodeTemplates().some(t => t.type === 'service'), true)

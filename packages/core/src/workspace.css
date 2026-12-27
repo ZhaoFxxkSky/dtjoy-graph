@@ -44,7 +44,8 @@
   line-height: 1.6;
   color: var(--ec-ink);
 }
-.ec-surface[data-readonly="true"] .ec-node { cursor: pointer; }
+.ec-surface[data-readonly="true"] .ec-node,
+.ec-surface .ec-node[data-locked="true"] { cursor: pointer; }
 .ec-surface .ec-content { fill: var(--ec-ink); }
 .ec-surface[data-light="true"] {
   --ec-base: #f6f9fc;

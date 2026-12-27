@@ -11,9 +11,10 @@ import PlayIcon from './PlayIcon.vue'
 const props = defineProps<{
   graph: StrataData; ids: string[]; edge?: RelationSpec; styles: Map<string, WorkspaceNodeStyle>
   editable: boolean; labels: boolean; edgeStyle?:WorkspaceEdgeStyle
+  lockedCount: number
 }>()
 const emit = defineEmits<{
-  edit:[command:EditCommand]; remove:[]; connect:[]; reconnect:[]
+  edit:[command:EditCommand]; remove:[]; connect:[]; reconnect:[]; lock:[value:boolean]
 }>()
 const shapes = [['round','圆角'],['rect','方形'],['pill','胶囊']] as const
 const templates = [['card','标准'],['compact','紧凑'],['detail','详情'],['business','业务']] as const
@@ -57,6 +58,13 @@ defineExpose({ focusName() { field.value?.focus(); field.value?.select() } })
     </div>
     <p v-if="!editable" class="pg-explain">当前为只读模式。可在画布设置中开启「拖动节点」后编辑。</p>
     <fieldset :disabled="!editable">
+      <div v-if="!edge" class="pg-lock" :class="{'pg-locked':lockedCount}" role="group" aria-label="节点位置">
+        <PlayIcon :name="lockedCount?'lock':'unlock'" />
+        <span>{{ ids.length === 1 ? (lockedCount ? '位置已锁定' : '可移动') : '已锁定 '+lockedCount+' / '+ids.length }}</span>
+        <button v-if="lockedCount < ids.length" aria-keyshortcuts="L" @click="emit('lock',true)">{{ lockedCount ? '全部锁定' : '锁定位置' }}</button>
+        <button v-if="lockedCount" :aria-keyshortcuts="lockedCount === ids.length ? 'L' : undefined"
+          @click="emit('lock',false)">{{ ids.length>1 ? '全部解锁' : '解锁位置' }}</button>
+      </div>
       <slot v-if="ids.length > 1" name="arrange" />
       <div v-if="edge" class="pg-endpoints">
         <div>起点 <b>{{ title(edge.source) }}</b><span v-if="edge.sourcePort">{{ edge.sourcePort }}</span></div>

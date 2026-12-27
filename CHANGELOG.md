@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.28.0-alpha.0 · local preview
+
+- Vue and React now support `lockedIds`. Locked nodes remain selectable and connectable, keep their positions during moves and automatic layout, and can serve as explicit alignment anchors.
+- The editor and playground can lock or unlock a selection in one undo step. Workspaces, drafts, generated components and three-way merges preserve position locks. Duplicated cards start unlocked. Static images omit the lock marker.
+
 ## 0.27.0-alpha.0 · preview
 
 - Align selected cards to a specific visible node in the headless API or either framework's canvas handle. Existing calls still align to the selection bounds. Equal spacing always keeps the two outer cards in place.

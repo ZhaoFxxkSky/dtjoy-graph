@@ -7,7 +7,7 @@
 用 React 18 或 19 嵌入局部二维关系图。SVG 画布支持服务端渲染，无需 WebGL，入口没有引入 Three.js、Vue 或差异插件。包级仍声明 Three.js 为 peer。三维项目请使用 [React](react.zh-CN.md) 或 [Vue 3](vue.zh-CN.md) 入口。
 
 ```sh
-npm install ./dtjoy-graph-0.27.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.28.0-alpha.0.tgz react react-dom three
 ```
 
 ## 实例主题与动态图
@@ -99,7 +99,8 @@ export function Topology({ data }: { data: StrataData }) {
 | `view` | 可选 `WorkspaceView`。传入后由宿主管理位置，更新时替换对象和变化的 Map。省略时组件在内存中保存拖动结果。 |
 | `readOnly` | 默认开启。可选择、缩放和平移。开启编辑后可以拖动节点、整体移动分组和重置布局。 |
 | `selectedIds`、`edgeId` | 任一传入即为受控选择。边优先。配合 `onSelect(ids)`、`onEdge(id)`，切换时由宿主清理另一项。 |
-| `onPositions(updates)` | 结束移动时收到全部可见节点坐标 Map，重置时为 null。局部画布保存时仅更新可见节点，保留图外坐标。 |
+| `lockedIds` | 传入要锁定位置的节点 ID 列表，优先于 `view.lockedIds`。仍可点选、连线或作为对齐基准。 |
+| `onPositions(updates)` | 移动后收到全部可见坐标。自动布局只返回可见的锁定坐标，没有锁时返回 null，全部锁定时只适应视图。更新时替换可见节点的坐标，保留图外坐标。 |
 | `onConnect(from, to, ports?)` | 允许编辑且提供回调后才显示端口。宿主校验关系并替换数据。 |
 | `onMenu(x, y, hit)` | 右键或长按回调，坐标相对于视口。宿主菜单需自行处理权限。 |
 | `renderNode` | 返回 SVG 内容，原点为卡片中心，不接收指针事件。参数包括 node、name、layerName、width、height、small、selected 和 style。 |

@@ -6,11 +6,11 @@ import type { EditCommand } from './playground-edit'
 import PlayIcon from './PlayIcon.vue'
 
 const props = defineProps<{
-  graph:StrataData; ids:string[]; edge?:string; editable:boolean
+  graph:StrataData; ids:string[]; edge?:string; editable:boolean; locked:boolean
   rules:WorkspaceConnectionRules
   edit:(change:EditCommand)=>boolean; message:string
 }>()
-const emit = defineEmits<{ inspect:[]; rename:[]; selectAll:[]; createFrame:[]; clear:[] }>()
+const emit = defineEmits<{ inspect:[]; rename:[]; selectAll:[]; createFrame:[]; clear:[]; lock:[] }>()
 const commands = {
   addNode:'添加节点', connect:'添加连线', reconnect:'改接连线', remove:'确认删除', help:'画布快捷键', menu:'画布菜单',
 }
@@ -51,7 +51,7 @@ const keys = [
   ['导出图片','E'],['切换小地图','M'],['全屏编辑','F'],['开始演示','P'],
   ['打开工作区','Ctrl / ⌘ + O'],['保存工作区','Ctrl / ⌘ + S'],
   ['新建分组框','Ctrl / ⌘ + G'],['多选节点','Shift + 点击'],['选择全部节点','Ctrl / ⌘ + A'],['定位到名称','F2'],
-  ['多选后设置对齐基准','A'],
+  ['锁定或解锁所选位置','L'],['多选后设置对齐基准','A'],
   ['复制选区','Ctrl / ⌘ + D'],['删除选区','Delete'],['撤销','Ctrl / ⌘ + Z'],['重做','Ctrl / ⌘ + Shift + Z'],
   ['平移选中节点','方向键'],['大步移动','Shift + 方向键'],['打开菜单','Shift + F10'],['快捷键帮助','?'],
 ]
@@ -100,9 +100,10 @@ function submit() {
     : {type:'connect',label:name.value,...endpoints})
   if (ok) dialog.value?.close()
 }
-function action(command:'rename'|'selectAll'|'duplicate'|'inspect'|'createFrame') {
+function action(command:'rename'|'selectAll'|'duplicate'|'inspect'|'createFrame'|'lock') {
   dialog.value?.close()
   if (command==='duplicate') props.edit({type:'duplicate'})
+  else if (command==='lock') emit('lock')
   else if (command==='rename') emit('rename')
   else if (command==='inspect') emit('inspect')
   else if (command==='createFrame') emit('createFrame')
@@ -131,6 +132,7 @@ function outside(e:MouseEvent) {
       <button v-if="hasItem" role="menuitem" @click="action('inspect')"><PlayIcon name="inspect" />查看属性</button>
       <button v-if="editable && (ids.length===1 || hasEdge)" role="menuitem" @click="action('rename')"><PlayIcon name="edit" />重命名<kbd>F2</kbd></button>
       <button v-if="editable && ids.length" role="menuitem" @click="action('duplicate')"><PlayIcon name="copy" />复制选区<kbd>⌘ / Ctrl D</kbd></button>
+      <button v-if="editable && ids.length" role="menuitem" @click="action('lock')"><PlayIcon :name="locked?'unlock':'lock'" />{{ locked ? '解锁位置' : '锁定位置' }}<kbd>L</kbd></button>
       <button v-if="editable" role="menuitem" @click="open('addNode')"><PlayIcon name="plus" />添加节点</button>
       <button v-if="editable" role="menuitem" @click="open('connect')"><PlayIcon name="connect" />添加连线</button>
       <button v-if="editable && hasEdge" role="menuitem" @click="open('reconnect')"><PlayIcon name="connect" />改接连线</button>

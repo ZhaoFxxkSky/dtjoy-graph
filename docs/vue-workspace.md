@@ -76,8 +76,8 @@ function locate() {
 }
 function save(points: Map<string, WorkspacePosition> | null) {
   const next = new Map(positions.value)
-  if (points) points.forEach((p, id) => next.set(id, p))
-  else local.value.nodes.forEach(node => next.delete(node.id))
+  local.value.nodes.forEach(node => next.delete(node.id))
+  points?.forEach((p, id) => next.set(id, p))
   positions.value = next
 }
 </script>
@@ -202,7 +202,7 @@ With `selectedIds`, use `@selection-change` to receive the updated list. Hold Sh
 
 Set `:read-only="false"` to move cards. The arrow keys move a card or selection by 10 layout units, or 40 with Shift. In read-only mode arrows select neighboring cards. Enable `snap` to align edges and centers while dragging. The default `snapThreshold` is 6 CSS pixels. Hold Alt to bypass snapping.
 
-With controlled `positions`, replace the map after `@positions`. Auto layout emits `null` to clear visible overrides. Without this prop, the canvas manages its own manual positions.
+With controlled `positions`, replace visible overrides after `@positions`. Pass `:locked-ids="['pay']"` to keep a card stationary while allowing selection, connections and alignment to that card. Auto layout emits only visible locked positions, or `null` if none are locked. When all visible nodes are locked it only fits the view. Without controlled positions, the canvas manages its own overrides.
 
 The `WorkspaceCanvasHandle` template ref also exposes two methods for working with coordinates.
 

@@ -61,6 +61,8 @@ export interface WorkspaceCanvasSettings {
 export interface WorkspaceView {
   positions: Map<string, WorkspacePosition>
   nodeStyles: Map<string, WorkspaceNodeStyle>
+  /** Original node ids protected from movement, including nodes without manual positions. */
+  lockedIds?: string[]
   /** Keys are original relation ids, including generated ids from relationId. */
   edgeStyles?: Map<string, WorkspaceEdgeStyle>
   /** Keys are non-blank frame ids. */
@@ -76,6 +78,8 @@ export interface GraphWorkspace {
   data: StrataData
   positions: ({ id: string } & WorkspacePosition)[]
   nodeStyles: ({ id: string } & WorkspaceNodeStyle)[]
+  /** Unique position locks in graph order. Omitted when no nodes are locked. */
+  lockedIds?: string[]
   edgeStyles?: ({ id: string } & WorkspaceEdgeStyle)[]
   frames?: ({ id: string } & WorkspaceFrame)[]
   theme?: WorkspaceTheme
@@ -171,7 +175,16 @@ function choice<const T extends string>(value: unknown, allowed: readonly T[], n
 }
 
 // Both directions use the same whitelist and field order. Permissions belong to the host.
-function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing' | 'canvas'>) {
+function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing' | 'canvas' | 'lockedIds'>, ids: Set<string>) {
+  const values = field(input, 'lockedIds')
+  if (values !== undefined) {
+    if (!Array.isArray(values)) invalid('lockedIds')
+    const locked = new Set<string>(), nodeId = known(ids, 'node')
+    for (let i = 0; i < values.length; i++) locked.add(nodeId(field(values, String(i))))
+    if (locked.size !== values.length) invalid('duplicate locked node id')
+    // Set order has no editing meaning. History and sync compare encoded snapshots.
+    if (locked.size) output.lockedIds = [...ids].filter(id => locked.has(id))
+  }
   const theme = field(input, 'theme'), routing = field(input, 'routing')
   if (theme !== undefined) output.theme = choice(theme, ['default', 'ocean', 'sunset', 'orchid'], 'theme')
   if (routing !== undefined) output.routing = choice(routing, ['curve', 'orthogonal'], 'routing')
@@ -295,7 +308,7 @@ export function createGraphWorkspace(data: StrataData, view: Partial<WorkspaceVi
   const edges = field(view, 'edgeStyles'), frames = field(view, 'frames')
   if (edges !== undefined) snapshot.edgeStyles = encode(edges, known(new Set(copy.data.relations.map(relationId)), 'relation'), edgeStyle)
   if (frames !== undefined) snapshot.frames = encode(frames, frameId, frameReader(nodeId))
-  settings(view, snapshot)
+  settings(view, snapshot, copy.ids)
   return snapshot
 }
 
@@ -315,6 +328,6 @@ export function readGraphWorkspace(input: unknown): { data: StrataData; view: Wo
   const edges = field(input, 'edgeStyles'), frames = field(input, 'frames')
   if (edges !== undefined) view.edgeStyles = decode(edges, known(new Set(data.relations.map(relationId)), 'relation'), edgeStyle)
   if (frames !== undefined) view.frames = decode(frames, frameId, frameReader(nodeId))
-  settings(input, view)
+  settings(input, view, ids)
   return { data, view }
 }

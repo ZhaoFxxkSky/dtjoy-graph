@@ -12,6 +12,8 @@ const warning = ref<HTMLDialogElement>()
 const note = ref('')
 const pending = ref<{ command:WorkspaceAlignment; detail:string }>()
 const names = computed(() => new Map(props.frame.data.nodes.map(n => [n.id, pickText(n.label, 'zh-CN') || n.id])))
+const movable = computed(() => props.frame.ids.filter(id => !props.frame.lockedIds?.includes(id)))
+const targets = computed(() => props.frame.ids.filter(id => id === anchor.value || !props.frame.lockedIds?.includes(id)))
 const actions = [
   ['left','左对齐','M3 3v18M7 5h14v5H7zM7 14h9v5H7z'],
   ['center','水平居中','M12 2v3m0 5v4m0 5v3M3 5h18v5H3zM7 14h10v5H7z'],
@@ -23,6 +25,14 @@ const actions = [
   ['distributeY','垂直等距','M3 2h18M3 22h18M7 5h10v4H7zM7 15h10v4H7z'],
 ] as const
 const hint = computed(() => {
+  if (!movable.value.length) return '所选节点均已锁定。解锁后可以移动。'
+  if (movable.value.length < props.frame.ids.length) {
+    if (targets.value.length < 2) return '请选择已锁定的节点作为对齐基准。'
+    if (props.frame.id === 'lock' && props.frame.lockedIds?.includes('pay') && movable.value.includes('cashier')) {
+      return '拖动收银台，或按方向键。支付服务留在原位。'
+    }
+    return '只移动未锁定节点。等距分布至少需要 3 个可移动节点。'
+  }
   if (props.frame.ids.length < 3) return '至少选中 3 个节点才能等距分布。'
   const { id, ids, points } = props.frame
   if (id === 'align' && anchor.value === 'pay' && ids.length === 3 && ids.includes('cashier') && ids.includes('payments')) {
@@ -49,7 +59,8 @@ function apply(command:WorkspaceAlignment) {
   }
 }
 function arrange(command:WorkspaceAlignment) {
-  const { count, first } = checkArrangement(props.canvas.getPositions(), props.frame.ids, command, anchor.value)
+  const ids = command.startsWith('distribute') ? movable.value : targets.value
+  const { count, first } = checkArrangement(props.canvas.getPositions(), ids, command, anchor.value)
   if (!first) return apply(command)
   const pair = first.map(id => '「' + names.value.get(id) + '」').join('和')
   pending.value = { command, detail:pair + '会重叠' + (count > 1 ? '，共新增 ' + count + ' 对重叠节点。' : '。') }
@@ -68,7 +79,7 @@ defineExpose({ focusAnchor:() => field.value?.focus() })
     </label>
     <div class="pg-align">
       <button v-for="[command,label,path] in actions" :key="command" type="button"
-        :disabled="command.startsWith('distribute') && frame.ids.length < 3" @click="arrange(command)">
+        :disabled="command.startsWith('distribute') ? movable.length < 3 : targets.length < 2" @click="arrange(command)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="path" /></svg>
         {{ label }}

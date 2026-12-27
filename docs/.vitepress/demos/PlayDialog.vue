@@ -15,6 +15,7 @@ const props = defineProps<{
   styles: ReadonlyMap<string, WorkspaceNodeStyle>
   edgeStyles?: ReadonlyMap<string, WorkspaceEdgeStyle>
   frames?: ReadonlyMap<string, WorkspaceFrame>
+  lockedIds?: string[]
 }>()
 const emit = defineEmits<{ apply: [data: StrataData] }>()
 const popup = ref<HTMLDialogElement>()
@@ -25,7 +26,7 @@ const framework = ref<'vue' | 'react'>('vue')
 const packageMode = ref<'full' | 'split'>('full')
 const filename = computed(() => framework.value === 'vue' ? 'App.vue' : 'App.tsx')
 const code = computed(() => generateSource(
-  framework.value, props.data, props.options, props.points, props.styles, props.edgeStyles, props.frames, packageMode.value,
+  framework.value, props.data, props.options, props.points, props.styles, props.edgeStyles, props.frames, packageMode.value, props.lockedIds,
 ))
 const draft = ref('')
 const fileError = ref('')

@@ -23,6 +23,30 @@ async function restore(page: Page, buffer: Buffer) {
   await page.getByLabel('工作区文件').setInputFiles({ name:'work.json', mimeType:'application/json', buffer })
 }
 
+test('锁定位置随工作区下载、读回和撤销，混合选区只移动未锁节点', async ({ page }) => {
+  await page.goto(url)
+  const payment = node(page, 'payment'), risk = node(page, 'risk')
+  await button(page, '锁定位置').click()
+  await expect(payment).toHaveAttribute('data-locked','true')
+  const transform = (card:Locator) => card.locator('..').getAttribute('transform')
+  const fixed = await transform(payment), start = await transform(risk)
+  await risk.click({modifiers:['Shift']})
+  await risk.press('ArrowDown')
+  await expect.poll(() => transform(risk)).not.toBe(start)
+  expect(await transform(payment)).toBe(fixed)
+  const saved = await download(page)
+  expect(JSON.parse(saved.toString()).lockedIds).toEqual(['payment'])
+  await page.goto(url + '&theme=light')
+  await restore(page, saved)
+  await expect(payment).toHaveAttribute('data-locked','true')
+  expect(await transform(payment)).toBe(fixed)
+  await payment.click({button:'right'})
+  await page.getByRole('menuitem',{name:'解锁位置'}).click()
+  await expect(payment).not.toHaveAttribute('data-locked','true')
+  await button(page, '撤销').click()
+  await expect(payment).toHaveAttribute('data-locked','true')
+})
+
 test('多选拖动保留间距，右键批删后撤销可恢复属性和工作区坐标', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

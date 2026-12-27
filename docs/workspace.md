@@ -7,7 +7,7 @@ Both frameworks expose one output port per card by default when editing with `on
 Use React 18 or 19. The SVG entry supports SSR and loads no WebGL, Three.js, Vue or diff code. Three.js is still a package-level peer. For 3D, see [React](react.md) and [Vue](vue.md).
 
 ```sh
-npm install ./dtjoy-graph-0.27.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.28.0-alpha.0.tgz react react-dom three
 ```
 
 ## Large graphs
@@ -110,7 +110,8 @@ For direct Node SSR without a CSS loader, move `import 'dtjoy-graph/react/worksp
 | view | Optional WorkspaceView. Replace changed maps and objects. The host controls positions when provided. Otherwise dragging updates internal positions. |
 | readOnly | Defaults to true. Selection, zoom and pan are available. Editing enables node and frame dragging and layout reset. |
 | selectedIds, edgeId | Either prop controls selection. The edge takes precedence. Use onSelect(ids) and onEdge(id) and clear the opposite selection when switching. |
-| onPositions(updates) | All visible positions on drop, null on reset. Preserve hidden positions when storing a partial view. |
+| lockedIds | Position locks by node ID. Overrides `view.lockedIds`. Locked nodes remain selectable and connectable, and can serve as explicit alignment anchors. |
+| onPositions(updates) | All visible positions on drop. Auto layout sends only visible locked positions or null if none are locked. With all visible nodes locked it just fits the view. Replace visible overrides and preserve hidden ones. |
 | onConnect(from, to, ports?) | Enables connection ports in edit mode. The host validates and applies changes. |
 | onMenu(x, y, hit) | Viewport coordinates on right click or long press. Apply permission checks to host menu actions too. |
 | renderNode | SVG children centered on the card, without pointer events. Receives node, name, layerName, width, height, small, selected and style. |

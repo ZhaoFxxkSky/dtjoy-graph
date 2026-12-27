@@ -10,7 +10,9 @@ const data: WorkspaceCanvasProps['data'] = {
   nodes: ['a', 'b', 'c'].map(id => ({ id, layer: 'api', label: id.toUpperCase() })),
   relations: [{ id: 'calls', source: 'a', target: 'b' }],
 }
-const named = new URLSearchParams(location.search).has('named')
+const params = new URLSearchParams(location.search)
+const named = params.has('named')
+const locks = params.has('locks')
 const namedData: WorkspaceCanvasProps['data'] = {
   ...data,
   nodes: [
@@ -30,6 +32,7 @@ const custom: WorkspaceConnectionRules = {
   locale: 'en', allowSelf: false,
   checks: [({ source, target, locale }) => target.id === 'c' ? [locale, source.id, target.id].join('/') : undefined],
 }
+const frame = new Map([['pair', { title: 'Pair', color: '#2573aa', members: ['a', 'b'] }]])
 
 function Fixture() {
   const canvas = useRef<WorkspaceCanvasHandle>(null)
@@ -37,6 +40,10 @@ function Fixture() {
   const [readOnly, setReadOnly] = useState(false)
   const [rules, setRules] = useState<WorkspaceConnectionRules | undefined>(strict)
   const [events, setEvents] = useState<string[]>([])
+  const [lockedIds, setLockedIds] = useState<string[]>()
+  const [positions, setPositions] = useState(new Map([
+    ['a', { x: -35, y: -15 }], ['b', { x: 232, y: 30 }], ['c', { x: 480, y: 180 }],
+  ]))
   const record = (value: string) => setEvents(list => [...list, value])
   return <>
     <button onClick={() => setRules(undefined)}>Default</button>
@@ -47,9 +54,22 @@ function Fixture() {
     {['a', 'c'].map(id => <button key={id} onClick={() => record('align-' + canvas.current?.align('top', id))}>
       Top to {id}
     </button>)}
+    {locks && <>
+      <button onClick={() => setLockedIds(['a', 'b', 'c'])}>Lock all</button>
+      <button onClick={() => setLockedIds([])}>Unlock</button>
+      <button onClick={() => record('align-' + canvas.current?.align('top'))}>Top</button>
+      <button onClick={() => record('space-' + canvas.current?.align('distributeX', 'a'))}>Space</button>
+      <button onClick={() => record('nudge-' + canvas.current?.nudge(10, 5))}>Nudge</button>
+      <output id="positions">{JSON.stringify(Object.fromEntries(positions))}</output>
+    </>}
     <output id="events">{events.join(' ')}</output>
     <WorkspaceCanvas data={graph} locale="zh-CN" style={{ width: '100%', height: 500 }} readOnly={readOnly}
-      handleRef={canvas} onPositions={() => record('move')}
+      view={locks ? { positions, frames: frame, nodeStyles: new Map(), lockedIds: ['a', 'outside', 'a'] } : undefined}
+      lockedIds={lockedIds} handleRef={canvas} onPositions={points => {
+        if (locks) setPositions(points ?? new Map())
+        record('move')
+      }}
+      onMenu={locks ? (_x, _y, hit) => record('menu-' + hit.node) : undefined}
       nodeRenderers={nodeRenderers} renderNode={named ? ({ name }) => <text data-fallback={name}>{name}</text> : undefined}
       connectionRules={rules} layout={{ mode: 'grid' }}
       onSelect={ids => record('select-' + ids.join(','))}

@@ -22,7 +22,7 @@ export type {
 } from '@dtjoy-graph/core/workspace'
 
 export interface WorkspaceCanvasHandle {
-  /** Align to the selection or a selected anchor. Distribution ignores the anchor. False if read-only or unchanged. */
+  /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. */
   align(command: WorkspaceAlignment, anchorId?: string): boolean
   /** Copy the visible positions, including an in-progress drag. */
   getPositions(): Map<string, WorkspacePosition>
@@ -40,6 +40,8 @@ export interface WorkspaceCanvasProps {
   layout?: WorkspaceLayoutOptions
   /** Override some or all positions. Replace this map to accept a positions event. */
   positions?: ReadonlyMap<string, WorkspacePosition>
+  /** Exclude these nodes from position edits while keeping selection and ports available. */
+  lockedIds?: readonly string[]
   /** Per-node overrides for the fixed 146 by 60 card. Business cards show status and a metric below the name. */
   nodeStyles?: ReadonlyMap<string, WorkspaceNodeStyle>
   /** Per-type SVG content takes precedence over the node slot. The card and ports remain interactive. */
@@ -81,7 +83,7 @@ export interface WorkspaceCanvasProps {
   onConnectRejected?: (issue: WorkspaceConnectionIssue) => void
   /** Right click or keyboard menu in viewport pixels. An empty hit denotes the canvas background. */
   onMenu?: (x: number, y: number, hit: { node?: string; edge?: string }) => void
-  /** Positions of visible nodes after a move, or null to request auto layout. */
+  /** Visible positions after a move. Auto layout emits only locked positions, or null without locks. */
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
 }
 
@@ -347,6 +349,7 @@ export const WorkspaceCanvas = defineComponent({
     onMenu: Function as PropType<WorkspaceCanvasProps['onMenu']>,
     ...connectionProps,
     selectedIds: Array as PropType<readonly string[]>,
+    lockedIds: Array as PropType<readonly string[]>,
     routing: { type: String as PropType<'curve' | 'orthogonal'>, default: 'curve' },
     snap: Boolean, snapThreshold: { type: Number, default: 6 },
   },
@@ -387,10 +390,14 @@ export const WorkspaceCanvas = defineComponent({
       const ids = selectedIds ?? (props.selectedId !== undefined ? [props.selectedId] : [])
       return new Set(ids.filter(id => positions.value.has(id)))
     })
-    function moving(id: string) { return active.value.has(id) ? [...active.value] : [id] }
+    const locked = computed(() => new Set(props.lockedIds?.filter(id => automatic.value.has(id))))
+    function movable(ids: Iterable<string>, anchor?: string) {
+      return [...ids].filter(id => !locked.value.has(id) || id === anchor)
+    }
+    function moving(id: string) { return movable(active.value.has(id) ? active.value : [id]) }
     let gesture: {
       pointer: number, start: Point, scale: number, view: View, id?: string, points: Positions, moved: boolean,
-      ids: string[], frame: boolean, toggle: boolean, raw: Point, port: boolean,
+      ids: string[], members?: string[], toggle: boolean, raw: Point, port: boolean,
     } | undefined
 
     const connections = useWorkspaceConnections(props, {
@@ -416,6 +423,9 @@ export const WorkspaceCanvas = defineComponent({
     }
     onBeforeUnmount(cancel)
     watch(() => props.readOnly, cancel)
+    watch(() => JSON.stringify([...locked.value].sort()), () => {
+      if (gesture?.id !== undefined && !connections.active) cancel()
+    })
     watch(() => oversized.value ? '' : JSON.stringify([props.data.nodes.map(n => n.id), props.layout]), () => {
       held.value = undefined
       reset()
@@ -450,11 +460,18 @@ export const WorkspaceCanvas = defineComponent({
       if (!props.positions) local.value = points ?? undefined
       emit('positions', points && copyPositions(points))
     }
+    function autoLayout() {
+      reset()
+      if (locked.value.size === positions.value.size) return
+      commit(locked.value.size ? new Map(Array.from(locked.value, id => [id, positions.value.get(id)!])) : null)
+    }
     function align(command: WorkspaceAlignment, anchorId?: string) {
-      if (props.readOnly || active.value.size < (command === 'distributeX' || command === 'distributeY' ? 3 : 2)) return false
+      const distribute = command === 'distributeX' || command === 'distributeY'
+      const ids = movable(active.value, distribute ? undefined : anchorId)
+      if (props.readOnly || ids.length < (distribute ? 3 : 2)) return false
       cancel()
       const before = positions.value
-      const next = alignWorkspace(boxes(before), [...active.value], command, anchorId)
+      const next = alignWorkspace(boxes(before), ids, command, anchorId)
       for (const [id, p] of next) {
         const old = before.get(id)!
         if (p.x === old.x && p.y === old.y) continue
@@ -508,7 +525,7 @@ export const WorkspaceCanvas = defineComponent({
       svg.value.setPointerCapture(e.pointerId)
       gesture = { pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, scale,
         view: view.value, id, points: positions.value, moved: false, port: !!ports && ports.targetPort === undefined,
-        ids: members ?? (id === undefined ? [] : moving(id)), frame: !!members,
+        ids: members ? movable(members) : id === undefined || locked.value.has(id) ? [] : moving(id), members,
         toggle: e.shiftKey || e.ctrlKey || e.metaKey, raw: { x: 0, y: 0 } }
       listen()
     }
@@ -518,7 +535,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     function preview(alt: boolean) {
       const g = gesture
-      if (!g || g.id === undefined || props.readOnly || connections.active) return
+      if (!g?.ids.length || props.readOnly || connections.active) return
       const threshold = Number.isFinite(props.snapThreshold) ? Math.max(0, props.snapThreshold) : 6
       const result = props.snap && !alt ? snapWorkspace(boxes(g.points), g.ids, g.raw, threshold / g.scale) : undefined
       guides.value = result?.guides ?? []
@@ -537,7 +554,7 @@ export const WorkspaceCanvas = defineComponent({
       if (connections.active) { connections.track(e); return }
       const x = dx / g.scale, y = dy / g.scale
       if (g.id === undefined) camera.value = { ...g.view, x: g.view.x - x, y: g.view.y - y }
-      else if (!props.readOnly) {
+      else if (!props.readOnly && g.ids.length) {
         camera.value = g.view
         g.raw = { x, y }
         preview(e.altKey)
@@ -554,7 +571,7 @@ export const WorkspaceCanvas = defineComponent({
       }
       cancel()
       if (next) commit(next)
-      if (g.frame) selectFrame(g.ids)
+      if (g.members) selectFrame(g.members)
       else if (g.id !== undefined && !g.moved) select(g.id, g.toggle)
     }
     function interrupted(e: PointerEvent) {
@@ -570,9 +587,11 @@ export const WorkspaceCanvas = defineComponent({
       const p = positions.value.get(id)!
       const { x:dx, y:dy } = direction
       if (!props.readOnly && !connections.active) {
+        const ids = moving(id)
+        if (!ids.length) return
         const step = e.shiftKey ? 40 : 10
         camera.value = view.value
-        commit(moveNodes(positions.value, moving(id), { x: dx * step, y: dy * step }))
+        commit(moveNodes(positions.value, ids, { x: dx * step, y: dy * step }))
         return
       }
       let best = Infinity, target: string | undefined
@@ -651,10 +670,13 @@ export const WorkspaceCanvas = defineComponent({
         const custom = render ? render(slot) : slots.node?.(slot)
         const business = !custom && showLabels && style?.template === 'business'
           ? workspaceBusinessCard(node, style, locale) : undefined
+        const fixed = locked.value.has(id)
         const tip = name + ' · ' + id + (business
           ? ' · ' + business.status + ' · ' + business.metricLabel + ' ' + business.metricValue : '')
+          + (fixed ? (zh ? ' · 位置锁定' : ' · Position locked') : '')
         const card = h('g', { class: 'ec-node', key: 'node:' + id, role: 'button', tabindex: 0,
           transform: `translate(${p.x} ${p.y})`, style: { '--ec-tone': color },
+          'data-locked': fixed || undefined,
           'data-template': style?.template, 'data-icon': style?.icon, 'data-shape': style?.shape, 'data-color': style?.color,
           'data-node-id': id, 'data-near': String(neighbors.has(id)), 'data-drag': String(!!draft.value && gesture?.ids.includes(id)),
           ...connections.targetAttrs(id),
@@ -663,6 +685,11 @@ export const WorkspaceCanvas = defineComponent({
           h('title', tip),
           rect('ec-card', -width / 2, -height / 2, width, height, radius),
           h('g', { class: 'ec-content', 'pointer-events': 'none' }, custom ?? cardContent(slot, showLabels, business)),
+          fixed && h('g', { class: 'ec-lock', transform: 'translate(50 -30)', 'aria-hidden': 'true', 'pointer-events': 'none' }, [
+            h('circle', { r: 9, fill: 'var(--ec-ink)' }),
+            h('path', { d: 'M-3 -1v-2a3 3 0 0 1 6 0v2M-4 -1h8v6h-8z', fill: 'none',
+              stroke: 'var(--ec-card)', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }),
+          ]),
         ])
         return connections.withPorts(card, node, p, name, color)
       })
@@ -677,7 +704,7 @@ export const WorkspaceCanvas = defineComponent({
           ...connections.preview(bounds),
         ]),
         !props.hideControls && controls('ec', zh, zoom, reset, h('output', Math.round(100 * initial.value.w / v.w) + '%'),
-          readOnly ? undefined : () => { reset(); commit(null) }),
+          readOnly ? undefined : autoLayout),
         props.minimap && minimap(points, showEdges ? data.relations : [], chosen, zh),
         ...connections.feedback(),
       ])

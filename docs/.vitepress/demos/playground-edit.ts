@@ -12,6 +12,7 @@ import { businessPatch, checkBusinessStyle, type BusinessFields } from './playgr
 
 export type EditState = {
   data: StrataData
+  lockedIds?: string[]
   points: Map<string, WorkspacePosition>
   styles: Map<string, WorkspaceNodeStyle>
   edgeStyles?: Map<string, WorkspaceEdgeStyle>
@@ -194,7 +195,7 @@ export function editGraph(input: EditState, command: EditCommand): EditState {
     if (next !== data && new TextEncoder().encode(JSON.stringify(next)).length > 256 * 1024) {
       throw new Error('编辑后的图数据超过 256 KiB，请缩短文字或减少节点。')
     }
-    const extras = retainExtras({ edgeStyles, frames }, next)
+    const extras = retainExtras({ edgeStyles, frames, lockedIds:input.lockedIds }, next)
     return { data: next, points, styles, ...extras, ids: selected, ...(relation !== undefined && { edge: relation }) }
   }
 

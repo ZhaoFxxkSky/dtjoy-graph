@@ -152,8 +152,8 @@ test('rejects malformed input, invalid references, ambiguous edges and bad field
 
 // Compile the exact generated app in memory. Node cannot load CSS, so check the
 // package export and omit just that import before rendering without a browser.
-async function render(framework, data, opts, positions, styles, edgeStyles, frames, packageMode) {
-  const source = generateSource(framework, data, opts, positions, styles, edgeStyles, frames, packageMode)
+async function render(framework, data, opts, positions, styles, edgeStyles, frames, packageMode, lockedIds) {
+  const source = generateSource(framework, data, opts, positions, styles, edgeStyles, frames, packageMode, lockedIds)
   const vue = framework === 'vue'
   assert.equal(source.match(/<\/script[\s/>]/gi)?.length ?? 0, vue ? 1 : 0)
   let code = source
@@ -191,6 +191,14 @@ async function render(framework, data, opts, positions, styles, edgeStyles, fram
 }
 
 for (const framework of ['vue', 'react']) {
+  test(framework + ' exports position locks on exactly the requested cards in both package modes', async () => {
+    for (const mode of ['full','split']) {
+      const html = await render(framework, graph(), options, undefined, undefined, undefined, undefined, mode, ['n1'])
+      assert.equal(html.match(/data-locked="true"/g)?.length,1)
+      assert.match(html,/服务1 · n1 · 位置锁定/)
+      assert.match(html,/class="ec-lock"/)
+    }
+  })
   test(framework + ' exports business styles and live values in both package modes', async () => {
     const { data, styles, edgeStyles } = businessExample()
     for (const mode of ['full','split']) {

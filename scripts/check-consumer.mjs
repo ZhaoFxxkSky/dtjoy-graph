@@ -694,7 +694,7 @@ try {
     declare const data: StrataData
     const handleRef = createRef<WorkspaceCanvasHandle>()
     const props: WorkspaceCanvasProps = {
-      data, handleRef, routing:'orthogonal', snap:true, snapThreshold:4,
+      data, handleRef, routing:'orthogonal', snap:true, snapThreshold:4, lockedIds:['pay'],
       view:{
         positions:new Map(),nodeStyles:new Map(),
         edgeStyles:new Map<string,WorkspaceEdgeStyle>([['call',{pattern:'dashed',width:2.5,flow:'slow'}]]),
@@ -839,7 +839,7 @@ try {
     }
     const align = (handle: WorkspaceCanvasHandle) => handle.align('middle','pay')
     export const alignInstance = (instance: InstanceType<typeof WorkspaceCanvas>): boolean => align(instance)
-    export const local = h(WorkspaceCanvas, props)
+    export const local = h(WorkspaceCanvas, { ...props, lockedIds:['pay'] })
     export const overview = h(WorkspaceOverview, { data })
     export const runner = createWorkspaceLayoutRunner({ createWorker: () => new Worker('layout.js', { type: 'module' }) })
   `)

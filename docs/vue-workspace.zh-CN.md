@@ -76,8 +76,8 @@ function locate() {
 }
 function save(points: Map<string, WorkspacePosition> | null) {
   const next = new Map(positions.value)
-  if (points) points.forEach((p, id) => next.set(id, p))
-  else local.value.nodes.forEach(node => next.delete(node.id))
+  local.value.nodes.forEach(node => next.delete(node.id))
+  points?.forEach((p, id) => next.set(id, p))
   positions.value = next
 }
 </script>
@@ -125,7 +125,7 @@ function save(points: Map<string, WorkspacePosition> | null) {
 
 默认只读。点击节点或关系分别触发 `@select(id)`、`@edge(id)`。传入 `selectedId`、`selectedIds` 或 `edgeId` 后，宿主负责同步选择，`edgeId` 优先。上例采用受控多选，点击关系会先触发 `@selection-change` 清空节点选择，再触发 `@edge`。重新选择节点时，`selectNodes` 会清空之前选中的关系。
 
-打开编辑后，拖动结束或方向键移动会触发 `@positions`，包含全部可见节点的坐标。按住 Shift 可加大键盘步长。内置工具栏的「自动布局」传出 `null`，表示清除当前子图的手动坐标。未提供 `positions` 时组件自行保存位置。只读时可用方向键切换节点，两种模式下都可用 Enter 或空格选中。
+打开编辑后，拖动结束或方向键移动会触发 `@positions`，包含全部可见节点的坐标。按住 Shift 可加大键盘步长。传入 `:locked-ids="['pay']"` 后，支付节点仍可选中、连线和作为对齐基准。点击「自动布局」只返回可见的锁定坐标，没有锁时返回 `null`，全部锁定时只适应视图。未提供 `positions` 时组件自行保存位置。只读时可用方向键切换节点，两种模式下都可用 Enter 或空格选中。
 
 ## 小地图与自定义工具栏
 

@@ -20,6 +20,26 @@ function deferred<T>() {
 }
 
 describe('workspace synchronization', () => {
+  it('saves lock membership changes once and accepts remote unlocks', async () => {
+    const storage = adapter(), initial = revision()
+    initial.workspace.data.nodes.push({ id: 'other', label: 'Other', layer: 'api' })
+    const sync = createWorkspaceSync(initial, storage)
+    const lockedIds = ['other', 'pay']
+    sync.edit({ ...initial.workspace, lockedIds })
+    lockedIds.pop()
+    expect(sync.snapshot().dirty).toBe(true)
+    storage.save.mockResolvedValueOnce({ status: 'saved', version: 'v2' })
+    await sync.save()
+    expect(storage.save.mock.calls[0][0].lockedIds).toEqual(['pay', 'other'])
+    sync.edit({ ...initial.workspace, lockedIds: ['other', 'pay'] })
+    expect(sync.snapshot().dirty).toBe(false)
+    await sync.save()
+    expect(storage.save).toHaveBeenCalledTimes(1)
+    storage.load.mockResolvedValueOnce({ version: 'v3', workspace: initial.workspace })
+    await sync.refresh()
+    expect(sync.snapshot().local).not.toHaveProperty('lockedIds')
+  })
+
   it('persists canvas-only changes and adopts a later removal of the settings', async () => {
     const storage = adapter()
     const sync = createWorkspaceSync(revision(), storage)

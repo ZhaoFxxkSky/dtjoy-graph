@@ -16,6 +16,8 @@
 .ed-info { border-bottom: 1px solid var(--line); padding: 0 2px 16px; overflow-wrap: anywhere; }
 .ed-info h2 { margin: 4px 0 2px; font-size: 21px; line-height: 1.45; }
 .ed-info small { color: var(--gold); font-size: 13px; }
+.ed-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ed-caption .ed-lock { display: inline-flex; flex: none; align-items: center; gap: 5px; min-height: 32px; font-size: 13px; }
 .ed-info code { color: var(--muted); font-size: 12px; }
 .ed-info summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
 .ed-info pre { overflow: auto; max-height: 170px; padding: 10px; font-size: 12px; background: var(--base); border-radius: 6px; }

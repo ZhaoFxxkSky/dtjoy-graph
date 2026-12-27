@@ -19,6 +19,12 @@
 .pg-inspector fieldset:disabled { opacity:.65 }
 .pg-inspector fieldset:disabled :is(button,input,select) { cursor:not-allowed }
 .pg-inspector .pg-row { color:var(--pg-muted); font-weight:480 }
+.pg-lock { display:flex; align-items:center; color:var(--pg-muted); background:var(--pg-shelf); padding:4px 9px;
+  border-radius:8px; gap:6px; font-size:12px; flex-wrap:wrap }
+.pg-lock span { margin-right:auto }
+.pg-lock button { font-weight:560; min-height:29px; padding:0 2px; color:var(--pg-accent) }
+.pg-lock button:hover { text-decoration:underline }
+.pg-locked { background:var(--pg-soft); color:var(--pg-accent) }
 .dt-play :where(.pg-command,.pg-inspector) :is(input:not([type=color]),select) {
   display:block; background:var(--pg-panel); color:var(--pg-ink); font:inherit; font-size:13px;
   padding:6px 9px; min-width:0; height:35px; width:70%; border:1px solid var(--pg-line); border-radius:7px;

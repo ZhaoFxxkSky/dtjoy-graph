@@ -53,7 +53,8 @@ function translation(positions: Map<string,WorkspacePosition>, ids: string[]) {
 /**
  * Prepare a copy of selected nodes and all internal relations without modifying
  * the input graph. Only complete frames are duplicated. External parents are
- * detached. Pass the visible positions for a placed copy. Use on local selections.
+ * detached. New nodes start unlocked. Pass the visible positions for a placed
+ * copy. Use on local selections.
  */
 export function copyWorkspaceSelection(data:StrataData, view:WorkspaceView, ids:readonly string[], suffix=' copy'): WorkspaceCopy {
   const order = [...new Set(ids)]
@@ -68,6 +69,7 @@ export function copyWorkspaceSelection(data:StrataData, view:WorkspaceView, ids:
   const offset = translation(positions,order)
   const edits:GraphEdit[] = []
   const next:WorkspaceView = {...view,positions,nodeStyles}
+  if (view.lockedIds) next.lockedIds = [...view.lockedIds]
   for (const [old,id] of remap) {
     const original = nodes.get(old)!
     const node = {...original,id,label:caption(original.label ?? old,suffix)}

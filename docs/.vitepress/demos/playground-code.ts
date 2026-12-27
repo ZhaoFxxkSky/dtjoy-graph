@@ -44,6 +44,7 @@ export function generateSource(
   edgeStyles?: ReadonlyMap<string, WorkspaceEdgeStyle>,
   frames?: ReadonlyMap<string, WorkspaceFrame>,
   packageMode: 'full' | 'split' = 'full',
+  lockedIds?: readonly string[],
 ): string {
   // Only these import paths change. The graph may itself contain package names.
   const headless = packageMode === 'split' ? '@dtjoy-graph/core/headless' : 'dtjoy-graph/headless'
@@ -81,16 +82,17 @@ function linked(graph: StrataData, source: string, target: string, ports?: Works
   if (ports) types.push('WorkspacePortSelection')
   const declarations = maps.map(({ name, type, rows }) =>
     `\nconst ${name} = new Map<string, ${type}>(${json(rows)})`).join('')
+  const locks = lockedIds?.length ? `\nconst lockedIds: string[] = ${json(lockedIds)}` : ''
   const shared = `const data: StrataData = ${json(data)}
 const layout = { mode: ${literal(mode)}, direction: ${literal(direction)} } as const
 const routing = ${literal(routing)}
 const light = ${!!light}
 const tokens = workspaceTokens(${literal(theme)}, light)
-const initial = new Map<string, WorkspacePosition>(${manual})${declarations}
+const initial = new Map<string, WorkspacePosition>(${manual})${declarations}${locks}
 const first = data.nodes.slice(0, 1).map(node => node.id)${connectionCode}`
 
   if (framework === 'vue') {
-    const bindings = maps.map(({ prop, name }) => ` :${prop}="${name}"`).join('')
+    const bindings = maps.map(({ prop, name }) => ` :${prop}="${name}"`).join('') + (locks ? ' :locked-ids="lockedIds"' : '')
     return `<script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 import { ${ports ? 'relationId, ' : ''}type ${types.join(', type ')} } from '${headless}'
@@ -152,6 +154,7 @@ const placed = new Map([...automatic, ...initial])`
       )}`
 
   const view = ['positions']
+  if (locks) view.push('lockedIds')
   if (!styles?.size) view.push('nodeStyles: new Map()')
   view.push(...maps.map(m => m.name))
   return `import * as React from 'react'

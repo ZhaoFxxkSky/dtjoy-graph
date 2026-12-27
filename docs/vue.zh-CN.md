@@ -9,7 +9,7 @@
 从本地发布包安装。TypeScript 项目请使用 5.4.5 或更高版本，并安装与 Three.js 版本一致的类型声明。Vue 3.5.44 用到了内置的 `NoInfer` 类型，TypeScript 5.2 缺少该类型。
 
 ```sh
-npm install ./dtjoy-graph-0.27.0-alpha.0.tgz vue@3.5.44 three@0.187.0
+npm install ./dtjoy-graph-0.28.0-alpha.0.tgz vue@3.5.44 three@0.187.0
 npm install -D @types/three@0.187.0
 ```
 

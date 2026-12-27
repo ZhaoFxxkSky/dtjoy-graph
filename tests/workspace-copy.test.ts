@@ -42,6 +42,15 @@ function fixture() {
 }
 
 describe('工作区选区复制', () => {
+  it('保留原有位置锁并让新节点可移动，副本中的锁列表独立可编辑', () => {
+    const { data, view } = fixture()
+    view.lockedIds = ['a', 'outside']
+    const batch = copyWorkspaceSelection(data, view, ['a', 'b'])
+    expect(batch.view.lockedIds).toEqual(['a', 'outside'])
+    batch.view.lockedIds!.push(...batch.ids)
+    expect(view.lockedIds).toEqual(['a', 'outside'])
+  })
+
   it('按选中顺序去重，避开已有节点、关系和分组 ID，只重连内部关系', () => {
     const { data, view } = fixture()
     const batch = copyWorkspaceSelection(data, view, ['b', 'a', 'b'], ' 副本')

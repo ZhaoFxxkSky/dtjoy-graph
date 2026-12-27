@@ -54,7 +54,7 @@ export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNo
 
 /** Commands operate on the current visible selection. Controlled hosts receive onPositions. */
 export interface WorkspaceCanvasHandle {
-  /** Align to the selection or a selected anchor. Distribution ignores the anchor. False if read-only or unchanged. */
+  /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. False if unchanged. */
   align(command: WorkspaceAlignment, anchorId?: string): boolean
   nudge(dx: number, dy: number): boolean
   getPositions(): Map<string, WorkspacePosition>
@@ -74,6 +74,8 @@ export interface WorkspaceCanvasProps {
   data: StrataData
   /** Controlled positions and visual overrides. Replace changed maps on updates. */
   view?: WorkspaceView
+  /** Prevent position edits without disabling selection or ports. Overrides view.lockedIds, including with an empty list. */
+  lockedIds?: readonly string[]
   /** Automatic positions for unplaced nodes. Omit for the original compact layout. */
   layout?: WorkspaceLayoutOptions
   tokens?: WorkspaceTokens
@@ -87,7 +89,7 @@ export interface WorkspaceCanvasProps {
   edgeId?: string
   onSelect?: (ids: string[]) => void
   onEdge?: (id: string) => void
-  /** All visible positions on drag end, or null to reset the visible layout. */
+  /** All visible positions on move. Auto layout sends locked positions only, or null without visible locks. */
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
   /** Enables ports in edit mode. The third argument is supplied only for named ports. */
   onConnect?: (from: string, to: string, ports?: WorkspacePortSelection) => void
@@ -110,7 +112,7 @@ export interface WorkspaceCanvasProps {
 }
 
 type Gesture = { id: number, start: Point, view: View, dragged?: boolean } & (
-  { mode: 'node', key: string, origins: Positions, ids: string[], toggle: boolean, frame?: boolean, targetPort?: string }
+  { mode: 'node', key: string, origins: Positions, ids: string[], toggle: boolean, frame?: string[], targetPort?: string }
   | { mode: 'port', key: string, sourcePort?: string } | { mode: 'edge', key: string }
   | { mode: 'pan' } | { mode: 'pinch', span: number } | { mode: 'box', additive: boolean }
 )
@@ -200,6 +202,8 @@ function Scene(props: WorkspaceCanvasProps) {
     : arrange(data, small), [data, small, customLayout, mode, direction, root, gapX, gapY])
   const membership = JSON.stringify(data.nodes.map(n => n.id).sort())
   const nodesById = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data])
+  const locked = new Set((props.lockedIds ?? props.view?.lockedIds)?.filter(id => nodesById.has(id)))
+  const lockKey = JSON.stringify([...locked].sort())
   const layout = useMemo(() => placeNew(initial, positions.size ? positions : held ?? positions, card), [initial, held, positions, card])
   const points = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
@@ -226,9 +230,10 @@ function Scene(props: WorkspaceCanvasProps) {
   }, [])
   const reset = () => {
     cancel()
-    setHeld(undefined)
     setView(undefined)
-    onPositions(null)
+    if (locked.size === layout.size) return
+    setHeld(undefined)
+    onPositions(locked.size ? new Map(Array.from(locked, id => [id, { ...layout.get(id)! }])) : null)
   }
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
@@ -257,6 +262,9 @@ function Scene(props: WorkspaceCanvasProps) {
     }
   }, [])
   useEffect(() => { cancel() }, [readOnly, canConnect, cancel])
+  useEffect(() => {
+    if (gesture.current?.mode === 'node') cancel()
+  }, [lockKey, cancel])
   useEffect(() => {
     cancel()
     setView(undefined)
@@ -373,12 +381,14 @@ function Scene(props: WorkspaceCanvasProps) {
     }
     if (frame) {
       setLink(undefined)
-      gesture.current = { ...base, mode: 'node', key: frame.id, origins: points, ids: frame.ids, frame: true, toggle: false }
+      gesture.current = { ...base, mode: 'node', key: frame.id, origins: points,
+        ids: frame.ids.filter(id => !locked.has(id)), frame: frame.ids, toggle: false }
     } else if (from !== undefined && canConnect) {
       gesture.current = { ...base, mode: 'port', key: from, sourcePort }
       setLink({ from, sourcePort, end: world(start, camera) })
     } else if (node !== undefined) {
-      const ids = activeIds.has(node) ? [...activeIds].filter(key => points.has(key)) : [node]
+      const ids = locked.has(node) ? [] : activeIds.has(node)
+        ? [...activeIds].filter(key => points.has(key) && !locked.has(key)) : [node]
       gesture.current = { ...base, mode: 'node', key: node, origins: points, ids, targetPort, toggle: additive || boxing }
     } else if (boxing || additive) gesture.current = { ...base, mode: 'box', additive }
     else if (edge !== undefined) gesture.current = { ...base, mode: 'edge', key: edge }
@@ -419,7 +429,7 @@ function Scene(props: WorkspaceCanvasProps) {
     if (g.mode === 'port' && canConnect) setLink({ from: g.key, sourcePort: g.sourcePort, end: p, ...hit(p) })
     else if (g.mode === 'pan') setView({ ...g.view, x: g.view.x + x, y: g.view.y + y })
     else if (g.mode === 'box') setMarquee(boxBetween(world(g.start, g.view), p))
-    else if (g.mode === 'node' && !link && !readOnly) {
+    else if (g.mode === 'node' && g.ids.length && !link && !readOnly) {
       setView(g.view)
       const result = displaced(g,end,event.altKey)
       setDraft(result.next)
@@ -444,15 +454,17 @@ function Scene(props: WorkspaceCanvasProps) {
       else if (target) connect(g.key, target.to, { sourcePort: g.sourcePort, targetPort: target.targetPort }, true)
       else setLink(undefined)
     } else if (g.mode === 'node') {
+      // A controlled lock can change before the cancellation effect runs.
+      if (g.ids.some(id => locked.has(id))) return
       if (click && !g.frame) choose(g.key, g.toggle, g.targetPort)
-      else if (!readOnly && g.dragged && !link && distance(g.start, end) > 0) {
+      else if (g.ids.length && !readOnly && g.dragged && !link && distance(g.start, end) > 0) {
         const {next} = displaced(g,end,event.altKey)
         if (g.ids.some(id => distance(next.get(id)!,g.origins.get(id)!) > 1e-8)) {
           setHeld(undefined)
           onPositions(next)
         }
       }
-      if (g.frame) onSelect(g.ids)
+      if (g.frame) onSelect(g.frame)
     } else if (g.mode === 'box') {
       const box = boxBetween(world(g.start, g.view), world(end, g.view))
       const ids = new Set(g.additive ? activeIds : [])
@@ -480,13 +492,15 @@ function Scene(props: WorkspaceCanvasProps) {
     const next = new Map(points)
     for (const id of ids) {
       const p = points.get(id)
-      if (p) next.set(id,move(p,dx,dy))
+      if (p && !locked.has(id)) next.set(id,move(p,dx,dy))
     }
     return commitMove(next)
   }
   useImperativeHandle(props.handleRef,()=>({
     align(command,anchorId) {
-      return !readOnly && activeIds.size>1 && commitMove(alignWorkspace(boxes,[...activeIds],command,anchorId))
+      const distribute = command === 'distributeX' || command === 'distributeY'
+      const ids = [...activeIds].filter(id => !locked.has(id) || (!distribute && id === anchorId))
+      return !readOnly && ids.length >= (distribute ? 3 : 2) && commitMove(alignWorkspace(boxes,ids,command,anchorId))
     },
     nudge,
     getPositions:()=>new Map(Array.from(points,([id,p])=>[id,{...p}])),
@@ -644,7 +658,9 @@ function Scene(props: WorkspaceCanvasProps) {
             const near = selected?.source === n.id || selected?.target === n.id
             const custom = nodeStyles.get(n.id)
             const business = !renderer && custom?.template === 'business' ? workspaceBusinessCard(n, custom, locale) : undefined
+            const fixed = locked.has(n.id)
             const title = name + ' · ' + n.id + (business ? ' · ' + business.status + ' · ' + business.metricLabel + ' ' + business.metricValue : '')
+              + (fixed ? (zh ? ' · 位置锁定' : ' · Position locked') : '')
             const tone = layer?.index ?? 0
             const color = custom?.color || (palette?.length && palette[tone % palette.length]) || 'var(--ec-tone-' + (tone % 5) + ')'
             const shape = custom?.shape ?? 'round'
@@ -656,7 +672,7 @@ function Scene(props: WorkspaceCanvasProps) {
                 <g className="ec-node" data-node-id={n.id} data-near={near} data-drag={!!draft && layout.get(n.id) !== pos}
                   data-template={custom?.template ?? 'card'} data-icon={custom?.icon ?? 'auto'}
                   data-shape={shape} data-color={custom?.color} data-target={link?.to === n.id || (marquee && inBox(n.id, pos, marquee))}
-                  data-invalid={previewIssue?.to === n.id || undefined}
+                  data-invalid={previewIssue?.to === n.id || undefined} data-locked={fixed || undefined}
                   role="button" tabIndex={0} aria-label={title} aria-pressed={active}
                   onKeyDown={e => activate(e, () => choose(n.id, modified(e) || boxing))}>
                   <title>{title}</title>
@@ -665,6 +681,11 @@ function Scene(props: WorkspaceCanvasProps) {
                     ? <g className="ec-content" pointerEvents="none">{renderer(slot)}</g>
                     : business ? <BusinessCard slot={slot} card={business} />
                     : <CardText slot={slot} />}
+                  {fixed && <g className="ec-lock" aria-hidden="true" pointerEvents="none"
+                    transform={`translate(${card.w / 2 - 23} ${-height / 2})`}>
+                    <circle r="9" fill="var(--ec-ink)" />
+                    <path d="M-3 -1v-2a3 3 0 0 1 6 0v2M-4 -1h8v6h-8z" fill="none" stroke="var(--ec-card)" strokeWidth="1.5" />
+                  </g>}
                   {renderBadge && <g className="ec-badge" pointerEvents="none" transform={`translate(${card.w/2} ${-height/2})`}>
                     {renderBadge(slot)}
                   </g>}

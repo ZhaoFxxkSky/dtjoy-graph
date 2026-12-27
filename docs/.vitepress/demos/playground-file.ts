@@ -12,8 +12,9 @@ export type WorkspaceDocument = {
   options: PlayOptions
   edgeStyles?: Map<string, WorkspaceEdgeStyle>
   frames?: Map<string, WorkspaceFrame>
+  lockedIds?: string[]
 }
-type Extras = Pick<WorkspaceDocument, 'edgeStyles' | 'frames'>
+type Extras = Pick<WorkspaceDocument, 'edgeStyles' | 'frames' | 'lockedIds'>
 
 export function cleanName(value:string) {
   const stem = value.replace(/(?:\.dtjoy)?\.json$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'-')
@@ -43,7 +44,8 @@ function workspace<T>(action: () => T): T {
     return action()
   } catch (error) {
     const field = error instanceof Error ? error.message.replace(/^Invalid graph workspace: /, '') : ''
-    if (field === 'unknown node id') throw new Error('坐标、节点样式或分组引用了不存在的节点。')
+    if (field === 'unknown node id') throw new Error('坐标、节点样式、位置锁定或分组引用了不存在的节点。')
+    if (/lock/i.test(field)) throw new Error('位置锁定列表 lockedIds 应只包含存在的节点 ID，且不能重复。')
     if (field === 'unknown relation id') throw new Error('连线样式引用了不存在的关系。')
     if (field === 'duplicate id in view entries') throw new Error('坐标、样式或分组中存在重复 ID。')
     if (field === 'position coordinates') throw new Error('节点坐标 x 和 y 必须是有限数字。')
@@ -68,7 +70,7 @@ function workspace<T>(action: () => T): T {
 export function encodeDocument(doc: WorkspaceDocument): string {
   const { theme, routing, mode, direction, light, snap, showEdges, showLabels } = doc.options
   const file = workspace(() => createGraphWorkspace(doc.data, {
-    positions: doc.points, nodeStyles: doc.styles, edgeStyles: doc.edgeStyles, frames: doc.frames,
+    positions: doc.points, nodeStyles: doc.styles, edgeStyles: doc.edgeStyles, frames: doc.frames, lockedIds:doc.lockedIds,
     theme, routing, canvas: { mode, direction, light, snap, showEdges, showLabels },
   }))
   checkPositions(file.positions)
@@ -107,6 +109,7 @@ export function decodeDocument(text: string, defaults: PlayOptions): { document:
     ...(view.positions.size && { points: view.positions }),
     ...(view.edgeStyles && { edgeStyles: view.edgeStyles }),
     ...(view.frames && { frames: view.frames }),
+    ...(view.lockedIds && { lockedIds:view.lockedIds }),
     options: {
       theme: view.theme ?? 'default', routing: view.routing ?? 'curve',
       mode: canvas?.mode ?? defaults.mode, direction: canvas?.direction ?? defaults.direction,
@@ -123,6 +126,11 @@ export function decodeDocument(text: string, defaults: PlayOptions): { document:
 /** 图发生变化后按原 ID 保留附加信息，不修改历史记录中的 Map 和成员数组。 */
 export function retainExtras(doc: Extras, data: StrataData): Extras {
   const result: Extras = {}
+  if (doc.lockedIds?.length) {
+    const locked = new Set(doc.lockedIds)
+    const retained = data.nodes.filter(n => locked.has(n.id)).map(n => n.id)
+    if (retained.length) result.lockedIds = retained
+  }
   if (doc.edgeStyles) {
     const edges = new Set(data.relations.map(relationId))
     result.edgeStyles = new Map()
