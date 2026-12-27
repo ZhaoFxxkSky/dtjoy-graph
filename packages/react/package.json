@@ -4,6 +4,13 @@
   "private": true,
   "description": "React 2D and 3D graph components and analysis panels.",
   "license": "MIT",
+  "homepage": "https://zhaofxxksky.github.io/dtjoy-graph/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhaoFxxkSky/dtjoy-graph.git",
+    "directory": "packages/react"
+  },
+  "bugs": "https://github.com/ZhaoFxxkSky/dtjoy-graph/issues",
   "type": "module",
   "sideEffects": [
     "*.css"

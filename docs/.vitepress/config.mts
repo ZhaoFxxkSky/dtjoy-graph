@@ -122,6 +122,7 @@ export default defineConfig({
   },
   themeConfig:{
     logo:'/graph.svg',
+    socialLinks:[{ icon:'github', link:'https://github.com/ZhaoFxxkSky/dtjoy-graph' }],
     nav:[
       {...page('指南','guide/quick-start'),activeMatch:'^/guide/'},
       {...page('组件','components/canvas'),activeMatch:'^/components/'},

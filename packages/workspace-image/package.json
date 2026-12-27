@@ -4,6 +4,13 @@
   "private": true,
   "description": "Standalone PNG and SVG export for dtjoy-graph workspaces.",
   "license": "MIT",
+  "homepage": "https://zhaofxxksky.github.io/dtjoy-graph/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhaoFxxkSky/dtjoy-graph.git",
+    "directory": "packages/workspace-image"
+  },
+  "bugs": "https://github.com/ZhaoFxxkSky/dtjoy-graph/issues",
   "type": "module",
   "sideEffects": false,
   "module": "./dist/index.js",

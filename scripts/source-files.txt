@@ -1,6 +1,7 @@
 .editorconfig
 .gitattributes
 .github/workflows/ci.yml
+.github/workflows/pages.yml
 .gitignore
 CHANGELOG.md
 CONTRIBUTING.md

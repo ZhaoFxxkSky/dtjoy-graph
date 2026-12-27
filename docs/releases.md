@@ -1,9 +1,12 @@
 # 更新记录
 
-当前提供本地预览包。请按[安装指南](/guide/installation.md)下载并锁定版本。下表列出近期影响组件接入的变化。
+dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立维护。请按[安装指南](/guide/installation.md)下载预览包并锁定版本。
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.25 | 业务卡片可绑定状态和指标字段。配置器支持修改字段映射，并可导出 Vue 或 React 组件。 | [业务卡片](/guide/business-cards.md) |
+| 0.24 | 节点可定义多个输入和输出端口，改接关系时保留原有 ID 和属性。 | [多端口与改接](/guide/ports.md) |
+| 0.23 | Vue、React 和无渲染服务共用连线校验规则，支持检查环路和节点容量。 | [端口与连线规则](/guide/connections.md) |
 | 0.22 | pnpm 工作区拆出核心、Vue、React、图片导出四个独立包，保留原全量包。配置器支持拖放八种节点素材和选择源码导入方式。 | [分包安装与迁移](/guide/packages.md) · [节点素材库](/guide/node-palette.md) |
 | 0.21 | Vue 和 React 画布可导出 PNG 和 SVG。Vue 新增小地图和节点定位，配置器支持全屏编辑和逐节点演示。 | [导出图片与演示](/guide/sharing.md) |
 | 0.20 | Vue 画布支持连线外观、流动动画和分组框。配置器可编辑成员，导出 Vue 或 React 源码时保留这些设置。 | [连线与分组框](/guide/canvas-design.md) |
@@ -14,8 +17,8 @@
 | 0.15 | 新增 Vue 二维组件、后台布局与按修订号更新的批处理。 | [Vue 二维接入](/vue-workspace.zh-CN.md) |
 | 0.14 | 可用 Canvas 浏览全图，用 SVG 处理局部编辑。 | [全图总览](/components/overview.md) |
 
-## 许可与来源
+## 许可证与更新记录
 
-dtjoy-graph 基于 kgstrata 独立维护。下载包包含原有 MIT 署名和第三方说明。
+dtjoy-graph 采用 MIT 许可证。下载包内附许可证和第三方说明。
 
 [查看许可证](/source/LICENSE.txt) · [第三方说明](/source/THIRD_PARTY_NOTICES.md.txt) · [完整更新记录](/source/CHANGELOG.md.txt)

@@ -4,7 +4,7 @@ import { version } from '../../package.json'
 
 # 安装
 
-当前版本为 {{ version }}，所有安装包均为本地预览版，尚未发布到 npm。
+当前版本为 {{ version }}。可直接从本站下载预览包，尚未发布到 npm。
 
 本页介绍全量包 `dtjoy-graph`，适合直接运行[快速开始](/guide/quick-start.md)和配置器按「全量包」导出的源码。只需要图分析、某个框架或图片导出时，参阅[分包安装与迁移](/guide/packages.md)。同一个应用建议选用一套包。
 
