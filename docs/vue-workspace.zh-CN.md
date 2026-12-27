@@ -88,6 +88,7 @@ function save(points: Map<string, WorkspacePosition> | null) {
     :selected-id="root" :focus-id="focus" :focus-key="key"
     style="height: 360px" @select="openNode" />
   <button type="button" :disabled="ids.length < 2" @click="canvas?.align('top')">顶端对齐</button>
+  <button type="button" :disabled="!ids.length" @click="canvas?.resolveOverlaps({ ids })">整理选中节点</button>
   <button type="button" @click="canvas?.zoom(1 / 1.5)">缩小</button>
   <button type="button" @click="canvas?.zoom(1.5)">放大</button>
   <button type="button" @click="canvas?.focusNode(root)">居中当前节点</button>
@@ -231,6 +232,12 @@ const { view } = readGraphWorkspace(JSON.parse(JSON.stringify(file)))
 坐标变化时触发一次 `@positions` 并返回 `true`。只读、选择不足、分布空间不足或位置没有变化时返回 `false`。
 
 `getPositions(): Map<string, WorkspacePosition>` 返回可见节点的坐标副本，包含自动布局结果和拖动中的预览位置。修改副本不会改变画布。上例可在组件挂载后调用 `if (canvas.value) save(canvas.value.getPositions())` 把自动布局结果合并进宿主管理的位置表。
+
+## 整理重叠节点
+
+上例的「整理选中节点」只移动选区内的未锁定卡片。在 Vue 脚本中用 `canvas.value?.resolveOverlaps({ ids: ids.value, preview: true })` 预览效果。省略 `ids` 时考虑全部可见节点，传 `[]` 只统计重叠。额外的 `lockedIds` 与画布上的位置锁同时生效。`gap` 默认为 12 个画布单位。
+
+预览和只读模式只返回[整理方案](headless.zh-CN.md#整理重叠节点)。确认后去掉 `preview` 再调用，有位移时触发一次 `@positions`，包含全部可见节点的坐标。任一目标坐标的绝对值达到或超过 `1e12` 时，Vue 画布会在提交前抛出 `RangeError`。
 
 ## 右键与键盘菜单
 

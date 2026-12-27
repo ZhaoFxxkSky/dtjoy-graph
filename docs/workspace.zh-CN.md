@@ -7,7 +7,7 @@
 用 React 18 或 19 嵌入局部二维关系图。SVG 画布支持服务端渲染，无需 WebGL，入口没有引入 Three.js、Vue 或差异插件。包级仍声明 Three.js 为 peer。三维项目请使用 [React](react.zh-CN.md) 或 [Vue 3](vue.zh-CN.md) 入口。
 
 ```sh
-npm install ./dtjoy-graph-0.28.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.29.0-alpha.0.tgz react react-dom three
 ```
 
 ## 实例主题与动态图
@@ -121,6 +121,7 @@ export function Topology({ data }: { data: StrataData }) {
   return <>
     <button onClick={() => tools.current?.align('middle')}>Align</button>
     <button onClick={() => tools.current?.align('distributeX')}>Distribute</button>
+    <button onClick={() => tools.current?.resolveOverlaps()}>整理重叠节点</button>
     <button onClick={() => tools.current?.fit()}>Fit</button>
     <WorkspaceCanvas data={data} handleRef={tools} style={{ height: 520 }}
       readOnly={false} routing="orthogonal" snap snapThreshold={6} />
@@ -130,9 +131,15 @@ export function Topology({ data }: { data: StrataData }) {
 
 - 连线依次读取 `routing` 属性、`view.routing` 和缺省值 `curve`。使用 `orthogonal` 会尽量绕开其他卡片。重叠或封闭导致无路可走时，回退折线有 `data-blocked="true"` 标记。连线之间仍可能交叉，标签也可能重叠。详见[正交路由](workspace-routing.zh-CN.md)。
 - 智能吸附默认关闭。开启后按屏幕像素计算，默认阈值为 6，拖动时按住 Alt 可暂时关闭。参考线不写入工作区。详见[对齐与分布](workspace-align.zh-CN.md)。
-- `handleRef` 暴露 `align(command, anchorId?: string)`、`nudge(dx, dy)`、`getPositions()` 和 `fit()`。前两项无法移动时返回 `false`。受控视图要把 `onPositions` 回传的可见坐标合并到新的 Map，重置时只删除可见条目。
+- `handleRef` 暴露 `align(command, anchorId?: string)`、`nudge(dx, dy)`、`resolveOverlaps(options?)`、`getPositions()` 和 `fit()`。前两项无法移动时返回 `false`。受控视图要把 `onPositions` 回传的可见坐标合并到新的 Map，重置时只删除可见条目。
 - 对齐默认以选区为基准。调用 `tools.current?.align('top', 'pay')` 可保持 `pay` 原位，按各卡片的实际高度对齐顶边。若指定的基准节点不可见或未选中，对齐返回 `false`。等距分布忽略 `anchorId`，始终保持首尾卡片的位置。
 - 若要保存连线选择，写入 `view.routing`。旧文件缺省时仍使用曲线。旧版程序重新保存可能丢弃新字段。
+
+### 整理重叠节点
+
+上例的「整理重叠节点」处理全部可见卡片。用 `tools.current?.resolveOverlaps({ ids: selectedIds, preview: true })` 预览当前选区，传 `ids: []` 只统计重叠。画布已有的位置锁和本次传入的 `lockedIds` 同时生效。`gap` 默认是 12 个画布单位。
+
+预览和只读模式只返回[整理方案](headless.zh-CN.md#整理重叠节点)。确认后去掉 `preview` 再调用，有位移时通过 `onPositions` 一次回传全部可见坐标。若任一目标坐标超出 ±100000，React 画布会在提交前抛出 `RangeError`。
 
 ### 节点模板与选区复制
 

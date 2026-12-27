@@ -14,6 +14,7 @@ export const clamp = (x: number, min: number, max: number) => Math.min(max, Math
 export const move = (p: Point, x: number, y: number): Point => ({ x: p.x + x, y: p.y + y })
 export const world = (p: Point, v: View): Point => ({ x: (p.x - v.x) / v.zoom, y: (p.y - v.y) / v.zoom })
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+export const inBounds = (p: Point) => Math.abs(p.x) <= 100_000 && Math.abs(p.y) <= 100_000
 export const overlap = (a: Box, b: Box) => Math.abs(a.x - b.x) * 2 < a.w + b.w + 6 && Math.abs(a.y - b.y) * 2 < a.h + b.h + 6
 
 export function truncate(value: string, max: number) {
@@ -95,7 +96,7 @@ export function placeNew(initial: Positions, manual: ReadonlyMap<string, Point>,
   for (const id of initial.keys()) {
     const p = manual.get(id)
     // 工作区允许任意有限数。极远坐标会令 SVG 矩阵溢出，当前画布改用空格补位。
-    if (p && Math.abs(p.x) <= 100_000 && Math.abs(p.y) <= 100_000) kept.set(id, p)
+    if (p && inBounds(p)) kept.set(id, p)
   }
   if (!kept.size) return initial
   if (kept.size === initial.size) return kept

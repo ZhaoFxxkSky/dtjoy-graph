@@ -333,7 +333,7 @@ import {
 import 'dtjoy-graph/react/workspace.css'
 
 import {
-  alignWorkspace, snapWorkspace, createWorkspaceRouter, copyWorkspaceSelection, workspaceNodeTemplates,
+  alignWorkspace, snapWorkspace, createWorkspaceRouter, copyWorkspaceSelection, workspaceNodeTemplates, resolveWorkspaceOverlaps,
   type WorkspaceBox, type WorkspaceGuide, type WorkspaceAlignment, type WorkspaceSnapResult,
   type WorkspaceRouter, type WorkspaceRouting, type WorkspaceRoute, type WorkspaceCopy, type WorkspaceNodeTemplate,
 } from 'dtjoy-graph/headless'
@@ -342,6 +342,10 @@ export function workspaceTools(graph: StrataData, boxes: ReadonlyMap<string, Wor
   const commands: WorkspaceAlignment[] = ['left', 'center', 'right', 'top', 'middle', 'bottom', 'distributeX', 'distributeY']
   const align: core.WorkspaceAlignment = commands[0]
   const sameBoxes: ReadonlyMap<string, core.WorkspaceBox> = boxes
+  const options: core.WorkspaceOverlapOptions = { ids, lockedIds:['a'], gap:12 }
+  const resolved: core.WorkspaceOverlapResult = resolveWorkspaceOverlaps(sameBoxes, options)
+  // @ts-expect-error Clearance uses canvas units.
+  core.resolveWorkspaceOverlaps(boxes, { gap:'12px' })
   const positions: Map<string, WorkspacePosition> = core.alignWorkspace(sameBoxes, ids, align)
   const routing: WorkspaceRouting = 'orthogonal'
   const view: WorkspaceView = { positions, routing, nodeStyles: new Map() }
@@ -370,7 +374,7 @@ export function workspaceTools(graph: StrataData, boxes: ReadonlyMap<string, Wor
   // @ts-expect-error Command names are checked in the headless entry too.
   alignWorkspace(boxes, ids, 'justify')
   return { mode, path, points, second, guides: guides.map(line), another, edits, templates,
-    aligned: alignWorkspace(boxes, copy.ids, align), copied: createGraphWorkspace(createGraphEditor(graph).apply(edits), copy.view) }
+    resolved, aligned: alignWorkspace(boxes, copy.ids, align), copied: createGraphWorkspace(createGraphEditor(graph).apply(edits), copy.view) }
 }
 
 export async function runLayout(graph: StrataData, factory: () => Worker) {
@@ -424,11 +428,12 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
   const apply = (handle: WorkspaceCanvasHandle) => {
     const moved: boolean = handle.nudge(1, -2)
     const aligned: boolean = handle.align('distributeY')
+    const plan: import('dtjoy-graph/react/workspace').WorkspaceOverlapResult = handle.resolveOverlaps({ preview:true })
     const visible: Map<string, WorkspacePosition> = handle.getPositions()
     handle.fit()
     // @ts-expect-error A canvas handle accepts only the alignment commands.
     handle.align('justify')
-    return { moved, aligned, visible }
+    return { moved, aligned, visible, plan }
   }
   const tokens: WorkspaceTokens = {
     background: '#ffffff', grid: '#eeeefe', card: '#f4faff', border: '#aaccee', text: '#001122',

@@ -7,6 +7,36 @@ const node = (page:Page,id:string) => page.locator('.ec-node[data-node-id="'+id+
 const position = (page:Page,id:string) => node(page,id).evaluate(el =>
   el.parentElement!.getAttribute('transform')!.slice(10,-1).split(' ').map(Number))
 
+test('整理可见节点保留锁定项，报告仍重叠的节点对，重复整理不增加撤销步骤', async ({ page }) => {
+  const ids = ['a', 'b', 'c', 'd']
+  const sample = {
+    schema: 'dtjoy-graph/workspace-v1', nodeStyles: [], lockedIds: ['a', 'b'],
+    data: { version: 2, layers: [{ id: 's', name: '服务' }], relations: [],
+      nodes: ids.map(id => ({ id, label: id, layer: 's' })) },
+    positions: ids.map(id => ({ id, x: 0, y: 0 })),
+  }
+  await page.goto(url)
+  await button(page, '工作区').click()
+  await page.getByLabel('工作区文件').setInputFiles({
+    name: 'stack.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sample)),
+  })
+  await expect(node(page, 'a')).toHaveAttribute('data-locked', 'true')
+  const resolve = button(page, '整理重叠节点'), feedback = page.locator('.ex-status')
+  const positions = () => Promise.all(ids.map(id => position(page, id)))
+  await resolve.click()
+  await expect(feedback).toContainText('已移动 2 个节点 · 仍有 1 对锁定节点重叠')
+  const arranged = await positions()
+  expect(arranged.slice(0, 2)).toEqual([[0, 0], [0, 0]])
+  expect(new Set(arranged.map(p => p.join(','))).size).toBe(3)
+  await resolve.click()
+  await expect(feedback).toContainText('仍有 1 对锁定节点重叠')
+  await expect(feedback).not.toContainText('已移动')
+  await button(page, '撤销').click()
+  expect(await positions()).toEqual(ids.map(() => [0, 0]))
+  await button(page, '重做').click()
+  expect(await positions()).toEqual(arranged)
+})
+
 test('复制交易处理组只带走内部关系，一步撤销重做，工作区保存路由及样式', async ({page}) => {
   await page.goto(url)
   const edges = page.locator('.ec-edge')
@@ -115,8 +145,10 @@ test('中英文工具栏在手机和窄桌面均可完整访问',async ({page})=
     await page.goto(url.replace('lang=zh','lang='+lang))
     const bar=page.locator('.ed-bar')
     await expect(bar).toBeVisible()
+    const resolve = button(page, lang === 'zh' ? '整理重叠节点' : 'Resolve overlaps')
     for(const width of [320,446,912,1024,1152,1312,1440]){
       await page.setViewportSize({width,height:820})
+      await expect(resolve).toBeVisible()
       await expect.poll(()=>bar.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,el.clientHeight-96,
         document.documentElement.scrollWidth-window.innerWidth))).toBeLessThanOrEqual(1)
     }

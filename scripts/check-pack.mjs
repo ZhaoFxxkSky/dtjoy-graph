@@ -34,7 +34,9 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
 // Workspace v1 also validates the three optional business field bindings.
 // v0.26 reserves 1 KiB for DataIssue paths in shared validation and the layout worker.
-const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024
+// v0.29 re-exports resolveWorkspaceOverlaps from the full and headless entries.
+const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024 + 128
+const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
 // 按构建后的源码分段单独核算，新增功能不能挤占旧入口的预算。
 const CANVAS_TOOLS = ['workspace-routing', 'workspace-align', 'workspace-copy', 'workspace-templates']
@@ -50,7 +52,8 @@ const VUE_BYTES = 12_000
 // 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
 // The registry and port bindings share the canvas gesture handlers.
 // v0.28 adds the lock marker and filters pointer, frame, keyboard and layout moves.
-const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536 + 512
+// Include the overlap command, detached preview and coordinate range check.
+const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536 + 512 + 768
 // 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
 const VUE_DECORATION_BYTES = 6_500
 const VUE_MINIMAP_BYTES = 5_500
@@ -146,6 +149,10 @@ for (const entry of ['dtjoy-graph', 'dtjoy-graph/headless']) {
     deepStrictEqual(api.alignWorkspace(boxes, ['billing', 'payments'], 'top'), view.positions)
     const locked = api.createGraphWorkspace(data, { ...view, lockedIds:['payments'] })
     deepStrictEqual(api.readGraphWorkspace(locked).view.lockedIds, ['payments'])
+    const stack = new Map([['billing', boxes.get('payments')], ['payments', boxes.get('payments')]])
+    const separated = api.resolveWorkspaceOverlaps(stack, { lockedIds:locked.lockedIds })
+    deepStrictEqual(separated.movedIds, ['billing'])
+    deepStrictEqual(separated.positions.get('payments'), view.positions.get('payments'))
     const copy = api.copyWorkspaceSelection(data, view, ['billing', 'payments'])
     deepStrictEqual(api.createGraphEditor(data).apply(copy.edits).relations.length, 2)
     deepStrictEqual(api.workspaceNodeTemplates().some(t => t.type === 'service'), true)
@@ -304,6 +311,8 @@ if (!portsBytes) fail('Missing Vue connection ports in build report')
 if (!decorationBytes) fail('Missing Vue decorations in build report')
 if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
 const toolsBytes = sourceBytes(CANVAS_TOOLS)
+const overlapBytes = sourceBytes(['workspace-overlap'])
+if (!overlapBytes) fail('Missing workspace overlap resolver in build report')
 const businessBytes = sourceBytes(['workspace-business'])
 if (!businessBytes) fail('Missing workspace business reader in build report')
 const constraintBytes = sourceBytes(CONSTRAINTS)
@@ -311,7 +320,8 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - syncBytes - constraintBytes - businessBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - overlapBytes - syncBytes - constraintBytes - businessBytes, BASE_BYTES],
+  ['工作区节点重叠整理', overlapBytes, OVERLAP_BYTES],
   ['业务卡片读值与文本裁切', businessBytes, BUSINESS_BYTES],
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],

@@ -16,6 +16,18 @@ const data: StrataData = {
 }
 
 describe('WorkspaceCanvas', () => {
+  it('keeps intentionally stacked cards in place until the host requests overlap resolution', () => {
+    const onPositions = vi.fn()
+    const view: WorkspaceView = {
+      positions: new Map([['a', { x: 231, y: 57 }], ['b', { x: 231, y: 57 }]]),
+      nodeStyles: new Map([['a', { template: 'detail' }], ['b', { template: 'compact' }]]),
+      lockedIds: ['a'],
+    }
+    const html = renderToStaticMarkup(<WorkspaceCanvas data={data} view={view} readOnly={false} onPositions={onPositions} />)
+    expect(html.match(/transform="translate\(231 57\)"/g)).toHaveLength(2)
+    expect(onPositions).not.toHaveBeenCalled()
+  })
+
   it('marks visible position locks alongside custom cards and badges, unless an explicit empty list overrides the view', () => {
     const view: WorkspaceView = {
       positions: new Map(), nodeStyles: new Map(), lockedIds: ['a', 'hidden', 'a'],

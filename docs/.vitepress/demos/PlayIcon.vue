@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const paths = {
+  separate: 'M3 4h8v6H3zM13 14h8v6h-8zM15 9l5-5m-4 0h4v4M9 15l-5 5m4 0H4v-4',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
   unlock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0M12 14v3',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',

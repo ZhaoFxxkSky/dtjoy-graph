@@ -40,11 +40,24 @@ function Fixture() {
   const [readOnly, setReadOnly] = useState(false)
   const [rules, setRules] = useState<WorkspaceConnectionRules | undefined>(strict)
   const [events, setEvents] = useState<string[]>([])
+  const [resolution, setResolution] = useState('')
   const [lockedIds, setLockedIds] = useState<string[]>()
   const [positions, setPositions] = useState(new Map([
     ['a', { x: -35, y: -15 }], ['b', { x: 232, y: 30 }], ['c', { x: 480, y: 180 }],
   ]))
   const record = (value: string) => setEvents(list => [...list, value])
+  function resolve(options?: Parameters<WorkspaceCanvasHandle['resolveOverlaps']>[0]) {
+    try {
+      const result = canvas.current!.resolveOverlaps(options)
+      setResolution(JSON.stringify({ ...result, positions: Object.fromEntries(result.positions) }))
+      // A caller can edit or discard the returned plan without changing the canvas or the positions callback.
+      for (const point of result.positions.values()) point.x = 999
+      result.positions.clear()
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      setResolution(error.name)
+    }
+  }
   return <>
     <button onClick={() => setRules(undefined)}>Default</button>
     <button onClick={() => setRules({ allowSelf: true })}>Free</button>
@@ -60,6 +73,12 @@ function Fixture() {
       <button onClick={() => record('align-' + canvas.current?.align('top'))}>Top</button>
       <button onClick={() => record('space-' + canvas.current?.align('distributeX', 'a'))}>Space</button>
       <button onClick={() => record('nudge-' + canvas.current?.nudge(10, 5))}>Nudge</button>
+      <button onClick={() => setPositions(new Map(graph.nodes.map(n => [n.id, { x: 0, y: 0 }])))}>Stack</button>
+      <button onClick={() => resolve({ ids: ['b'], gap: 24, preview: true })}>Preview B</button>
+      <button onClick={() => resolve({ lockedIds: ['c'], gap: 24 })}>Keep C</button>
+      <button onClick={() => resolve({ gap: 100_001 })}>Huge gap</button>
+      <button onClick={() => resolve()}>Resolve</button>
+      <output id="resolution" hidden>{resolution}</output>
       <output id="positions">{JSON.stringify(Object.fromEntries(positions))}</output>
     </>}
     <output id="events">{events.join(' ')}</output>

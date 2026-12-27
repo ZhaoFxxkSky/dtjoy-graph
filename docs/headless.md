@@ -11,7 +11,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 `dtjoy-graph/headless` does not import three.js or kgdiff and touches no browser globals. Its only runtime dependency is `d3-force`. Install just the package:
 
 ```sh
-npm install ./dtjoy-graph-0.28.0-alpha.0.tgz
+npm install ./dtjoy-graph-0.29.0-alpha.0.tgz
 ```
 
 `three` is declared as a peer dependency, so your package manager may install it anyway. Nothing reachable from `dtjoy-graph/headless` imports it.
@@ -341,6 +341,29 @@ console.log(editor.data.relations[0].id) // billing|calls|payments
 - The initial graph and each changed batch must pass `validate` without errors or duplicate relation ids, including generated ids. Other warnings are allowed. Invalid edits and duplicate ids throw `TypeError`. Updating or removing an unknown id throws `RangeError`.
 - Use a synchronous `beforeCommit(next)` for application rules. It runs once after built-in validation on a changed batch. Throw to reject the batch. Do not change `next` or call the editor's editing methods inside the callback. Initialization, unchanged edits, undo and redo skip it.
 - `historyLimit` counts transactions and defaults to 50. Use 0 to disable history. Values outside the non-negative safe integers throw `RangeError`. Check `canUndo` and `canRedo` to enable controls. When no step is available, the method returns the current snapshot. A new commit clears redo history. Empty or unchanged batches preserve it.
+
+## Resolve overlapping cards
+
+After importing saved coordinates, call `resolveWorkspaceOverlaps(boxes, options?)` to calculate new positions. For each `WorkspaceBox`, provide its center `x`, `y` and actual width `w` and height `h` in canvas units.
+
+```ts
+import { resolveWorkspaceOverlaps, type WorkspaceBox } from 'dtjoy-graph/headless'
+
+const boxes = new Map<string, WorkspaceBox>([
+  ['pay',   { x: 0, y: -48, w: 146, h: 60 }],
+  ['stock', { x: 0, y: -10, w: 146, h: 60 }],
+])
+const plan = resolveWorkspaceOverlaps(boxes, { lockedIds: ['pay'] })
+console.log(plan.overlaps, plan.remaining) // 1 0
+console.log(plan.movedIds) // ['stock']
+console.log(plan.positions.get('stock')) // { x: 0, y: 24 }
+```
+
+The payment card stays in place. The stock card moves down 34 units, leaving 12 units between the cards. The input stays unchanged. Only card rectangles count, and touching edges are allowed.
+
+- `WorkspaceOverlapOptions.ids` lists the cards that may move. Omit it to consider all cards or pass `[]` to count overlaps without moving anything. Cards outside this list and those in `lockedIds` are fixed obstacles.
+- `gap` defaults to 12 and must be finite and non-negative. It applies to relocated cards only, so existing narrow gaps can remain.
+- `WorkspaceOverlapResult.positions` includes the center of every input card. Both `overlaps` and `remaining` count pairs. If any fixed cards still overlap, `firstRemaining` identifies the first pair by ID.
 
 ## Save and reopen a workspace
 

@@ -37,6 +37,7 @@ const symbols = {
   library: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14v7M14 17.5h7',
   route: 'M2 3h5v5H2zM17 16h5v5h-5zM7 5.5h6v13h4',
   snap: 'M5 3v18M19 3v18M2 12h20M8 9l-3 3 3 3m8-6 3 3-3 3',
+  separate: 'M3 3h8v6H3zM13 15h8v6h-8zM15 9l6-6m-5 0h5v5M9 15l-6 6m0-5v5h5',
   keys: 'M2 5h20v14H2zM6 9h.5M10 9h.5M14 9h.5M18 9h.5M6 12h.5M10 12h.5M14 12h.5M18 12h.5M8 15h8',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   unlock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3',
@@ -126,6 +127,9 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   const allLocked = lockCount === selectedIds.length
   const lockTitle = allLocked ? t('解锁位置', 'Unlock position') : t('锁定位置', 'Lock position')
   const partial = data.nodes.length > graph.nodes.length || data.relations.length > graph.relations.length
+  const hint = partial
+    ? t('局部画布', 'Local canvas') + ' · ' + graph.nodes.length + '/' + data.nodes.length + t(' 个节点', ' nodes') + ' · ' + graph.relations.length + '/' + data.relations.length + t(' 条关系', ' edges')
+    : status ? '' : t('按住 Shift 多选，右键打开菜单。', 'Shift-click to select several nodes. Right-click for actions.')
   const layerName = (id: string) => pickText(data.layers.find(l => l.id === id)?.name, locale) ?? id
   const sizeWarning = useMemo(() => {
     try { fullJSON(data, zh) } catch (error) { return (error as Error).message }
@@ -174,6 +178,21 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
     if (edge || !canvas.current) return
     commit({ kind: 'lock', ids: selectedIds, locked: !allLocked, positions: canvas.current.getPositions() })
     setStatus(allLocked ? t('已解锁位置', 'Positions unlocked') : t('已锁定位置，仍可编辑属性和连线', 'Positions locked. Properties and connections are still editable.'))
+  }
+  function resolveOverlaps() {
+    if (!canvas.current) return
+    try {
+      const { movedIds, remaining } = canvas.current.resolveOverlaps()
+      const count = movedIds.length
+      const feedback = []
+      if (count) feedback.push(t(`已移动 ${count} 个节点`, `Moved ${count} ${count === 1 ? 'node' : 'nodes'}`))
+      if (remaining) feedback.push(t(`仍有 ${remaining} 对锁定节点重叠`,
+        `${remaining} locked ${remaining === 1 ? 'pair still overlaps' : 'pairs still overlap'}`))
+      setStatus(feedback.join(' · ') || t('可见节点没有重叠', 'No visible nodes overlap'))
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      setStatus(t('超出画布坐标范围，请先移回边缘节点。', 'Move nodes away from the canvas limits and try again.'))
+    }
   }
   function duplicate() {
     if (edge || !canvas.current) return
@@ -365,14 +384,21 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
           selectedIds={selectedIds} onSelect={chooseNodes} onMenu={context}
           routing={workspace.routing} theme={workspace.theme} frames={workspace.frames} edgeStyles={workspace.edgeStyles}
           positions={workspace.positions} nodeStyles={workspace.nodeStyles} lockedIds={workspace.lockedIds}
-          onPositions={updates => commit({ kind: 'positions', updates, ids: graph.nodes.map(n => n.id) })} />
+          onPositions={updates => {
+            setStatus('')
+            commit({ kind: 'positions', updates, ids: graph.nodes.map(n => n.id) })
+          }} />
         {menu && <ContextMenu at={menu} close={() => setMenu(undefined)} items={menuItems} zh={zh} />}
       </div>
-      <div className="ex-status" role="status">
-        <strong>{autoSaved ? t('草稿已保存', 'Draft saved') : dirty ? t('未保存', 'Unsaved') : t('无待保存修改', 'No pending edits')}</strong>
-        <span>{status && status + ' · '}{partial
-          ? t('局部画布', 'Local canvas') + ' · ' + graph.nodes.length + '/' + data.nodes.length + t(' 个节点', ' nodes') + ' · ' + graph.relations.length + '/' + data.relations.length + t(' 条关系', ' edges')
-          : t('按住 Shift 多选，右键打开菜单。', 'Shift-click to select several nodes. Right-click for actions.')}</span>
+      <div className="ex-status">
+        <div className="ed-feedback" role="status">
+          <strong>{autoSaved ? t('草稿已保存', 'Draft saved') : dirty ? t('未保存', 'Unsaved') : t('无待保存修改', 'No pending edits')}</strong>
+          <span className={!status && !partial ? 'ed-hint' : undefined}>{[status, hint].filter(Boolean).join(' · ')}</span>
+        </div>
+        <button type="button" className="ed-separate" onClick={resolveOverlaps}
+          title={t('整理当前画布中的重叠节点，保留锁定位置', 'Separate overlapping visible nodes, keeping locked positions')}>
+          <Icon name="separate" />{t('整理重叠节点', 'Resolve overlaps')}
+        </button>
       </div>
     </section>
     <aside className="ex-side ed-side">

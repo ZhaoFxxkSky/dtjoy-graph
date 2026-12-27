@@ -5,7 +5,7 @@
 This page covers `dtjoy-graph/react`: the `<StrataCanvas>` component, the hooks, every panel and its props, the stylesheet and its CSS variables, and server-side rendering.
 
 ```sh
-npm install ./dtjoy-graph-0.28.0-alpha.0.tgz three react react-dom
+npm install ./dtjoy-graph-0.29.0-alpha.0.tgz three react react-dom
 ```
 
 React 18 and 19 are accepted as peers; 18.3 and 19 have been tested.

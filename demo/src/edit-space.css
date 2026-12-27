@@ -9,7 +9,12 @@
 .ed-actions .ex-primary:enabled:hover { color: var(--on-accent); }
 .ed-bar .ex-btn:disabled, .ed-actions .ex-link:disabled { opacity: .48; text-decoration: none; }
 .ed-work .ex-view { min-height: 0; }
-.ed-work .ex-status { font-size: 12px; }
+.ed-work .ex-status { font-size: 12px; padding: 6px 12px 6px 16px; gap: 12px; }
+.ed-feedback { display: flex; flex: 1; align-items: center; gap: 10px; }
+.ed-feedback span { overflow-wrap: anywhere; }
+.ed-work .ed-feedback span { text-align: left; }
+.ed-separate { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 0 8px; min-height: 34px; border-radius: 7px; color: var(--accent); }
+.ed-separate:hover { background: var(--selected); }
 .ed-work .ex-status strong { color: var(--accent); }
 .ed-side { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; gap: 16px; }
 .ed-side .ex-search { min-height: 40px; flex-shrink: 0; }
@@ -58,8 +63,10 @@
 @media (max-width: 620px) {
   .ed-work .ed-bar { gap: 3px; padding: 8px; }
   .ed-bar .ex-btn { min-width: 36px; padding: 7px; gap: 3px; font-size: 12px; }
-  .ed-work .ex-status { font-size: 11px; }
-  .ed-work .ex-status span { text-align: left; }
+  .ed-work .ex-status { font-size: 11px; padding-inline: 10px; gap: 6px; }
+  .ed-feedback { flex-direction: column; align-items: start; gap: 2px; }
+  .ed-feedback .ed-hint { display: none; }
+  .ed-separate { min-height: 40px; font-size: 12px; }
   .ed-cols { gap: 9px; }
   .ex-tabs { gap: 1px; }
   .ex-tabs button { gap: 2px; font-size: clamp(11px, 3.1vw, 13px); }

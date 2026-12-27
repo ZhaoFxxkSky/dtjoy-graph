@@ -1,6 +1,7 @@
 import { useImperativeHandle, type Ref, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
-  alignWorkspace, snapWorkspace, pickText, layoutWorkspace,
+  alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps,
+  type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
   type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeStyle,
   type WorkspaceEdgeStyle, type WorkspacePosition, type WorkspaceView,
@@ -10,7 +11,7 @@ import {
   workspaceBusinessCard,
 } from '@dtjoy-graph/core/workspace'
 import {
-  arrange, boxBetween, cardBoxes, cardHeights, clamp, compact, distance, fit, frameLayout, move,
+  arrange, boxBetween, cardBoxes, cardHeights, clamp, compact, distance, fit, frameLayout, inBounds, move,
   placeNew, portHalfHeight, regular, world, type Box, type Point, type Positions, type View,
 } from './workspace-geometry.js'
 import { curve, links } from './workspace-links.js'
@@ -21,7 +22,7 @@ export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOvervie
 
 export {
   workspaceTokens, type WorkspaceTokens, type WorkspaceConnectionRules, type WorkspaceConnectionIssue,
-  type WorkspaceNodePorts, type WorkspacePortSelection,
+  type WorkspaceNodePorts, type WorkspacePortSelection, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
 } from '@dtjoy-graph/core/workspace'
 
 /** SVG origin at the center of the routed label. The original relation may have an implicit id. */
@@ -52,10 +53,13 @@ export interface WorkspaceNodeRenderProps {
 /** Returns SVG children in the local coordinate system of a node's card. */
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNode
 
-/** Commands operate on the current visible selection. Controlled hosts receive onPositions. */
+/** Commands use visible canvas coordinates. Controlled hosts receive onPositions. */
 export interface WorkspaceCanvasHandle {
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. False if unchanged. */
   align(command: WorkspaceAlignment, anchorId?: string): boolean
+  /** Separate overlapping cards across the visible graph or within ids. Preview and read-only calls never commit.
+   * Applying positions outside ±100,000 canvas units throws RangeError before moving any node. */
+  resolveOverlaps(options?: WorkspaceOverlapOptions & { preview?: boolean }): WorkspaceOverlapResult
   nudge(dx: number, dy: number): boolean
   getPositions(): Map<string, WorkspacePosition>
   fit(): void
@@ -130,6 +134,10 @@ function targetOf(el: SVGElement) {
 const modified = (e: { ctrlKey: boolean, shiftKey: boolean, metaKey: boolean }) => e.shiftKey || e.ctrlKey || e.metaKey
 const empty = new Map<string, never>()
 
+function copyPositions(points: Positions): Positions {
+  return new Map(Array.from(points, ([id, p]) => [id, { ...p }]))
+}
+
 function surfaceProps({ className, style, tokens, light = false, readOnly = true, view }: WorkspaceCanvasProps) {
   const themed = tokens ? { ...workspaceVariables(tokens), ...style } as CSSProperties : style
   return {
@@ -162,8 +170,8 @@ function Scene(props: WorkspaceCanvasProps) {
   const positions = props.view?.positions ?? manual
   const onPositions = (next: Positions | null) => {
     if (readOnly) return
-    if (!props.view) setManual(next ?? empty)
-    props.onPositions?.(next)
+    if (!props.view) setManual(next ? copyPositions(next) : empty)
+    props.onPositions?.(next && copyPositions(next))
   }
   const canConnect = !readOnly && !!props.onConnect
   const [selection, setSelection] = useState<{ selectedIds?: readonly string[], edgeId?: string }>({})
@@ -233,7 +241,7 @@ function Scene(props: WorkspaceCanvasProps) {
     setView(undefined)
     if (locked.size === layout.size) return
     setHeld(undefined)
-    onPositions(locked.size ? new Map(Array.from(locked, id => [id, { ...layout.get(id)! }])) : null)
+    onPositions(locked.size ? new Map([...layout].filter(([id]) => locked.has(id))) : null)
   }
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
@@ -475,17 +483,20 @@ function Scene(props: WorkspaceCanvasProps) {
       if (click && g.mode === 'edge') onEdge(g.key)
     }
   }
+  function applyMove(next: Positions) {
+    setHeld(undefined)
+    setView(camera)
+    onPositions(next)
+  }
   function commitMove(next: Positions) {
     if (readOnly || gesture.current || link) return false
     let changed = false
     for (const [id,p] of next) {
-      if (!(Math.abs(p.x) <= 100_000 && Math.abs(p.y) <= 100_000)) return false
+      if (!inBounds(p)) return false
       if (distance(points.get(id)!,p)>1e-8) changed = true
     }
     if (!changed) return false
-    setHeld(undefined)
-    setView(camera)
-    onPositions(new Map(Array.from(next,([id,p])=>[id,{...p}])))
+    applyMove(next)
     return true
   }
   function nudge(dx:number,dy:number,ids=activeIds) {
@@ -502,8 +513,21 @@ function Scene(props: WorkspaceCanvasProps) {
       const ids = [...activeIds].filter(id => !locked.has(id) || (!distribute && id === anchorId))
       return !readOnly && ids.length >= (distribute ? 3 : 2) && commitMove(alignWorkspace(boxes,ids,command,anchorId))
     },
+    resolveOverlaps(options = {}) {
+      if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Expected overlap options')
+      const { ids, gap, lockedIds = [], preview } = options
+      const result = resolveWorkspaceOverlaps(boxes, {
+        ids, gap, lockedIds: Array.isArray(lockedIds) ? [...locked, ...lockedIds] : lockedIds,
+      })
+      if (!readOnly && !preview && result.movedIds.length) {
+        for (const p of result.positions.values()) if (!inBounds(p)) throw new RangeError('Position outside canvas bounds')
+        cancel()
+        applyMove(result.positions)
+      }
+      return result
+    },
     nudge,
-    getPositions:()=>new Map(Array.from(points,([id,p])=>[id,{...p}])),
+    getPositions:()=>copyPositions(points),
     fit:()=>{cancel();setView(undefined)},
   }))
   function keyboard(event:KeyboardEvent<SVGSVGElement>) {

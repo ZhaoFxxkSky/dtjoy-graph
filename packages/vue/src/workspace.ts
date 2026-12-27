@@ -4,6 +4,7 @@ import {
 } from 'vue'
 import {
   pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace,
+  resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard,
   workspaceBusinessText as businessText, type WorkspaceBusinessCard, type WorkspaceOverviewMetrics,
   type WorkspaceOverviewProps, type NodeSpec, type StrataData, type WorkspaceAlignment,
@@ -19,11 +20,14 @@ export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps } from '@dtjoy-gr
 export { workspaceTokens, type WorkspaceTokens } from '@dtjoy-graph/core/workspace'
 export type {
   WorkspaceAlignment, WorkspaceConnectionIssue, WorkspaceConnectionRules, WorkspaceNodePorts, WorkspacePortSelection,
+  WorkspaceOverlapOptions, WorkspaceOverlapResult,
 } from '@dtjoy-graph/core/workspace'
 
 export interface WorkspaceCanvasHandle {
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. */
   align(command: WorkspaceAlignment, anchorId?: string): boolean
+  /** Separate visible cards, respecting position locks. Preview and read-only calls only return a plan. */
+  resolveOverlaps(options?: WorkspaceOverlapOptions & { preview?: boolean }): WorkspaceOverlapResult
   /** Copy the visible positions, including an in-progress drag. */
   getPositions(): Map<string, WorkspacePosition>
   /** Cancel an active gesture and fit the current layout without moving nodes. */
@@ -215,6 +219,9 @@ function rect(cls: string | undefined, x: number, y: number, width: number, heig
 function copyPositions(points: Positions): Positions {
   return new Map(Array.from(points, ([id, p]) => [id, { ...p }]))
 }
+function inBounds(p: Point) {
+  return Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) < 1e12 && Math.abs(p.y) < 1e12
+}
 function boxes(points: Positions) {
   return new Map(Array.from(points, ([id, p]) => [id, { x: p.x, y: p.y, w: width, h: height }]))
 }
@@ -371,8 +378,7 @@ export const WorkspaceCanvas = defineComponent({
       const saved = props.positions ?? local.value ?? held.value
       for (const [id, point] of automatic.value) {
         const p = saved?.get(id)
-        result.set(id, p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
-          Math.abs(p.x) < 1e12 && Math.abs(p.y) < 1e12 ? { x: p.x, y: p.y } : point)
+        result.set(id, p && inBounds(p) ? { x: p.x, y: p.y } : point)
       }
       return result
     })
@@ -482,7 +488,22 @@ export const WorkspaceCanvas = defineComponent({
       }
       return false
     }
-    expose({ align, getPositions: () => copyPositions(draft.value ?? positions.value), fit: reset, zoom, focusNode })
+    function resolveOverlaps(options: WorkspaceOverlapOptions & { preview?: boolean } = {}) {
+      if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Expected overlap options')
+      const { ids, lockedIds = [], gap, preview } = options
+      const result = resolveWorkspaceOverlaps(boxes(draft.value ?? positions.value), {
+        ids, gap, lockedIds: Array.isArray(lockedIds) ? [...locked.value, ...lockedIds] : lockedIds,
+      })
+      if (!preview && !props.readOnly && result.movedIds.length) {
+        for (const p of result.positions.values()) if (!inBounds(p)) throw new RangeError('Position outside canvas bounds')
+        cancel()
+        camera.value = view.value
+        // The caller owns the returned plan. Keep uncontrolled positions independent of it.
+        commit(copyPositions(result.positions))
+      }
+      return result
+    }
+    expose({ align, resolveOverlaps, getPositions: () => copyPositions(draft.value ?? positions.value), fit: reset, zoom, focusNode })
     // Some browsers follow the keyboard shortcut with a native contextmenu.
     // A fresh pointerdown always starts a distinct interaction.
     let keyboardMenuUntil = -Infinity

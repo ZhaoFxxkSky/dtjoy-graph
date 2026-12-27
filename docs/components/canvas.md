@@ -196,6 +196,21 @@ Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设�
 
 `WorkspaceCanvasHandle` 还提供 `getPositions()` 获取当前可见节点的位置副本，`fit()` 重新适应画布并保留手动位置。参见 [Vue 模板引用和坐标合并](/vue-workspace.zh-CN.md)及[不同高度卡片的对齐计算](/workspace-align.zh-CN.md)。
 
+## 整理重叠节点
+
+在[整理练习](/playground.md?panel=overlap)中对比全图和仅选中的结果。Vue 模板引用和 React 的 `handleRef` 都提供 `resolveOverlaps(options?)`，按当前可见卡片的矩形计算。边缘相接不算重叠，连线、标签和分组框不参与检测。
+
+| 选项 | 用法 |
+| --- | --- |
+| `ids` | 省略时允许移动全图的未锁定节点。传入选区 ID 时，其余节点仍参与检测但留在原位。传 `[]` 只统计重叠。 |
+| `lockedIds` | 追加本次操作需要固定的节点，已有位置锁仍然生效。 |
+| `gap` | 移开卡片后预留的距离，默认 12 个画布单位，须为有限非负数。 |
+| `preview` | 设为 `true` 或画布只读时，仅返回方案，保留当前视图和坐标。 |
+
+返回的 `WorkspaceOverlapResult` 包含所有可见节点的目标坐标 `positions`、移动列表 `movedIds` 和整理前后的重叠对数 `overlaps`、`remaining`。两个节点都无法移动时，可通过 `firstRemaining` 定位第一对。确认后用同一组选项去掉 `preview` 再调用，组件按最新位置重新计算。有位移时通过 `@positions` 或 `onPositions` 一次回传所有可见坐标。
+
+查看[配置器操作步骤](/guide/arrange.md#整理重叠节点)或[直接在 Node.js 中计算](/headless.zh-CN.md#整理重叠节点)。
+
 ## React 接入
 
 React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与上例中的 Map 相同。React 局部画布默认暗色，下面显式使用浅色。

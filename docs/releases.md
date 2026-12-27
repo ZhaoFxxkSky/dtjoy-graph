@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.29 | 自动移开重叠卡片，保留已锁定的位置。可对比整理前后、限制移动范围、定位仍重叠的节点并一步撤销。 | [试用重叠整理](/playground.md?panel=overlap) |
 | 0.28 | 锁定节点位置后仍可改名、连线和对齐其他卡片。工作区和导出源码保留锁定状态。 | [试用位置锁定](/playground.md?panel=lock) |
 | 0.27 | 可指定一个选中节点作为对齐基准。配置器提供六种对齐和两种分布，出现新的卡片重叠时可以取消。 | [批量排列节点](/guide/arrange.md) |
 | 0.26 | 校验结果包含原始记录的字段路径。配置器支持一次查看多项问题、点击选中 JSON 值，再应用修复后的图。 | [定位导入问题](/guide/import-checks.md) |

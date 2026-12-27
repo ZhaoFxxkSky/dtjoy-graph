@@ -3,7 +3,7 @@ import { useData } from 'vitepress'
 import { pickText, relationId, type StrataData, type WorkspacePosition } from 'dtjoy-graph/headless'
 import { workspaceTokens, type WorkspaceCanvasHandle } from 'dtjoy-graph/vue/workspace'
 import type { PlayOptions } from './playground-code'
-import { presets, paymentDesign, portExample, businessExample, alignmentExample } from './playground-data'
+import { presets, paymentDesign, portExample, businessExample, alignmentExample, overlapExample } from './playground-data'
 import { editGraph, type EditCommand } from './playground-edit'
 import { retainExtras, type WorkspaceDocument } from './playground-file'
 
@@ -202,6 +202,10 @@ export function usePlayground() {
       current.value = { ...current.value, ...alignmentExample(), id:'lock', name:'锁定支付服务',
         options:{ ...options.value, direction:'LR' }, lockedIds:['pay'] }
       anchor.value = 'pay'
+      panel.value = 'inspector'
+    }
+    if (view === 'overlap') {
+      current.value = { ...current.value, ...overlapExample(), options:{ ...options.value, direction:'LR' } }
       panel.value = 'inspector'
     }
     if (view === 'palette') panel.value = 'palette'

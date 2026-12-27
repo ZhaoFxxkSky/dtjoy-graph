@@ -119,6 +119,19 @@ export function alignmentExample() {
   }
 }
 
+/** Two overlapping pairs, with a fixed top row and a clear last column. */
+export function overlapExample() {
+  const { styles, edgeStyles } = paymentDesign()
+  return {
+    id:'overlap', name:'支付链路排版', data:presets[0].data, styles, edgeStyles,
+    points:new Map([
+      ['cashier',{ x:-240, y:-48 }], ['pay',{ x:0, y:-48 }], ['payments',{ x:240, y:-48 }],
+      ['order',{ x:-240, y:-10 }], ['stock',{ x:0, y:-10 }], ['inventory',{ x:240, y:48 }],
+    ]),
+    ids:['stock'], lockedIds:['cashier','pay'],
+  }
+}
+
 export function portExample(): StrataData {
   const graph = structuredClone(presets[0].data)
   const sockets:Record<string,NonNullable<StrataData['nodes'][number]['ports']>> = {

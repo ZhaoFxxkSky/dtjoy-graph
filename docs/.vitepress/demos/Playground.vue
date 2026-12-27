@@ -18,6 +18,7 @@ import PlayIcon from './PlayIcon.vue'
 import PlayDialog from './PlayDialog.vue'
 import PlayInspector from './PlayInspector.vue'
 import PlayArrange from './PlayArrange.vue'
+import PlayOverlap from './PlayOverlap.vue'
 import PlayCommands from './PlayCommands.vue'
 import './playground.css'
 import './playground-editor.css'
@@ -59,6 +60,7 @@ const dialog = ref<InstanceType<typeof PlayDialog>>()
 const commands = ref<InstanceType<typeof PlayCommands>>()
 const inspector = ref<InstanceType<typeof PlayInspector>>()
 const arrange = ref<InstanceType<typeof PlayArrange>>()
+const overlap = ref<InstanceType<typeof PlayOverlap>>()
 const stage = ref<HTMLElement>()
 const emptyPoints = new Map()
 const layouts = [['layered','分层'],['radial','环形'],['grid','网格']] as const
@@ -70,9 +72,16 @@ const switches = [
 ] as const
 
 
-onMounted(() => {
-  if (new URLSearchParams(location.search).get('mode') === 'present') nextTick(() => show.value?.open())
+onMounted(async () => {
+  await nextTick()
+  if (new URLSearchParams(location.search).get('mode') === 'present') show.value?.open()
+  else if (current.value.id === 'overlap') overlap.value?.open()
 })
+function inspectPair(ids:string[]) {
+  select(ids)
+  inspect()
+  nextTick(() => canvas.value?.focusNode(ids[0]))
+}
 function inspect(rename=false) {
   if (!current.value.ids.length && !edge.value) return
   panel.value = 'inspector'
@@ -126,6 +135,9 @@ function shortcut(e: KeyboardEvent) {
   else if (mod && key==='a') selectAll()
   else if (!mod && key==='escape') select([])
   else if (!options.value.editable) return
+  else if (!mod && !e.shiftKey && key==='o') {
+    if (!e.repeat) overlap.value?.open()
+  }
   else if (!mod && !e.shiftKey && key==='l' && current.value.ids.length) {
     if (!e.repeat) lockSelection()
   }
@@ -158,6 +170,7 @@ function shortcut(e: KeyboardEvent) {
             <span v-if="current.id==='custom'">自定义</span>
             <span v-if="current.id==='align'">排列练习</span>
             <span v-if="current.id==='lock'">位置锁定</span>
+            <span v-if="current.id==='overlap'">重叠整理</span>
           </div>
           <div class="pg-history">
             <button title="添加节点" aria-label="添加节点" :disabled="!options.editable" @click="commands?.open('addNode')">
@@ -166,6 +179,8 @@ function shortcut(e: KeyboardEvent) {
             <button title="添加连线" aria-label="添加连线" :disabled="!options.editable" @click="commands?.open('connect')">
               <PlayIcon name="connect" /><span>连线</span>
             </button>
+            <button title="整理重叠节点 (O)" aria-label="整理重叠节点" aria-keyshortcuts="O" :disabled="!options.editable"
+              @click="overlap?.open()"><PlayIcon name="separate" /><span>整理</span></button>
             <i />
             <button title="撤销 (Ctrl / ⌘ Z)" aria-label="撤销" :disabled="!past.length" @click="travel(true)"><PlayIcon name="undo" /></button>
             <button title="重做 (Ctrl / ⌘ Shift Z)" aria-label="重做" :disabled="!future.length" @click="travel(false)"><PlayIcon name="redo" /></button>
@@ -290,6 +305,7 @@ function shortcut(e: KeyboardEvent) {
       <span>{{ native ? '全屏编辑' : '窗口内全屏' }}</span>
       <button @click="toggle"><PlayIcon name="shrink" />返回文档 <kbd>Esc</kbd></button>
     </div>
+    <PlayOverlap ref="overlap" :frame="current" :canvas="canvas" @inspect="inspectPair" />
     <PlayImage ref="image" :name="current.name" />
     <PlayShow ref="show" :frame="current" />
     <PlayDialog ref="dialog" :options="{...options, connectionMode:ruleMode}" :data="graph" :points="current.points" :locked-ids="current.lockedIds" :styles="current.styles" :frames="current.frames" :edge-styles="current.edgeStyles" @apply="changeGraph('custom',$event)" />

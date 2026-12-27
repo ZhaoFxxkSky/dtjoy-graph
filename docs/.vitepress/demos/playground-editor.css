@@ -85,6 +85,10 @@
 .pg-menu button { width:100%; text-align:left; font-size:13px; padding:8px 10px; border-radius:6px; gap:9px }
 .pg-menu button:hover,.dt-play .pg-menu button:focus-visible { background:var(--pg-soft); outline:none }
 .pg-menu kbd { font:11px var(--vp-font-family-mono); margin-left:auto; color:var(--pg-muted) }
+@media(min-width:1001px) and (max-width:1160px), (max-width:368px) {
+  .dt-play .pg-history button:has(span) { width:34px; padding:0 }
+  .dt-play .pg-history button span { display:none }
+}
 @media(max-width:1000px) {
   .pg-inspector { padding-inline:15px }
   .dt-play .pg-presets { gap:14px }

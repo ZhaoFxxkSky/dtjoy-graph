@@ -88,6 +88,7 @@ function save(points: Map<string, WorkspacePosition> | null) {
     :selected-id="root" :focus-id="focus" :focus-key="key"
     style="height: 360px" @select="openNode" />
   <button type="button" :disabled="ids.length < 2" @click="canvas?.align('top')">Align tops</button>
+  <button type="button" :disabled="!ids.length" @click="canvas?.resolveOverlaps({ ids })">Separate selected cards</button>
   <button type="button" @click="canvas?.zoom(1 / 1.5)">Zoom out</button>
   <button type="button" @click="canvas?.zoom(1.5)">Zoom in</button>
   <button type="button" @click="canvas?.focusNode(root)">Center current node</button>
@@ -204,13 +205,16 @@ Set `:read-only="false"` to move cards. The arrow keys move a card or selection 
 
 With controlled `positions`, replace visible overrides after `@positions`. Pass `:locked-ids="['pay']"` to keep a card stationary while allowing selection, connections and alignment to that card. Auto layout emits only visible locked positions, or `null` if none are locked. When all visible nodes are locked it only fits the view. Without controlled positions, the canvas manages its own overrides.
 
-The `WorkspaceCanvasHandle` template ref also exposes two methods for working with coordinates.
+The `WorkspaceCanvasHandle` template ref exposes these methods for working with coordinates.
 
 | Method | Effect |
 | --- | --- |
 | `align(command, anchorId?: string)` | Align two or more selected cards with `left`, `center`, `right`, `top`, `middle` or `bottom`. Use `distributeX` or `distributeY` with at least three cards and enough space. A change emits one positions event and returns `true`. |
+| `resolveOverlaps(options?)` | Separate overlapping cards. A move emits one `@positions` event with all visible coordinates. Preview and read-only calls only return a [placement plan](headless.md#resolve-overlapping-cards). |
 | `getPositions()` | Copy visible coordinates into a new map, including automatic positions and a drag in progress. |
 
 Alignment uses the selection bounds by default. In the example above, select `pay` and `ledger`, then call `canvas.value?.align('top', 'pay')`. The payment card stays in place and the ledger moves so their top edges match, even if their heights differ. Alignment returns `false` if the specified anchor is hidden or unselected. Distribution ignores `anchorId` and keeps both endpoints fixed.
+
+To preview the selection button's effect in a Vue script, call `canvas.value?.resolveOverlaps({ ids: ids.value, preview: true })`. Omit `ids` to include all visible cards or pass `[]` to count overlaps without moving any cards. Extra `lockedIds` apply alongside the canvas locks. The default `gap` is 12 canvas units. Committing a position with an absolute coordinate of `1e12` or more throws `RangeError`.
 
 To provide a context menu, bind `@menu="openMenu"`. The handler receives `(x, y, hit)` in viewport CSS pixels on right click, Shift + F10 or the Context Menu key. A node gives `{ node: id }`, an edge gives `{ edge: id }`, and the background or a frame title gives `{}`. Opening the menu preserves selection. Without a handler the browser menu stays available.

@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.29.0-alpha.0 · local preview
+
+- Resolve overlapping cards with `resolveWorkspaceOverlaps` or a Vue or React canvas handle. Keep locked and out-of-scope nodes in place, choose a clearance for moved cards and inspect any pairs that remain blocked.
+- The playground previews the original and proposed layouts before applying a single undoable change. Press O on the canvas to open it. Select a blocked pair to inspect the two nodes. The React editor can also tidy the visible graph in one step.
+
 ## 0.28.0-alpha.0 · local preview
 
 - Vue and React now support `lockedIds`. Locked nodes remain selectable and connectable, keep their positions during moves and automatic layout, and can serve as explicit alignment anchors.

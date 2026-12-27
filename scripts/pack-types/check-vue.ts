@@ -51,6 +51,8 @@ export function workspace(graph: StrataData) {
 export function align(instance: InstanceType<typeof WorkspaceCanvas>, command: WorkspaceAlignment) {
   const handle: WorkspaceCanvasHandle = instance
   const changed: boolean = handle.align(command)
+  const options: import('dtjoy-graph/vue/workspace').WorkspaceOverlapOptions = { ids:['pay'] }
+  const plan: import('dtjoy-graph/headless').WorkspaceOverlapResult = instance.resolveOverlaps({ ...options, preview:true })
   const focused: boolean = handle.focusNode('pay')
   handle.zoom(1.25)
   const shared: import('dtjoy-graph/headless').WorkspaceAlignment = command
@@ -60,7 +62,7 @@ export function align(instance: InstanceType<typeof WorkspaceCanvas>, command: W
   instance.zoom('150%')
   // @ts-expect-error Node ids are strings.
   instance.focusNode(1)
-  return { changed, shared, focused }
+  return { changed, shared, focused, plan }
 }
 // @ts-expect-error The minimap is toggled with a boolean.
 export const badMinimap: WorkspaceCanvasProps = { data, minimap: 'yes' }

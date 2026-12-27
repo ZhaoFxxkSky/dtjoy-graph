@@ -7,7 +7,7 @@ Both frameworks expose one output port per card by default when editing with `on
 Use React 18 or 19. The SVG entry supports SSR and loads no WebGL, Three.js, Vue or diff code. Three.js is still a package-level peer. For 3D, see [React](react.md) and [Vue](vue.md).
 
 ```sh
-npm install ./dtjoy-graph-0.28.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.29.0-alpha.0.tgz react react-dom three
 ```
 
 ## Large graphs
@@ -132,6 +132,7 @@ export function Topology({ data }: { data: StrataData }) {
   return <>
     <button onClick={() => tools.current?.align('middle')}>Align</button>
     <button onClick={() => tools.current?.align('distributeX')}>Distribute</button>
+    <button onClick={() => tools.current?.resolveOverlaps()}>Separate cards</button>
     <button onClick={() => tools.current?.fit()}>Fit</button>
     <WorkspaceCanvas data={data} handleRef={tools} style={{ height: 520 }}
       readOnly={false} routing="orthogonal" snap snapThreshold={6} />
@@ -141,9 +142,15 @@ export function Topology({ data }: { data: StrataData }) {
 
 - The explicit `routing` prop takes precedence over `view.routing`. The default is `curve`. Orthogonal routes avoid card bounds where possible. Overlapping cards can block all exits. A fallback path then carries `data-blocked="true"`. Edge crossings and label overlap remain possible.
 - Snapping is opt-in. The threshold is measured in screen pixels and defaults to 6. Hold Alt during a drag to bypass it. Guides are transient.
-- `handleRef` exposes `align(command, anchorId?: string)`, `nudge(dx, dy)`, `getPositions()` and `fit()`. The first two return `false` when no change can be made. With a controlled view, merge the visible positions from `onPositions` into a new map. On reset, remove only visible entries.
+- `handleRef` exposes `align(command, anchorId?: string)`, `nudge(dx, dy)`, `resolveOverlaps(options?)`, `getPositions()` and `fit()`. The first two return `false` when no change can be made. With a controlled view, merge the visible positions from `onPositions` into a new map. On reset, remove only visible entries.
 - Alignment uses the selection bounds by default. Call `tools.current?.align('top', 'pay')` to keep `pay` in place and align the other selected cards to its top edge, even when their heights differ. Alignment returns `false` if the specified anchor is hidden or unselected. Distribution ignores `anchorId` and keeps both endpoints fixed.
 - Save the routing choice in the view. Older files omit the property and retain curved edges. Older readers may drop the new field on save.
+
+### Separate overlapping cards
+
+The button above checks all visible cards. To preview a selection, use `tools.current?.resolveOverlaps({ ids: selectedIds, preview: true })`. Pass `ids: []` to count overlaps without moving any cards. Both the canvas locks and any extra `lockedIds` stay in effect. The default `gap` is 12 canvas units.
+
+Preview and read-only calls only return a [placement plan](headless.md#resolve-overlapping-cards). To apply, call again without `preview`. A move emits one `onPositions` callback for all visible cards. If a proposed coordinate falls outside ±100,000, the editable canvas throws `RangeError` before committing.
 
 ### Templates and selection copies
 

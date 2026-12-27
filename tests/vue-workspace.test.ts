@@ -9,6 +9,7 @@ import {
   WorkspaceCanvas, WorkspaceOverview, workspaceTokens,
   type WorkspaceCanvasHandle, type WorkspaceCanvasProps, type WorkspaceNodeRenderProps, type WorkspaceOverviewProps,
   type WorkspaceNodeRenderer, type WorkspaceNodePorts, type WorkspacePortSelection,
+  type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
 } from '../packages/vue/src/workspace'
 
 const data: StrataData = {
@@ -889,6 +890,81 @@ describe('native Vue workspaces', () => {
       fire('ec-auto', 'onClick')
       expect(onPositions).toHaveBeenLastCalledWith(null)
       expect(handle.value!.getPositions()).toEqual(before)
+    } finally { app.unmount() }
+  })
+
+  it('plans visible overlaps without edits in preview or read-only mode and merges extra locks', async () => {
+    const dataPositions = new Map([
+      ['shop', { x: 10, y: 0 }], ['order', { x: 10, y: 0 }], ['outside', { x: 0, y: 0 }],
+    ])
+    const positions = shallowRef(dataPositions), readOnly = shallowRef(true)
+    const onPositions = vi.fn()
+    const { app, handle, get } = mountCanvas(() => ({
+      data, positions: positions.value, selectedIds: ['shop'], lockedIds: ['shop'], onPositions, readOnly: readOnly.value,
+    }))
+    try {
+      const canvas = handle.value!, before = canvas.getPositions(), viewBox = get('ec-canvas').viewBox
+      const options: WorkspaceOverlapOptions = { gap: 24 }
+      const plan: WorkspaceOverlapResult = canvas.resolveOverlaps(options)
+      expect(plan).toMatchObject({ overlaps: 1, remaining: 0, movedIds: ['order'] })
+      expect(plan.positions.size).toBe(2)
+      expect(plan.positions.get('shop')).toEqual(before.get('shop'))
+      const order = plan.positions.get('order')!
+      expect(Math.abs(order.x - 10) >= 146 + 24 || Math.abs(order.y) >= 60 + 24).toBe(true)
+      readOnly.value = false
+      await nextTick()
+      expect(canvas.resolveOverlaps({ ...options, preview: true })).toEqual(plan)
+      expect(() => canvas.resolveOverlaps(['shop'] as never)).toThrow(TypeError)
+      expect(() => canvas.resolveOverlaps({ lockedIds: 'order' as never })).toThrow(TypeError)
+      expect(() => canvas.resolveOverlaps({ gap: -1 })).toThrow(RangeError)
+      expect(() => canvas.resolveOverlaps({ gap: 1e12 })).toThrow(RangeError)
+      for (const restriction of [{ ids: ['shop', 'outside'] }, { lockedIds: ['outside', 'order'] }]) {
+        expect(canvas.resolveOverlaps(restriction)).toMatchObject({ movedIds: [], remaining: 1, positions: before })
+      }
+      expect(canvas.getPositions()).toEqual(before)
+      expect(onPositions).not.toHaveBeenCalled()
+      expect(get('ec-canvas').viewBox).toBe(viewBox)
+      const result = canvas.resolveOverlaps({ ...options, ids: ['order'] })
+      expect(result).toEqual(plan)
+      expect(onPositions).toHaveBeenCalledExactlyOnceWith(plan.positions)
+      expect(canvas.getPositions()).toEqual(before)
+      result.positions.get('order')!.y = 999
+      result.positions.clear()
+      positions.value = onPositions.mock.calls[0][0]
+      await nextTick()
+      expect(canvas.getPositions()).toEqual(plan.positions)
+      expect(get('ec-canvas').viewBox).toBe(viewBox)
+      expect(canvas.resolveOverlaps(options).movedIds).toEqual([])
+      expect(onPositions).toHaveBeenCalledOnce()
+      expect(dataPositions.get('order')).toEqual({ x: 10, y: 0 })
+    } finally { app.unmount() }
+  })
+
+  it('resolves the current drag once and keeps the plan, local positions and emitted values independent', () => {
+    const onPositions = vi.fn()
+    const { app, handle, get, fire } = mountCanvas(() => ({ data, lockedIds: ['shop'], readOnly: false, onPositions }))
+    const svg = get('ec-canvas')
+    svg.setPointerCapture = vi.fn()
+    svg.getScreenCTM = () => ({ a: 1, b: 0 })
+    try {
+      const canvas = handle.value!, before = canvas.getPositions()
+      const start = before.get('order')!, target = before.get('shop')!
+      const end = { pointerId: 1, clientX: target.x, clientY: target.y }
+      fire('ec-node', 'onPointerdown', { button: 0, pointerId: 1, clientX: start.x, clientY: start.y }, 'order')
+      fire('ec-canvas', 'onPointermove', end)
+      const preview = canvas.resolveOverlaps({ preview: true })
+      expect(preview.movedIds).toEqual(['order'])
+      expect(canvas.getPositions().get('order')).toEqual(target)
+      expect(onPositions).not.toHaveBeenCalled()
+      const plan = canvas.resolveOverlaps()
+      expect(plan).toEqual(preview)
+      fire('ec-canvas', 'onPointerup', end)
+      expect(onPositions).toHaveBeenCalledExactlyOnceWith(preview.positions)
+      plan.positions.get('order')!.x = 1234
+      expect(onPositions.mock.calls[0][0]).toEqual(preview.positions)
+      onPositions.mock.calls[0][0].get('shop').x = 999
+      onPositions.mock.calls[0][0].delete('order')
+      expect(canvas.getPositions()).toEqual(preview.positions)
     } finally { app.unmount() }
   })
 

@@ -11,7 +11,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 `dtjoy-graph/headless` 不引入 three.js，也不引入 kgdiff，不碰浏览器的全局对象。运行时只依赖 `d3-force`。只装这个包就行：
 
 ```sh
-npm install ./dtjoy-graph-0.28.0-alpha.0.tgz
+npm install ./dtjoy-graph-0.29.0-alpha.0.tgz
 ```
 
 `three` 声明成了 peer 依赖，包管理器可能还是会装上它；但 `dtjoy-graph/headless` 能走到的代码都不引入它。
@@ -341,6 +341,29 @@ console.log(editor.data.relations[0].id) // billing|calls|payments
 - 初始图和每批有改动的结果都需要通过 `validate`，不能有错误或重复的关系 id，包括自动生成的 id。其他警告允许保留。无效操作或重复 id 抛出 `TypeError`。更新或删除不存在的 id 抛出 `RangeError`。
 - 可用同步回调 `beforeCommit(next)` 检查业务规则。每批有改动的结果通过内置校验后会调用一次，抛出异常就能拒绝整批提交。回调内不能修改 `next` 或调用编辑器的写入方法。初始化、无变化的操作、撤销和重做都会跳过回调。
 - `historyLimit` 按批次计数，默认保留 50 步，设为 0 可禁用历史记录。传入非负安全整数以外的值会抛出 `RangeError`。可用 `canUndo`、`canRedo` 控制按钮状态。没有可用记录时，撤销或重做会返回当前快照。新提交会清空重做记录，空批次或结果无变化时保留重做记录。
+
+## 整理重叠节点
+
+导入已有坐标后，调用 `resolveWorkspaceOverlaps(boxes, options?)` 计算一份新坐标表。每个 `WorkspaceBox` 都用画布单位表示中心 `x`、`y` 和实际宽高 `w`、`h`。
+
+```ts
+import { resolveWorkspaceOverlaps, type WorkspaceBox } from 'dtjoy-graph/headless'
+
+const boxes = new Map<string, WorkspaceBox>([
+  ['pay',   { x: 0, y: -48, w: 146, h: 60 }],
+  ['stock', { x: 0, y: -10, w: 146, h: 60 }],
+])
+const plan = resolveWorkspaceOverlaps(boxes, { lockedIds: ['pay'] })
+console.log(plan.overlaps, plan.remaining) // 1 0
+console.log(plan.movedIds) // ['stock']
+console.log(plan.positions.get('stock')) // { x: 0, y: 24 }
+```
+
+这里支付服务保持原位，库存服务下移 34 个单位，两张卡片之间留下 12 个单位的空隙。输入保持原样。只检测卡片矩形，边缘相接不算重叠。
+
+- `WorkspaceOverlapOptions.ids` 指定允许移动的节点。省略时考虑所有卡片，传 `[]` 只统计重叠。选区外的节点和 `lockedIds` 中的节点都是固定障碍。
+- `gap` 默认为 12，须为有限非负数。只给移开的卡片留白，原有的窄间距会保留。
+- `WorkspaceOverlapResult.positions` 包含所有输入卡片的中心坐标。`overlaps` 和 `remaining` 按重叠的节点对计数。若仍有重叠，`firstRemaining` 给出第一对无法移动的节点 ID。
 
 ## 保存和恢复工作区
 
