@@ -11,7 +11,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 `dtjoy-graph/headless` does not import three.js or kgdiff and touches no browser globals. Its only runtime dependency is `d3-force`. Install just the package:
 
 ```sh
-npm install ./dtjoy-graph-0.25.0-alpha.0.tgz
+npm install ./dtjoy-graph-0.26.0-alpha.0.tgz
 ```
 
 `three` is declared as a peer dependency, so your package manager may install it anyway. Nothing reachable from `dtjoy-graph/headless` imports it.

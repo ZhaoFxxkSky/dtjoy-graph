@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.26 | 校验结果包含原始记录的字段路径。配置器支持一次查看多项问题、点击选中 JSON 值，再应用修复后的图。 | [定位导入问题](/guide/import-checks.md) |
 | 0.25 | 业务卡片可绑定状态和指标字段。配置器支持修改字段映射，并可导出 Vue 或 React 组件。 | [业务卡片](/guide/business-cards.md) |
 | 0.24 | 节点可定义多个输入和输出端口，改接关系时保留原有 ID 和属性。 | [多端口与改接](/guide/ports.md) |
 | 0.23 | Vue、React 和无渲染服务共用连线校验规则，支持检查环路和节点容量。 | [端口与连线规则](/guide/connections.md) |

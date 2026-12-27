@@ -66,6 +66,7 @@ docs/.vitepress/demos/OverviewDemo.vue
 docs/.vitepress/demos/PlayBusinessCard.vue
 docs/.vitepress/demos/PlayColors.vue
 docs/.vitepress/demos/PlayCommands.vue
+docs/.vitepress/demos/PlayDiagnostics.vue
 docs/.vitepress/demos/PlayDialog.vue
 docs/.vitepress/demos/PlayEdgeStyle.vue
 docs/.vitepress/demos/PlayFilePreview.vue
@@ -83,6 +84,7 @@ docs/.vitepress/demos/Playground.vue
 docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
+docs/.vitepress/demos/json-location.ts
 docs/.vitepress/demos/playground-business.ts
 docs/.vitepress/demos/playground-code.ts
 docs/.vitepress/demos/playground-data.ts
@@ -96,6 +98,7 @@ docs/.vitepress/demos/playground-palette.ts
 docs/.vitepress/demos/playground-ports.ts
 docs/.vitepress/demos/playground-session.ts
 docs/.vitepress/demos/playground-state.ts
+docs/.vitepress/demos/playground-validation.ts
 docs/.vitepress/demos/playground-view.css
 docs/.vitepress/demos/playground-view.ts
 docs/.vitepress/demos/playground.css
@@ -124,6 +127,7 @@ docs/guide/business-cards.md
 docs/guide/canvas-design.md
 docs/guide/choosing.md
 docs/guide/connections.md
+docs/guide/import-checks.md
 docs/guide/installation.md
 docs/guide/node-palette.md
 docs/guide/packages.md
@@ -430,6 +434,7 @@ scripts/docs-assets.mjs
 scripts/docs-edit.test.mjs
 scripts/docs-file.test.mjs
 scripts/docs-links.mjs
+scripts/docs-location.test.mjs
 scripts/docs-palette.test.mjs
 scripts/docs-playground.test.mjs
 scripts/docs-smoke.mjs

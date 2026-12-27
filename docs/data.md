@@ -224,11 +224,14 @@ interface DataIssue {
   level: 'error' | 'warning'
   code: string     // stable; branch on this
   message: string  // human text, in the chosen locale
+  path?: string    // field or record in the original input
   id?: string      // the item at fault (node, relation, layer, grouping or group id)
 }
 ```
 
-`error` means something cannot be used: with an `id`, that item is dropped; without one (`version` or `invalid-shape`), the whole input is unusable. `warning` means the item is used but is probably a mistake. The table lists exactly what `normalize` (and therefore `setData`) does with each case.
+Paths use zero-based indices in the original input. For example, `relations[1].target` points to the second relation's target and `nodes[2].groups["service.team"]` identifies one group key containing a dot. A duplicate points to the later occurrence. A duplicate implicit relation points to the whole record. Try the [interactive example](/playground.md?panel=diagnostics).
+
+An `error` with an `id` drops that item. An error without an ID (`version` or `invalid-shape`) makes the entire input unusable. A `warning` means the item is used but may contain a mistake. The table lists how `normalize` and `setData` handle each case.
 
 | `code` | Level | When | What happens |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 {
   "name": "dtjoy-graph",
-  "version": "0.25.0-alpha.0",
+  "version": "0.26.0-alpha.0",
   "description": "Multilayer graphs, dependency analysis and editable SVG workspaces with Three.js, React and Vue.",
   "keywords": [
     "knowledge-graph",
@@ -143,7 +143,7 @@
     "docs:dev": "pnpm docs:prepare && pnpm --filter @dtjoy-graph/docs dev",
     "docs:build": "pnpm docs:prepare && pnpm --filter @dtjoy-graph/docs build && node scripts/docs-links.mjs",
     "docs:preview": "pnpm --filter @dtjoy-graph/docs preview",
-    "docs:check": "node --experimental-strip-types --test scripts/docs-playground.test.mjs scripts/docs-edit.test.mjs scripts/docs-file.test.mjs scripts/docs-palette.test.mjs && node scripts/docs-smoke.mjs",
+    "docs:check": "node --experimental-strip-types --test scripts/docs-location.test.mjs scripts/docs-playground.test.mjs scripts/docs-edit.test.mjs scripts/docs-file.test.mjs scripts/docs-palette.test.mjs && node scripts/docs-smoke.mjs",
     "build:packages": "pnpm --filter \"./packages/*\" -r run build",
     "build:compat": "vite build && node scripts/compat-declarations.mjs",
     "check:packages": "node scripts/check-packages.mjs",

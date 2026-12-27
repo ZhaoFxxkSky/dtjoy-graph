@@ -17,7 +17,7 @@ pnpm pack
 把生成的压缩包复制到应用根目录，执行以下命令。
 
 ```sh
-npm install ./dtjoy-graph-0.25.0-alpha.0.tgz three
+npm install ./dtjoy-graph-0.26.0-alpha.0.tgz three
 ```
 
 React 入口另装 `react react-dom`。只有版本对比入口需要 `@kgdiff/*`。

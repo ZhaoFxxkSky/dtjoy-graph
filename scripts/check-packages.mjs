@@ -176,6 +176,8 @@ try {
     import { layoutWorkspace as shared } from '@dtjoy-graph/core/workspace'
     absent('vue', 'react', 'three', '@kgdiff/core')
     assert.deepEqual(validate(data), [])
+    const broken = { ...data, relations: [{ source: 'order', target: 'absent' }] }
+    assert.equal(validate(broken, { locale: 'zh-CN' })[0].path, 'relations[0].target')
     assert.equal(workspaceBusinessCard(data.nodes[1],nodeStyles.get('pay')).tone, 'warning')
     assert.equal(createWorkspaceNodeCatalog().length, 8)
     assert.equal(reconnectWorkspaceRelation(data, 'call', 'pay', 'order', {acyclic:true}).ok, true)
@@ -186,7 +188,8 @@ try {
     assert.ok(css('@dtjoy-graph/core/workspace.css').includes('.ec-node'))
     await import('@dtjoy-graph/core/workspace-worker')
   `, { 'headless.ts': `
-    import { shortestPath, type GraphPath, type StrataData } from '@dtjoy-graph/core/headless'
+    import { shortestPath, validate, type GraphPath, type StrataData } from '@dtjoy-graph/core/headless'
+    export const firstProblem = (data: unknown): string | undefined => validate(data)[0]?.path
     export const path = (data: StrataData): GraphPath | null => shortestPath(data, {source:'order',target:'pay'})
   ` }, false)
 

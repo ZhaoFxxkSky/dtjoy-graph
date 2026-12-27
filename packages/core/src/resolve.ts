@@ -79,6 +79,11 @@ export function hasLocalizedText(data: StrataData): boolean {
   )
 }
 
+// 路径始终引用输入数组中的原始下标。维度名可以含有点、引号和方括号。
+const nodePath = (i: number, field: string) => `nodes[${i}].${field}`
+const membership = (dim: string) => `groups[${JSON.stringify(dim)}]`
+const groupPath = (i: number, j: number) => `groupings[${i}].groups[${j}]`
+
 // 外部 JSON 可能根本不是图。先检查后续会遍历或用作键的结构，标签错误仍由原有降级规则处理。
 function invalidPath(value: unknown): string | null {
   const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -106,14 +111,17 @@ function invalidPath(value: unknown): string | null {
         if (row.groups !== undefined) {
           const groups = row.groups
           if (!record(groups)) return path('groups')
-          for (const dim in groups) if (Object.hasOwn(groups, dim) && typeof groups[dim] !== 'string') return path('groups')
+          for (const dim in groups) if (Object.hasOwn(groups, dim) && typeof groups[dim] !== 'string') return path(membership(dim))
         }
       }
       if (key === 'groupings') {
         if (!Array.isArray(row.groups)) return path('groups')
         for (let j = 0; j < row.groups.length; j++) {
           const group: unknown = row.groups[j]
-          if (!record(group) || typeof group.id !== 'string' || !optionalString(group.parent) || !optionalString(group.color)) return path('groups[' + j + ']')
+          if (!record(group)) return groupPath(i, j)
+          if (typeof group.id !== 'string') return groupPath(i, j) + '.id'
+          if (!optionalString(group.parent)) return groupPath(i, j) + '.parent'
+          if (!optionalString(group.color)) return groupPath(i, j) + '.color'
         }
       }
     }
@@ -163,78 +171,87 @@ function inspect(input: unknown, opts: ValidateOptions, accepted?: Accepted): Da
   // 消息键缺省就是 issue.<code>；同一个 code 有几种说法的（bad-weight、duplicate-relation）单独给键
   type Vars = Record<string, string | number>
   const text = (code: string, vars: Vars, key?: MessageKey) => message(locale, key ?? (`issue.${code}` as MessageKey), vars)
-  const err = (code: string, vars: Vars, id?: string, key?: MessageKey) => issues.push({ level: 'error', code, message: text(code, vars, key), id })
-  const warn = (code: string, vars: Vars, id?: string, key?: MessageKey) => issues.push({ level: 'warning', code, message: text(code, vars, key), id })
+  const err = (code: string, vars: Vars, path: string, id?: string) => issues.push({ level: 'error', code, message: text(code, vars), id, path })
+  const warn = (code: string, vars: Vars, path: string, id: string, key?: MessageKey) => issues.push({ level: 'warning', code, message: text(code, vars, key), id, path })
   if ((data as { version?: unknown }).version !== 2) {
-    err('version', { got: String((data as { version?: unknown }).version) })
+    err('version', { got: String((data as { version?: unknown }).version) }, 'version')
     accepted = undefined
   }
 
   const groupings = new Map<string, Set<string>>()
-  for (const g of data.groupings ?? []) {
+  for (const [i, g] of (data.groupings ?? []).entries()) {
     if (groupings.has(g.id)) {
-      warn('duplicate-grouping', { grouping: g.id }, g.id)
+      warn('duplicate-grouping', { grouping: g.id }, `groupings[${i}].id`, g.id)
       continue
     }
-    if (badText(g.name)) warn('bad-label', { item: g.id }, g.id)
+    if (badText(g.name)) warn('bad-label', { item: g.id }, `groupings[${i}].name`, g.id)
     const ids = new Set<string>()
-    for (const x of g.groups) {
-      if (ids.has(x.id)) warn('duplicate-group', { grouping: g.id, group: x.id }, x.id)
-      else if (badText(x.name)) warn('bad-label', { item: x.id }, x.id)
+    for (const [j, x] of g.groups.entries()) {
+      if (ids.has(x.id)) warn('duplicate-group', { grouping: g.id, group: x.id }, groupPath(i, j) + '.id', x.id)
+      else if (badText(x.name)) warn('bad-label', { item: x.id }, groupPath(i, j) + '.name', x.id)
       ids.add(x.id)
     }
     groupings.set(g.id, ids)
   }
 
   const layers = new Set<string>()
-  for (const l of data.layers) {
+  for (const [i, l] of data.layers.entries()) {
     if (layers.has(l.id)) {
-      err('duplicate-layer', { layer: l.id }, l.id)
+      err('duplicate-layer', { layer: l.id }, `layers[${i}].id`, l.id)
       continue
     }
-    if (l.grouping !== undefined && !groupings.has(l.grouping)) warn('unknown-grouping', { layer: l.id, grouping: l.grouping }, l.id)
-    if (badText(l.name)) warn('bad-label', { item: l.id }, l.id)
+    if (l.grouping !== undefined && !groupings.has(l.grouping)) warn('unknown-grouping', { layer: l.id, grouping: l.grouping }, `layers[${i}].grouping`, l.id)
+    if (badText(l.name)) warn('bad-label', { item: l.id }, `layers[${i}].name`, l.id)
     layers.add(l.id)
   }
 
   const nodes = accepted?.nodes ?? new Map<string, NodeSpec>()
-  let nested = false
+  // 父级检查要等节点表完整后再做，保留被接受节点的原始下标。
+  const nested: number[] = []
   // 还在用旧名 weight 的节点：最后合成一条提醒，不逐个报
-  const oldWeight: string[] = []
-  for (const n of data.nodes) {
+  let oldWeightCount = 0, firstWeight = 0
+  for (let i = 0; i < data.nodes.length; i++) {
+    const n = data.nodes[i]
     if (nodes.has(n.id)) {
-      err('duplicate-node', { node: n.id }, n.id)
+      err('duplicate-node', { node: n.id }, nodePath(i, 'id'), n.id)
       continue
     }
     if (!layers.has(n.layer)) {
-      err('unknown-layer', { node: n.id, layer: n.layer }, n.id)
+      err('unknown-layer', { node: n.id, layer: n.layer }, nodePath(i, 'layer'), n.id)
       continue
     }
     if (n.ports !== undefined && !validWorkspacePorts(n.ports)) {
-      err('bad-ports', { node: n.id }, n.id)
+      err('bad-ports', { node: n.id }, nodePath(i, 'ports'), n.id)
       nodes.set(n.id, { ...n, ports: undefined })
     } else nodes.set(n.id, n)
-    if (n.parent !== undefined) nested = true
-    if (badText(n.label)) warn('bad-label', { item: n.id }, n.id)
+    if (n.parent !== undefined) nested.push(i)
+    if (badText(n.label)) warn('bad-label', { item: n.id }, nodePath(i, 'label'), n.id)
     if (n.groups) for (const dim in n.groups) {
       if (!Object.hasOwn(n.groups, dim)) continue
       const gid = n.groups[dim]
-      if (!groupings.get(dim)?.has(gid)) warn('unknown-group', { node: n.id, grouping: dim, group: gid }, n.id)
+      if (!groupings.get(dim)?.has(gid)) warn('unknown-group', { node: n.id, grouping: dim, group: gid }, nodePath(i, membership(dim)), n.id)
     }
     if (typeof n.importance === 'number') {
-      if (!(n.importance >= 0 && n.importance <= 1)) warn('bad-importance', { node: n.id }, n.id)
-    } else if (typeof n.weight === 'number' && !(n.weight >= 0 && n.weight <= 1)) warn('bad-weight', { node: n.id }, n.id, 'issue.bad-node-weight')
-    if (n.weight !== undefined) oldWeight.push(n.id)
+      if (!(n.importance >= 0 && n.importance <= 1)) warn('bad-importance', { node: n.id }, nodePath(i, 'importance'), n.id)
+    } else if (typeof n.weight === 'number' && !(n.weight >= 0 && n.weight <= 1)) warn('bad-weight', { node: n.id }, nodePath(i, 'weight'), n.id, 'issue.bad-node-weight')
+    if (n.weight !== undefined) {
+      if (!oldWeightCount) firstWeight = i
+      oldWeightCount++
+    }
   }
-  if (oldWeight.length > 0) warn('deprecated-weight', { node: oldWeight[0], count: oldWeight.length }, oldWeight[0])
-  if (nested) {
+  if (oldWeightCount) {
+    const id = data.nodes[firstWeight].id
+    warn('deprecated-weight', { node: id, count: oldWeightCount }, nodePath(firstWeight, 'weight'), id)
+  }
+  if (nested.length) {
     const cycles = parentCycles(nodes)
-    for (const [id, n] of nodes) {
-      if (n.parent === undefined) continue
-      const p = nodes.get(n.parent)
-      if (!p) err('unknown-parent', { node: id, parent: n.parent }, id)
-      else if (p.layer !== n.layer) err('parent-layer', { node: id, parent: n.parent }, id)
-      else if (cycles.has(id)) err('parent-cycle', { node: id }, id)
+    for (const i of nested) {
+      const { id, layer } = data.nodes[i]
+      const parent = data.nodes[i].parent!
+      const p = nodes.get(parent)
+      if (!p) err('unknown-parent', { node: id, parent }, nodePath(i, 'parent'), id)
+      else if (p.layer !== layer) err('parent-layer', { node: id, parent }, nodePath(i, 'parent'), id)
+      else if (cycles.has(id)) err('parent-cycle', { node: id }, nodePath(i, 'parent'), id)
     }
   }
 
@@ -242,28 +259,30 @@ function inspect(input: unknown, opts: ValidateOptions, accepted?: Accepted): Da
   for (let i = 0; i < data.relations.length; i++) {
     const r = data.relations[i]
     const id = relationId(r)
-    if (!nodes.has(r.source) || !nodes.has(r.target)) {
-      err('dangling-relation', { relation: id, node: !nodes.has(r.source) ? r.source : r.target }, id)
+    const from = nodes.get(r.source), to = nodes.get(r.target)
+    if (!from || !to) {
+      const field = !from ? 'source' : 'target'
+      err('dangling-relation', { relation: id, node: r[field] }, `relations[${i}].${field}`, id)
       continue
     }
-    if ((r.sourcePort !== undefined && !nodes.get(r.source)?.ports?.outputs?.includes(r.sourcePort)) ||
-        (r.targetPort !== undefined && !nodes.get(r.target)?.ports?.inputs?.includes(r.targetPort))) {
-      err('bad-port-reference', { relation: id }, id)
+    const badSource = r.sourcePort !== undefined && !from.ports?.outputs?.includes(r.sourcePort)
+    if (badSource || (r.targetPort !== undefined && !to.ports?.inputs?.includes(r.targetPort))) {
+      err('bad-port-reference', { relation: id }, `relations[${i}].${badSource ? 'sourcePort' : 'targetPort'}`, id)
       continue
     }
     // 一次插入就能区分新关系与重边，避免对每条关系先查再写。
     const before = rels.size
     rels.add(id)
     if (rels.size === before) {
-      if (r.id !== undefined) err('duplicate-relation', { relation: id }, id)
-      else warn('duplicate-relation', { relation: id }, id, 'issue.duplicate-relation-implicit')
+      if (r.id !== undefined) err('duplicate-relation', { relation: id }, `relations[${i}].id`, id)
+      else warn('duplicate-relation', { relation: id }, `relations[${i}]`, id, 'issue.duplicate-relation-implicit')
       continue
     }
-    if (badText(r.label)) warn('bad-label', { item: id }, id)
-    if (r.source === r.target) warn('self-relation', { relation: id }, id)
+    if (badText(r.label)) warn('bad-label', { item: id }, `relations[${i}].label`, id)
+    if (r.source === r.target) warn('self-relation', { relation: id }, `relations[${i}].target`, id)
     let weight = r.weight
     if (weight !== undefined && !(Number.isFinite(weight) && weight > 0)) {
-      warn('bad-weight', { relation: id }, id, 'issue.bad-relation-weight')
+      warn('bad-weight', { relation: id }, `relations[${i}].weight`, id, 'issue.bad-relation-weight')
       weight = undefined
     }
     if (accepted) {

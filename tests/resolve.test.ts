@@ -54,7 +54,7 @@ describe('validate', () => {
     d.nodes[1].weight = 0.2
     d.nodes[2].importance = 0.9
     const issues = validate(d)
-    expect(issues).toEqual([{ level: 'warning', code: 'deprecated-weight', id: 'ent', message: '2 node(s) (first: ent) set weight; it is now called importance (weight still works)' }])
+    expect(issues).toEqual([{ level: 'warning', code: 'deprecated-weight', id: 'ent', path: 'nodes[0].weight', message: '2 node(s) (first: ent) set weight; it is now called importance (weight still works)' }])
     expect(isFatal(issues[0])).toBe(false)
     expect(validate(d, { locale: 'zh-CN' })[0].message).toContain('importance')
   })

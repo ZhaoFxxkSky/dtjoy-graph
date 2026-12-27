@@ -64,6 +64,17 @@ describe('消息表', () => {
 })
 
 describe('validate 的问题描述', () => {
+  it('校验和规范化都定位到输入记录，隐式重复边指向整条关系', () => {
+    const expected = [
+      'version', 'groupings[0].groups[1].id', 'groupings[1].id', 'layers[0].grouping', 'layers[1].id',
+      'nodes[0].groups["domain"]', 'nodes[0].weight', 'nodes[1].id', 'nodes[2].layer', 'nodes[0].weight',
+      'nodes[3].parent', 'nodes[4].parent', 'nodes[5].parent', 'nodes[6].parent',
+      'relations[0].target', 'relations[2].id', 'relations[4]', 'relations[5].target', 'relations[6].weight',
+    ]
+    expect(validate(broken()).map(i => i.path)).toEqual(expected)
+    expect(normalize(broken(), { locale: 'zh-CN' }).issues.map(i => i.path)).toEqual(expected)
+  })
+
   it('缺省是英文，zh-CN 是中文；code、level、id 两种语言一模一样', () => {
     const en = validate(broken())
     const zh = validate(broken(), { locale: 'zh-CN' })

@@ -178,6 +178,8 @@ try {
       ],
     }
     for (const api of [core, headless]) {
+      const broken = { ...dependencies, relations: [{ source: 'dashboard', target: 'missing' }] }
+      assert.equal(api.validate(broken)[0].path, 'relations[0].target')
       const analysis = api.createAnalysisIndex(dependencies)
       const route = {source:'dashboard', target:'payments'}
       const expected = {nodes:['dashboard','billing','payments'], relations:['read-a','billing||payments']}

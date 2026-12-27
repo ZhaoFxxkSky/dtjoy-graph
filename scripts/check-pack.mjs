@@ -33,7 +33,8 @@ const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAG
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
 // Workspace v1 also validates the three optional business field bindings.
-const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512
+// v0.26 reserves 1 KiB for DataIssue paths in shared validation and the layout worker.
+const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024
 const BUSINESS_BYTES = 2_304
 // 按构建后的源码分段单独核算，新增功能不能挤占旧入口的预算。
 const CANVAS_TOOLS = ['workspace-routing', 'workspace-align', 'workspace-copy', 'workspace-templates']

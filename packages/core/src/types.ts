@@ -164,7 +164,7 @@ export interface DataIssue {
   /** Machine-readable kind: `duplicate-node`, `unknown-layer`, `dangling-relation`… */
   code: string
   message: string
-  /** Location of malformed input for invalid-shape. */
+  /** Original input location from validate, e.g. nodes[2].layer. Zero-based indices, JSON-quoted map keys, $ for the root. */
   path?: string
   /** Id of the item with the issue. */
   id?: string

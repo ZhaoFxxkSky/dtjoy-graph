@@ -71,6 +71,20 @@ describe('业务字段映射', () => {
     expect(() => graphFields(JSON.stringify({ nodes: Array(10_001).fill({ sku: 0 }), edges: [] }))).toThrow('10000')
     expect(() => graphFields('图'.repeat(MAX_GRAPH_BYTES / 2))).toThrow('2 MiB')
   })
+
+  it('隐式关系重号和自环提示保留自定义源列名和原始行号', () => {
+    const columns = { nodeId: 'node.code', edgeFrom: 'src[0]', edgeTo: 'dst.id', edgeId: '' }
+    const edge = { 'src[0]': 'A', 'dst.id': 'B' }
+    const parseRows = (last: object) => parseGraph(JSON.stringify({
+      nodes: [{ 'node.code': 'A' }, { 'node.code': 'B' }],
+      edges: [edge, last],
+    }), 'en', columns)
+    expect(() => parseRows(edge)).toThrow(/^edges\[1\]\.src\[0\] \/ dst\.id — /)
+    expect(() => parseRows({ ...edge, 'dst.id': 'missing' })).toThrow(/^edges\[1\]\.dst\.id — .*missing/)
+    expect(parseRows({ ...edge, 'dst.id': 'A' }).warnings).toEqual([
+      expect.stringMatching(/^edges\[1\]\.dst\.id — .*itself/),
+    ])
+  })
 })
 
 describe('本地 JSON 导入', () => {
@@ -128,6 +142,33 @@ describe('本地 JSON 导入', () => {
     expect(() => parseGraph('{"secret"', 'en')).toThrow('Invalid JSON')
     expect(() => parseGraph('{"nodes":[],"edges":[]}', 'en')).toThrow('at least one node')
     expect(() => parseGraph(JSON.stringify({ ...v2, nodes: [a] }), 'en')).toThrow(/does not exist.*b/)
+  })
+
+  it('v2 引用、端口和显式或隐式关系重号指向实际出错字段', () => {
+    expect(() => parse({ ...v2, layers: [...v2.layers, ...v2.layers] })).toThrow(/^layers\[1\]\.id，/)
+    expect(() => parse({ ...v2, nodes: [a, b, a] })).toThrow(/^nodes\[2\]\.id，/)
+    expect(() => parse({ ...v2, nodes: [a, { ...b, layer: 'none' }] })).toThrow(/^nodes\[1\]\.layer，/)
+    expect(() => parse({ ...v2, nodes: [a, { ...b, ports: 1 }] })).toThrow(/^nodes\[1\]\.ports，/)
+    const last = (row: object) => () => parse({ ...v2, relations: [edge, { ...edge, ...row }] })
+    expect(last({ id: 'a||b', target: 'missing' })).toThrow(/^relations\[1\]\.target，/)
+    expect(last({ source: 'missing' })).toThrow(/^relations\[1\]\.source，/)
+    expect(last({ targetPort: 'missing' })).toThrow(/^relations\[1\]\.targetPort，/)
+    expect(last({ id: 'a||b' })).toThrow(/^relations\[1\]\.id，/)
+    expect(last({})).toThrow(/^relations\[1\]\.source \/ target，/)
+  })
+
+  it('v2 引用提示带路径，仍保留可用图数据', () => {
+    const input = {
+      ...v2,
+      layers: [{ ...v2.layers[0], grouping: 'missing' }],
+      nodes: [a, { ...b, groups: { 'a.b': 'missing' } }],
+      relations: [edge, { source: 'a', target: 'a' }],
+    }
+    const result = parse(input)
+    expect(result.data).toEqual(input)
+    expect(result.warnings.map(warning => warning.split('，')[0])).toEqual([
+      'layers[0].grouping', 'nodes[1].groups["a.b"]', 'relations[1].target',
+    ])
   })
 
   it.each<[unknown, string]>([

@@ -1,4 +1,4 @@
-import { isLocalizedText, relationId, validate, type DataIssue, type StrataData } from 'dtjoy-graph/headless'
+import { isLocalizedText, validate, type DataIssue, type StrataData } from 'dtjoy-graph/headless'
 
 export const MAX_GRAPH_BYTES = 2 * 1024 * 1024
 const MAX_NODES = 10_000
@@ -20,9 +20,13 @@ export function checkImport(text: string, { locale, fields, mapping }: ImportJob
   return fields ? { fields: graphFields(text, locale) } : { graph: parseGraph(text, locale, mapping) }
 }
 
+function atPath(path: string, message: string, locale: Language) {
+  return path + (locale === 'en' ? ' — ' : '，') + message
+}
+
 function readRows(text: string, locale: Language) {
   function fail(path: string, zh: string, en: string): never {
-    throw new Error(path + (locale === 'en' ? ' — ' + en : '，' + zh))
+    throw new Error(atPath(path, locale === 'en' ? en : zh, locale))
   }
 
   function record(value: unknown, path: string): Row {
@@ -257,44 +261,28 @@ export function parseGraph(text: string, locale: Language = 'zh-CN', mapping?: G
   }
 
   const data = format === 'edges' ? fromEdges() : fromV2()
-  // 只有失败时才定位原始行。提示名使用用户选中的源列，避免让人去找不存在的 from 或 to。
-  function issuePath(issue: DataIssue): string {
-    const duplicate = (items: { id: string }[]) => {
-      const first = items.findIndex(item => item.id === issue.id)
-      return items.findIndex((item, i) => i > first && item.id === issue.id)
-    }
-    switch (issue.code) {
-      case 'duplicate-node': return 'nodes[' + duplicate(data.nodes) + '].' + keys.nodeId
-      case 'duplicate-layer': return 'layers[' + duplicate(data.layers) + '].id'
-      case 'duplicate-grouping': return 'groupings[' + duplicate(data.groupings ?? []) + '].id'
-      case 'unknown-layer':
-      case 'parent-layer': return 'nodes[' + data.nodes.findIndex(n => n.id === issue.id) + '].' + (issue.code === 'unknown-layer' ? 'layer' : 'parent')
-      case 'dangling-relation':
-      case 'duplicate-relation': {
-        const ids = new Set(data.nodes.map(n => n.id))
-        let seen = false
-        const i = data.relations.findIndex(edge => {
-          if (relationId(edge) !== issue.id) return false
-          if (issue.code === 'dangling-relation') return !ids.has(edge.source) || !ids.has(edge.target)
-          if (seen) return true
-          seen = true
-          return false
-        })
-        const edge = data.relations[i]
-        const path = (format === 'edges' ? 'edges' : 'relations') + '[' + i + '].'
-        const from = format === 'edges' ? keys.edgeFrom : 'source'
-        const to = format === 'edges' ? keys.edgeTo : 'target'
-        if (issue.code === 'duplicate-relation') return path + (edge.id === undefined ? from + ' / ' + to : keys.edgeId)
-        return path + (ids.has(edge.source) ? to : from)
-      }
-      default: return issue.path ?? '$'
-    }
+  // 简表转换保留行序，只需把校验结果中的字段映射回源列。隐式关系 ID 来自两端和类型。
+  const columns: Record<string, string> = {
+    'nodes.id': keys.nodeId, 'nodes.label': keys.nodeName, 'nodes.layer': keys.nodeLayer, 'nodes.type': keys.nodeType,
+    'relations.id': keys.edgeId, 'relations.source': keys.edgeFrom, 'relations.target': keys.edgeTo, 'relations.type': keys.edgeType,
+  }
+  function issuePath({ code, path = '$' }: DataIssue): string {
+    const implicit = code === 'duplicate-relation' && path.endsWith(']')
+    if (format === 'v2') return implicit ? path + '.source / target' : path
+    const match = /^(nodes|relations)(\[\d+\])(?:\.(\w+))?$/.exec(path)
+    if (!match) return path
+    const [, list, index, field] = match
+    const row = (list === 'nodes' ? 'nodes' : 'edges') + index
+    if (implicit) return row + '.' + keys.edgeFrom + ' / ' + keys.edgeTo
+    const column = columns[list + '.' + field]
+    return column ? row + '.' + column : row
   }
   const warnings: string[] = []
   for (const issue of validate(data, { locale })) {
+    const message = atPath(issuePath(issue), issue.message, locale)
     // 重复的隐式关系和分组只是 warning，但继续整理会丢掉后出现的记录。
-    if (issue.level === 'error' || issue.code.startsWith('duplicate-')) fail(issuePath(issue), issue.message, issue.message)
-    warnings.push(issue.message)
+    if (issue.level === 'error' || issue.code.startsWith('duplicate-')) throw new Error(message)
+    warnings.push(message)
   }
   return { data, format, warnings }
 }

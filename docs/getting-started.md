@@ -17,7 +17,7 @@ pnpm pack
 Copy the generated tarball to the root of your application, then run the following command.
 
 ```sh
-npm install ./dtjoy-graph-0.25.0-alpha.0.tgz three
+npm install ./dtjoy-graph-0.26.0-alpha.0.tgz three
 ```
 
 Install `react react-dom` for React. Only the diff entries require the `@kgdiff/*` peers.

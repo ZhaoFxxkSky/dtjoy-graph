@@ -11,6 +11,8 @@ import { renderToString } from 'vue/server-renderer'
 import { relationId, workspaceTokens } from 'dtjoy-graph/headless'
 import { generateSource } from '../docs/.vitepress/demos/playground-code.ts'
 import { parseGraph, presets, businessExample } from '../docs/.vitepress/demos/playground-data.ts'
+import { inspectGraph } from '../docs/.vitepress/demos/playground-validation.ts'
+import { locateJson } from '../docs/.vitepress/demos/json-location.ts'
 
 const options = {
   mode: 'layered', direction: 'LR', routing: 'orthogonal', editable: true, snap: true,
@@ -32,6 +34,66 @@ test('each named preset can be imported without warnings or loss of graph data',
     assert.deepEqual(result.data, data)
     assert.deepEqual(result.warnings, [])
   }
+})
+
+test('collects independent field errors before advisory messages without returning a partial graph', () => {
+  const data = graph()
+  data.nodes[1].importance = 1.4
+  data.nodes[1].attrs = []
+  data.relations[0].target = 'missing'
+  data.relations[0].primary = 'yes'
+  data.relations.push({ source: 'n0', target: 'n0' })
+  const text = JSON.stringify(data, null, 2)
+  const check = inspectGraph(text)
+  assert.equal(check.ok, false)
+  assert.equal('data' in check, false)
+  assert.deepEqual(check.issues.map(i => i.path), [
+    'relations[0].target', 'nodes[1].attrs', 'nodes[1].importance', 'relations[0].primary', 'relations[1].target',
+  ])
+  assert.deepEqual(check.issues.map(i => i.level), ['error', 'error', 'error', 'error', 'warning'])
+  assert.deepEqual(check.issues.map(i => {
+    const { start, end } = locateJson(text, i.path)
+    return text.slice(start, end)
+  }), ['"missing"', '[]', '1.4', '"yes"', '"n0"'])
+  assert.throws(() => parseGraph(text), /relations\[0\]\.target/)
+  data.nodes[1].importance = 0.6
+  data.nodes[1].attrs = {}
+  data.relations[0].target = 'n1'
+  data.relations[0].primary = true
+  const fixed = inspectGraph(JSON.stringify(data))
+  assert.equal(fixed.ok, true)
+  assert.deepEqual(fixed.data, data)
+  assert.equal(fixed.issues.length, 1)
+  assert.match(fixed.issues[0].message, /自环/)
+})
+
+test('stops on malformed structures and locates syntax errors without echoing the file', () => {
+  const text = '\uFEFF{\r\n  "title": "internal",\r\n  "nodes": ]}'
+  const [syntax] = inspectGraph(text).issues
+  assert.equal(syntax.offset, text.indexOf(']'))
+  assert.match(syntax.message, /第 3 行/)
+  assert.doesNotMatch(syntax.message, /internal/)
+  const data = graph()
+  delete data.relations[0].target
+  const invalid = inspectGraph(JSON.stringify(data))
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.issues[0].path, 'relations[0].target')
+  data.nodes[0].attrs = { 'a.b': 123 }
+  const overflow = JSON.stringify(data).replace('123', '1e999')
+  assert.equal(inspectGraph(overflow).issues[0].path, 'nodes[0].attrs["a.b"]')
+})
+
+test('group errors point to the offending parent even when traversed from a descendant', () => {
+  const data = graph()
+  data.groupings = [{ id: 'g', groups: [
+    { id: 'leaf', parent: 'root' }, { id: 'root', parent: 'absent' },
+    { id: 'a', parent: 'b' }, { id: 'b', parent: 'a' },
+  ] }]
+  const result = inspectGraph(JSON.stringify(data))
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.issues.map(i => i.path), [
+    'groupings[0].groups[1].parent', 'groupings[0].groups[3].parent',
+  ])
 })
 
 test('UTF-8 BOM, fallback labels, localized text and valid metadata survive import', () => {

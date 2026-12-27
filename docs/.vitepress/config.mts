@@ -23,6 +23,7 @@ const sidebar = [
   {text:'开始使用',items:[
     page('快速开始','guide/quick-start'),page('安装','guide/installation'),page('分包安装与迁移','guide/packages'),
     page('选择组件','guide/choosing'),page('画布配置器','playground'),
+    page('定位导入问题','guide/import-checks'),
     page('节点素材库','guide/node-palette'),page('业务卡片','guide/business-cards'),
     page('端口与连线规则','guide/connections'),page('多端口与改接','guide/ports'),
     page('连线与分组框','guide/canvas-design'),page('导出图片与演示','guide/sharing'),

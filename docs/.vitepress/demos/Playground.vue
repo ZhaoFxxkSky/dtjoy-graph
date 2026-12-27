@@ -45,7 +45,9 @@ const modes = [
 ] as const
 const rules = computed(() => connectionRulesFor(ruleMode.value))
 onMounted(() => {
-  if (['ports','connections'].includes(new URLSearchParams(location.search).get('panel') ?? '')) ruleMode.value = 'dag'
+  const panelName = new URLSearchParams(location.search).get('panel')
+  if (['ports','connections'].includes(panelName ?? '')) ruleMode.value = 'dag'
+  if (panelName === 'diagnostics') dialog.value?.open('data', true)
 })
 function connect(source:string, target:string, ports?:WorkspacePortSelection) {
   edit({ type:'connect', source, target, label:'调用', rules:rules.value, ports })

@@ -223,9 +223,12 @@ interface DataIssue {
   level: 'error' | 'warning'
   code: string     // 固定不变，程序按它判断
   message: string  // 给人看的，按所选语言
+  path?: string    // 原始数据里的字段或记录路径
   id?: string      // 出问题的那一项（节点、关系、层、分组维度或组的 id）
 }
 ```
+
+`validate` 使用从 0 开始的原始下标。`relations[1].target` 指第二条关系的终点，`nodes[2].groups["service.team"]` 中的键名包含一个点。重复项指向后出现的记录，未填写 ID 的重复关系会指向整条关系。可用[定位练习](/playground.md?panel=diagnostics)查看选中效果。
 
 `error` 表示用不了：带 `id` 的是那一项用不了、会被丢掉，不带 `id` 的（`version`、`invalid-shape`）是整份数据用不了；`warning` 表示能用但多半写错了。下表逐条写明 `normalize`（也就是 `setData`）怎么处理。
 

@@ -1,14 +1,14 @@
 # dtjoy-graph 独立开源路线图
 
-2026-12-26 · 决策稿 · 按一位主要维护者估算。dtjoy-graph 沿用目录名作工作名，尚未确定商标、包名或发布账号。下文的版本属于新项目，当前本地预览包为 dtjoy-graph@0.25.0-alpha.0，尚未对外发布。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)提供预览包，当前版本为 dtjoy-graph@0.26.0-alpha.0，尚未发布至 npm。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
 [实测、缺陷和首批任务](research/release-audit.zh-CN.md) · [可运行的验收样例](research/verify-roadmap.mjs) · [原布局规格](component-spec.zh-CN.md)
 
-## 本地预览进度
+## 预览进度
 
-- 已完成独立命名、公开文件清单、构建和仓库外安装检查，包名为本地暂用名。
+- 0.26 增加[字段定位](guide/import-checks.md)。图数据校验返回原始路径，配置器可选中出错的 JSON 值，简表导入会将路径映射回业务列名。
 - v0.13.0-alpha.0 在 Windows 本机通过 842 项单元测试、6 项命令行测试和每种浏览器 62 项端到端测试。已验证 Edge、Firefox 和 Playwright WebKit。真实 iPhone 或 macOS Safari 仍需单独验收。未对外发布。
 - [局部探索](http://localhost:5207/?view=explore&lang=zh)支持在本机导入[简表或 v2 JSON](data.zh-CN.md#本地-json-导入)，查看入向、出向或双向关系并下载结构子图。公开入口新增 [`extractNeighborhood`](headless.zh-CN.md#局部子图)。事件联动、主题、文件限制和字段转换保留在演示应用中。
 - 使用 `pnpm dev` 打开[支付表演示](http://localhost:5207/?lang=zh&data=dependency&layers=3&layout=force)。全景按 `/` 查找节点。点击“查看支付表影响”切换版本，点“销售看板”展开两条关系证据，导出后可导入同层数、同数据修订的报告。禁用 WebGL 时可以在文本视图完成查询和报告操作。

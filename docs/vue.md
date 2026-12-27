@@ -33,7 +33,7 @@ Replace the input map after a drag. A null update requests automatic layout. The
 Install from the local release archive. For TypeScript, use 5.4.5 or later and the matching Three.js declarations. Vue 3.5.44 uses the built-in `NoInfer` type, which is unavailable in TypeScript 5.2.
 
 ```sh
-npm install ./dtjoy-graph-0.25.0-alpha.0.tgz vue@3.5.44 three@0.187.0
+npm install ./dtjoy-graph-0.26.0-alpha.0.tgz vue@3.5.44 three@0.187.0
 npm install -D @types/three@0.187.0
 ```
 

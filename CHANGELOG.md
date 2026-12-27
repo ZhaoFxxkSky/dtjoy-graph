@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.26.0-alpha.0 · preview
+
+- `validate` now returns source paths for semantic errors and warnings as well as malformed input. Existing issue codes, levels and localized messages are preserved. The import demo uses these paths to identify the original columns in mapped data.
+- The playground lists errors and warnings in the JSON editor. Select a diagnostic to highlight its value, fix the draft, then apply the change as one undoable operation. A new guided example covers dangling relations, invalid importance and self-loops.
+
 ## 0.25.0-alpha.0 · local preview
 
 - Added the `business` node template for Vue and React. The shared `workspaceBusinessCard` reader resolves a node's status and metric from its own attributes.

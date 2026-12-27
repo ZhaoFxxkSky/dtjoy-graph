@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import type { StrataData, WorkspacePosition, WorkspaceNodeStyle, WorkspaceEdgeStyle, WorkspaceFrame } from 'dtjoy-graph/headless'
-import { parseGraph } from './playground-data'
+import { graphByteLimit, inspectGraph, type GraphDiagnostic } from './playground-validation'
+import { locateJson } from './json-location'
+import PlayDiagnostics from './PlayDiagnostics.vue'
 import { generateSource, type PlayOptions } from './playground-code'
 import PlayIcon from './PlayIcon.vue'
 
@@ -30,27 +32,79 @@ const fileError = ref('')
 const notice = ref('')
 const reading = ref(false)
 let operation = 0
-const checked = computed(() => {
-  try {
-    return { ok: true as const, ...parseGraph(draft.value) }
-  } catch (err) {
-    return { ok: false as const, reason: err instanceof Error ? err.message : '无法读取图数据。' }
+const checked = computed(() => inspectGraph(draft.value))
+const errorCount = computed(() => checked.value.issues.filter(issue => issue.level === 'error').length)
+const warningCount = computed(() => checked.value.issues.length - errorCount.value)
+const canLocate = (issue: GraphDiagnostic) => !!issue.path || issue.offset !== undefined
+const showIssues = computed(() => !fileError.value && !reading.value && checked.value.issues.some(canLocate))
+const position = ref('')
+const practice = ref(false)
+watch(draft, () => { position.value = '' })
+
+function jump(issue: GraphDiagnostic) {
+  const el = editor.value
+  if (!el) return
+  // Textarea normalizes CRLF. Resolve the range against its actual value.
+  const text = el.value
+  let start: number, end: number
+  if (issue.path) {
+    const range = locateJson(text, issue.path)
+    if (!range) return
+    start = range.start
+    end = range.end
+  } else {
+    if (issue.offset === undefined) return
+    start = draft.value.slice(0, issue.offset).replace(/\r\n?/g, '\n').length
+    end = Math.min(start + 1, text.length)
   }
-})
+  const lines = text.slice(0, start).split('\n')
+  const prefix = lines.at(-1)!
+  position.value = `${lines.length} 行 ${prefix.length + 1} 列`
+  el.focus({ preventScroll: true })
+  el.setSelectionRange(start, end)
+  const css = getComputedStyle(el)
+  el.scrollTop = Math.max(0, (lines.length - 1) * parseFloat(css.lineHeight) - el.clientHeight / 3)
+  const context = document.createElement('canvas').getContext('2d')
+  if (context) {
+    context.font = css.fontSize + ' ' + css.fontFamily
+    el.scrollLeft = Math.max(0, context.measureText(prefix.replace(/\t/g, '  ')).width - el.clientWidth / 3)
+  }
+  el.scrollIntoView({ block: 'nearest' })
+}
 function pretty(value: unknown) {
   const text = JSON.stringify(value, null, 2)
-  return new TextEncoder().encode(text).length <= 262144 ? text : JSON.stringify(value)
+  return new TextEncoder().encode(text).length <= graphByteLimit ? text : JSON.stringify(value)
 }
-async function open(next: 'data' | 'code') {
+async function open(next: 'data' | 'code', example = false) {
   operation++
   fileError.value = notice.value = ''
   reading.value = false
   view.value = next
-  if (next === 'data') draft.value = pretty(props.data)
+  practice.value = example
+  position.value = ''
+  if (next === 'data') draft.value = pretty(example ? {
+    version: 2,
+    layers: [{ id: 'api', name: '服务' }],
+    nodes: [
+      { id: 'order', label: '订单服务', layer: 'api' },
+      { id: 'pay', label: '支付服务', layer: 'api', importance: 1.4 },
+    ],
+    relations: [
+      { id: 'charge', source: 'order', target: 'payments' },
+      { id: 'retry', source: 'pay', target: 'pay' },
+    ],
+  } : props.data)
   await nextTick()
   popup.value?.showModal()
   popup.value?.scrollTo(0,0)
-  if (next === 'data') editor.value?.focus()
+  if (next === 'data' && editor.value) {
+    if (example && checked.value.issues.length) jump(checked.value.issues[0])
+    else {
+      editor.value.focus({ preventScroll: true })
+      editor.value.setSelectionRange(0, 0)
+      editor.value.scrollTo(0, 0)
+    }
+  }
 }
 defineExpose({ open })
 
@@ -62,12 +116,15 @@ async function readFile() {
   fileError.value = ''
   reading.value = true
   try {
-    if (file.size > 256 * 1024) {
+    if (file.size > graphByteLimit) {
       fileError.value = '文件超过 256 KiB，原有内容已保留。请选择更小的 JSON 文件。'
       return
     }
     const text = await file.text()
-    if (token === operation) draft.value = text
+    if (token === operation) {
+      practice.value = false
+      draft.value = text
+    }
   } catch {
     if (token === operation) fileError.value = '无法读取文件，请检查文件权限后再试。'
   } finally {
@@ -118,7 +175,8 @@ function switchSource(next: 'vue' | 'react' | 'full' | 'split') {
       <button aria-label="关闭" class="pg-close" @click="popup?.close()"><PlayIcon name="close" /></button>
     </div>
     <template v-if="view === 'data'">
-      <p>支持 v2 图数据，最多 60 个节点、200 条关系、256 KiB。应用后按节点和关系 ID 保留位置、样式及仍在图内的分组成员，移除空框。下载的 JSON 仅含图数据。</p>
+      <p v-if="practice">定位练习 · 点击问题选中对应值。将 <code>"payments"</code> 改为 <code>"pay"</code>，将 <code>1.4</code> 改为 <code>0.8</code>。自环提示可保留，取消即可回到原图。</p>
+      <p v-else>支持 v2 图数据，最多 60 个节点、200 条关系、256 KiB。应用后按 ID 保留位置、样式及分组成员，移除空框。下载的 JSON 仅含图数据。</p>
       <div class="pg-tools">
         <input ref="fileInput" hidden type="file" accept=".json,application/json" @change="readFile">
         <button :disabled="reading" @click="fileInput?.click()"><PlayIcon name="upload" />导入 JSON</button>
@@ -126,16 +184,20 @@ function switchSource(next: 'vue' | 'react' | 'full' | 'split') {
         <button :disabled="!valid" @click="download('graph.json', draft)"><PlayIcon name="download" />下载数据</button>
       </div>
       <textarea ref="editor" v-model="draft" class="pg-text" spellcheck="false" aria-label="图数据 JSON"
-        :aria-invalid="!checked.ok" aria-describedby="pg-check" :readonly="reading" @input="fileError = ''" />
-      <div id="pg-check" role="status" class="pg-feedback" :class="{error: !valid && !reading}">
+        :class="{ 'has-issues': showIssues }" wrap="off" :aria-invalid="!checked.ok" aria-describedby="pg-check"
+        :readonly="reading" @input="fileError = ''" @click="position = ''" @keydown="position = ''" />
+      <div id="pg-check" role="status" class="pg-feedback" :class="{error: !valid && !reading, 'with-list':showIssues}">
         <template v-if="reading">正在读取文件…</template>
         <template v-else-if="fileError">{{ fileError }}</template>
-        <template v-else-if="!checked.ok">{{ checked.reason }}</template>
+        <template v-else-if="!checked.ok && !showIssues">{{ checked.issues[0].message }}</template>
         <template v-else>
-          校验通过 · {{ checked.data.nodes.length }} 个节点 · {{ checked.data.relations.length }} 条关系
-          <div v-if="checked.warnings.length" class="pg-warning">{{ checked.warnings[0] }}{{ checked.warnings.length>1 ? '（共 '+checked.warnings.length+' 条提示）':'' }}</div>
+          <template v-if="checked.ok">校验通过 · {{ checked.data.nodes.length }} 个节点 · {{ checked.data.relations.length }} 条关系</template>
+          <template v-else>JSON 校验 · {{ errorCount }} 个错误</template>
+          <span v-if="warningCount" class="pg-warning"> · {{ warningCount }} 条提示</span>
+          <span v-if="showIssues" class="pg-issue-hint"> · {{ position || '点击定位' }}</span>
         </template>
       </div>
+      <PlayDiagnostics v-if="showIssues" :issues="checked.issues" @locate="jump" />
       <div class="pg-modal-bottom">
         <a :href="withBase('/data.zh-CN.html')" target="_blank" rel="noopener">查看数据格式 <PlayIcon name="arrow" /></a>
         <button class="pg-btn" @click="popup?.close()">取消</button>
@@ -170,6 +232,14 @@ function switchSource(next: 'vue' | 'react' | 'full' | 'split') {
 </template>
 
 <style scoped>
+.pg-text.has-issues { height:clamp(160px,30dvh,345px) }
+.pg-text.has-issues::selection { background:var(--vp-c-brand-2); color:white }
+.pg-feedback.with-list { margin-bottom:7px }
+.pg-issue-hint { color:var(--pg-muted); font-variant-numeric:tabular-nums }
+@media (max-height:660px) {
+  .pg-dialog p { line-height:1.45; margin:6px 0 }
+  .pg-text.has-issues { height:clamp(140px,25dvh,165px) }
+}
 @media (max-width: 500px) {
   .dt-play .pg-code-tools { gap:8px }
   .pg-code-tools .pg-segments { flex:1; min-width:0 }
