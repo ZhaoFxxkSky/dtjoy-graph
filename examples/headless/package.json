@@ -1,0 +1,13 @@
+{
+  "name": "dtjoy-graph-example-headless",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "node impact.mjs before.json after.json rules.json",
+    "test": "node --test smoke.test.mjs",
+    "build": "node --test smoke.test.mjs"
+  },
+  "dependencies": {
+    "@dtjoy-graph/core": "workspace:*"
+  }
+}

@@ -1,0 +1,72 @@
+import { h } from 'vue'
+import { StrataCanvas, type StrataCanvasHandle, type StrataCanvasProps } from 'dtjoy-graph/vue'
+import type { DataIssue, Strata, StrataData } from 'dtjoy-graph'
+import { pathPlugin, type PathApi } from 'dtjoy-graph/path'
+
+declare const data: StrataData
+const plugins = [pathPlugin()] as const
+export const props: StrataCanvasProps<typeof plugins> = {
+  data, plugins,
+  onReady: (strata: Strata, [path]: [PathApi]) => {
+    path.play([])
+    void strata.layers
+  },
+  onIssues: (issues: DataIssue[]) => void issues.length,
+}
+export const canvas = (graph: StrataData) => h(StrataCanvas, { data: graph })
+export const instance = (handle: StrataCanvasHandle<typeof plugins>): Strata | null => handle.strata
+// @ts-expect-error Vue canvas requires the data prop.
+export const missingData: StrataCanvasProps = {}
+
+import {
+  WorkspaceCanvas, WorkspaceOverview, workspaceTokens, type WorkspaceCanvasHandle, type WorkspaceCanvasProps, type WorkspaceAlignment,
+  type WorkspaceNodeRenderProps, type WorkspaceOverviewProps, type WorkspaceOverviewMetrics, type WorkspaceTokens,
+} from 'dtjoy-graph/vue/workspace'
+import 'dtjoy-graph/vue/workspace.css'
+
+export function workspace(graph: StrataData) {
+  const tokens: WorkspaceTokens = workspaceTokens('ocean', true, { layerColors: ['#007766'] })
+  const selection = (id: string) => void id.toUpperCase()
+  const props: WorkspaceCanvasProps = {
+    data: graph, tokens, locale: 'zh-CN', selectedId: 'pay', readOnly: false,
+    routing: 'orthogonal', snap: true, snapThreshold: 6, minimap: true, hideControls: true,
+    selectedIds: ['pay', 'cart'] as const, onSelectionChange: ids => void ids.map(selection),
+    layout: { mode: 'layered', direction: 'TB' }, positions: new Map([['pay', { x: 1, y: 2 }]]),
+    onSelect: selection, onEdge: selection,
+    onPositions: next => void next?.get('pay')?.x,
+  }
+  const overview: WorkspaceOverviewProps = {
+    data: graph, tokens, positions: props.positions, selectedId: props.selectedId,
+    focusId: 'pay', focusKey: 1, layout: { mode: 'radial', root: 'pay' }, onSelect: selection,
+    onMetrics: (metrics: WorkspaceOverviewMetrics) => void metrics.drawMs,
+  }
+  return [
+    h(WorkspaceCanvas, props, {
+      node: ({ node, name, width, height, layerName, color, selected }: WorkspaceNodeRenderProps) =>
+        h('text', { id: node.id, fill: color, x: width / 2, y: height / 2 }, selected ? name : layerName),
+    }),
+    h(WorkspaceOverview, overview),
+  ]
+}
+export function align(instance: InstanceType<typeof WorkspaceCanvas>, command: WorkspaceAlignment) {
+  const handle: WorkspaceCanvasHandle = instance
+  const changed: boolean = handle.align(command)
+  const focused: boolean = handle.focusNode('pay')
+  handle.zoom(1.25)
+  const shared: import('dtjoy-graph/headless').WorkspaceAlignment = command
+  // @ts-expect-error Vue commands use the same alignment vocabulary as the headless API.
+  instance.align('justify')
+  // @ts-expect-error The zoom factor must be a number.
+  instance.zoom('150%')
+  // @ts-expect-error Node ids are strings.
+  instance.focusNode(1)
+  return { changed, shared, focused }
+}
+// @ts-expect-error The minimap is toggled with a boolean.
+export const badMinimap: WorkspaceCanvasProps = { data, minimap: 'yes' }
+// @ts-expect-error Vue does not accept arbitrary routing values.
+export const badRouting: WorkspaceCanvasProps = { data, routing: 'diagonal' }
+// @ts-expect-error A Vue workspace requires graph data.
+export const noWorkspaceGraph: WorkspaceCanvasProps = { readOnly: false }
+// @ts-expect-error An overview selects a single id.
+export const invalidOverview: WorkspaceOverviewProps = { data, selectedId: ['pay'] }

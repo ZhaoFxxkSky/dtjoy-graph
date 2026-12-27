@@ -1,0 +1,15 @@
+# The root builds the backwards-compatible bundle. Components depend on core via workspace:*.
+packages:
+  - packages/*
+  - examples/*
+  - docs
+# Resolve optional peers per project, keeping React out of the VitePress search stack.
+resolvePeersFromWorkspaceRoot: false
+allowBuilds:
+  # VitePress uses the platform binary installed by @esbuild/* without a postinstall download.
+  esbuild: false
+minimumReleaseAgeExclude:
+  - '@kgdiff/compute@0.12.3'
+  - '@kgdiff/core@0.12.3'
+  - '@kgdiff/layout@0.12.3'
+  - '@kgdiff/scene@0.12.3'

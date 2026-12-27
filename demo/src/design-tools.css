@@ -1,0 +1,71 @@
+.ed-work .ed-bar { flex-wrap:nowrap; gap:6px; padding:11px 14px }
+.ed-work .ed-bar .ex-btn { padding-inline:9px; margin-left:0; flex-shrink:0; white-space:nowrap; justify-content:center }
+.ed-work .ed-bar .ex-btn:nth-child(n+3) { color:var(--text) }
+.ed-work .ed-bar .ed-library-button { margin-right:auto }
+.ed-work .ed-bar button[aria-pressed=true] { color:var(--accent); background:var(--selected); border-color:transparent }
+.ed-work .ed-bar button.ed-small { width:34px; padding-inline:0 }
+.ed-work .ed-bar .vt-theme { margin-left:4px }
+.ed-library { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding-bottom:3px }
+.ed-library button { display:flex; align-items:center; text-align:left; background:var(--base); gap:12px; border:1px solid var(--line); border-radius:10px; min-height:72px; padding:13px; font-size:14px; font-weight:600 }
+.ed-library i { display:grid; flex:none; place-items:center; width:36px; height:36px; background:color-mix(in srgb,currentColor 13%, transparent); border-radius:10px }
+.ed-library i svg { width:21px; height:21px }
+.ed-library code { display:block; font-size:12px; margin-top:4px; font-weight:400; color:var(--muted) }
+.ed-library button:hover,.ed-align button:enabled:hover { background:var(--selected); color:var(--accent); border-color:var(--accent) }
+.ed-key-guide { margin:0 }
+.ed-key-guide div { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; border-top:1px solid var(--line); padding:7px 0 }
+.ed-key-guide :is(dt,dd) { margin:0 }
+.ed-key-guide kbd { display:inline-block; color:var(--text); background:var(--base); border:1px solid var(--line); border-radius:6px; padding:3px 8px; white-space:nowrap; font:12px/1.4 Consolas,monospace }
+.ed-align { padding-bottom:13px; border-bottom:1px solid var(--line) }
+.ed-align h3 { font-size:14px; font-weight:600; margin-bottom:9px }
+.ed-align>div { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:2px }
+.ed-align button { display:grid; place-items:center; min-height:34px; border-radius:6px; color:var(--text); border:1px solid transparent }
+.ed-align button:disabled { opacity:.35 }
+.ed-align button:nth-last-child(-n+2) { background:var(--base) }
+.ed-side .ed-actions { flex-wrap:wrap; gap:6px }
+.ed-side .ed-actions .ed-copy { min-width:36px; justify-content:center; padding:7px }
+.ed-side .ed-actions .ex-btn { font-size:13px }
+.ed-dialog .ed-origin { display:flex; gap:9px; align-items:center; margin-bottom:16px; font-size:13px; color:var(--muted) }
+.ed-origin i { width:10px; height:10px; border-radius:50% }
+.ed-origin button { margin-left:auto }
+@media(max-width:1660px) {
+  :lang(en) .ed-work .ed-bar button.ed-action span { display:none }
+}
+@media(max-width:1370px) {
+  :lang(en) .ed-work .ed-bar button[aria-pressed] span { display:none }
+}
+@media(max-width:1310px) {
+  .ed-work .ed-bar button.ed-action span { display:none }
+  .ed-work .ed-bar .ex-btn { padding:7px; min-width:34px }
+}
+@media(max-width:1150px) {
+  .ed-work .ed-bar .ex-btn:nth-child(n+3) span { display:none }
+  .ed-work .ed-bar .ex-btn { min-width:32px; padding-inline:5px }
+  .ed-work .ed-bar { gap:4px }
+}
+@media(max-width:990px) {
+  .ed-work .ed-bar button:nth-child(-n+2) span { display:none }
+  .ed-work .ed-bar button:nth-child(-n+2) svg { display:block }
+  .ed-work .ed-bar { padding:8px; gap:2px }
+  .ed-work .ed-bar .vt-theme { margin:0 }
+}
+@media(max-width:655px) {
+  .ed-work .ed-bar { flex-wrap:wrap; justify-content:space-between; padding:7px; gap:3px }
+  .ed-work .ed-bar .ex-btn { padding-inline:4px; min-width:30px }
+  .ed-work .ed-bar .ex-btn span { display:none }
+  .ed-work .ed-bar .ex-btn svg { display:block }
+  .ed-work .ed-bar button.ed-small { width:30px }
+  .ed-work .ed-bar .vt-theme select { width:72px }
+  .ed-work .ed-bar .ed-library-button { margin-right:0 }
+}
+@media(max-width:445px) {
+  .ed-work .ex-view .ed-bar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) 74px; grid-template-rows:36px 36px; gap:4px }
+  .ed-work .ed-bar .ex-btn { width:100%; min-width:0; padding:4px }
+  .ed-work .ed-bar .ex-btn svg { width:18px; height:18px }
+  .ed-work .ed-bar .vt-theme { max-width:none }
+  .ed-work .ed-bar .vt-theme select { width:100% }
+  .ed-library { gap:6px }
+  .ed-library button { padding:8px; gap:7px; min-height:62px; font-size:13px }
+  .ed-library i { width:25px; height:28px; border-radius:6px }
+  .ed-library i svg { width:17px; height:17px }
+  .ed-library code { font-size:10px }
+}

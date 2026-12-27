@@ -1,0 +1,38 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm peers check
+      - run: pnpm check:git --staged
+      - run: pnpm test:source
+      - run: pnpm typecheck:packages
+      - run: pnpm check
+      - run: pnpm check:consumer
+      - run: pnpm check:packages
+      - run: pnpm docs:build
+      - run: node docs/research/verify-roadmap.mjs
+      - if: runner.os == 'Linux'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: runner.os == 'Linux'
+        run: pnpm test:e2e
+      - if: runner.os == 'Linux'
+        run: pnpm docs:check

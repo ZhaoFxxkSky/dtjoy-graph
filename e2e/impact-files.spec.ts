@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+test.use({ reducedMotion: 'reduce' })
+
+test('导出、恢复销售看板路径，拒绝错误数据与篡改的依赖证据', async ({ page }) => {
+  await page.goto('/?lang=zh&data=dependency&worker=1')
+  await page.getByRole('button', { name: '查看支付表影响' }).click()
+  const panel = page.getByRole('region', { name: '支付表影响' })
+  await panel.getByRole('button', { name: '销售看板' }).click()
+  await expect(panel).toContainText('销售看板 → 账单 → payments')
+  await panel.getByText('查看 2 条依赖依据').click()
+  const edges = panel.getByRole('listitem')
+  await expect(edges).toContainText(['销售看板 读取 账单', '账单 映射到 payments'])
+  await expect(edges.locator('code')).toHaveText(['sales_dashboard|reads|billing', 'billing|maps-to|payments'])
+  const ready = page.waitForEvent('download')
+  await panel.getByRole('button', { name: '导出报告' }).click()
+  const download = await ready
+  expect(download.suggestedFilename()).toBe('payments-after.json')
+  const text = await readFile(await download.path(), 'utf8')
+  const report = JSON.parse(text)
+  expect(report.selected).toBe('sales_dashboard')
+  expect(report.result.hits).toHaveLength(6)
+  expect(text).not.toContain('销售看板')
+  const input = panel.locator('input[type=file]')
+  const upload = (data: string) => input.setInputFiles({ name: 'review.json', mimeType: 'application/json', buffer: Buffer.from(data) })
+  await panel.getByRole('button', { name: /变更前/ }).click()
+  await panel.getByRole('button', { name: '网关' }).click()
+  await upload(text)
+  await expect(panel.getByRole('status')).toContainText('已核对')
+  await expect(panel).toContainText('变更后 · 销售看板 → 账单 → payments')
+  await upload(JSON.stringify({ ...report, revision: 'other' }))
+  await expect(panel.getByRole('status')).toContainText('无法恢复')
+  await upload('x'.repeat(512 * 1024 + 1))
+  await expect(panel.getByRole('status')).toContainText('文件过大')
+  report.result.hits[0].relation = 'not-an-edge'
+  await upload(JSON.stringify(report))
+  await expect(panel.getByRole('status')).toContainText('无法恢复')
+  await expect(panel).toContainText('变更后 · 销售看板 → 账单 → payments')
+})
+
+test('手机英文报告操作在可滚动面板内可达，无效 JSON 不会破坏当前选择', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?lang=en&data=dependency&layers=2')
+  await page.getByRole('button', { name: 'Explore payments table impact' }).click()
+  const panel = page.getByRole('region', { name: 'Payments table impact' })
+  const picker = page.waitForEvent('filechooser')
+  await panel.getByRole('button', { name: 'Import JSON' }).click()
+  await (await picker).setFiles({name:'bad.json', mimeType:'application/json', buffer:Buffer.from('{')})
+  await expect(panel.getByRole('status')).toContainText('Check the report')
+  await expect(panel).toContainText('Invoice → payments')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

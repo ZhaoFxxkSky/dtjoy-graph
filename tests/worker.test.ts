@@ -1,0 +1,825 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { small } from './fixtures/small'
+import { stress } from '../demo/src/data'
+import { BackgroundLayout, LayoutCancelled, layoutInput } from '../packages/core/src/layout/background'
+import { collapseGroups, groupNodeId } from '../packages/core/src/layout/group-collapse'
+import { layoutStrata } from '../packages/core/src/layout'
+import { layoutSpecOf } from '../packages/core/src/layout/spec'
+import { normalize, project, resolve } from '../packages/core/src/resolve'
+import type { LayoutInfo } from '../packages/core/src/engine'
+import type { LayoutSpec, StrataData, StrataLayout } from '../packages/core/src/types'
+
+// 大图的布局放到 Web Worker 里算。Node 里没有 Worker：换成一个假的，它在同一个线程里跑真正的 worker.ts
+// （消息照样 structuredClone 一遍，和浏览器里过线程一样），时机由测试控制：flush() 才把排着的消息投出去。
+
+/** worker.ts 挂在 self 上的那一头 */
+const scope: { onmessage: ((e: { data: unknown }) => void) | null; postMessage: (m: unknown) => void } = { onmessage: null, postMessage: () => {} }
+
+/** 排着还没投的消息 */
+let queue: (() => void)[] = []
+const flush = async () => {
+  while (queue.length) queue.shift()!()
+  // 让 then 链跑完
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
+class FakeWorker {
+  static made: FakeWorker[] = []
+  /** 下一个起来的 worker 加载失败（像 404、CSP 不让） */
+  static failNext = false
+  onmessage: ((e: { data: unknown }) => void) | null = null
+  onerror: ((e: { message: string; preventDefault(): void }) => void) | null = null
+  onmessageerror: (() => void) | null = null
+  terminated = false
+  readonly messages: unknown[] = []
+  readonly fails: boolean
+  constructor(
+    readonly url: URL,
+    readonly opts: { type?: string; name?: string },
+  ) {
+    FakeWorker.made.push(this)
+    this.fails = FakeWorker.failNext
+    FakeWorker.failNext = false
+  }
+  postMessage(msg: unknown) {
+    const data = structuredClone(msg)
+    this.messages.push(data)
+    queue.push(() => {
+      if (this.terminated) return
+      if (this.fails) return this.onerror?.({ message: '', preventDefault() {} })
+      scope.postMessage = (reply) => !this.terminated && this.onmessage?.({ data: structuredClone(reply) })
+      scope.onmessage!({ data })
+    })
+  }
+  terminate() {
+    this.terminated = true
+  }
+}
+
+beforeAll(async () => {
+  vi.stubGlobal('self', scope)
+  await import('../packages/core/src/layout/worker')
+  vi.unstubAllGlobals()
+})
+
+const collapsedOf = (d: StrataData) => project(normalize(d).data)
+
+// 默认按状态分组，显式切到业务域后才会用到嵌套的组和节点的第二个分组维度。
+const grouped: StrataData = {
+  version: 2,
+  groupings: [
+    { id: 'status', groups: [{ id: 'live', name: 'Live' }] },
+    { id: 'domain', groups: [
+      { id: 'root', name: 'Root' },
+      { id: 'a', name: 'A', parent: 'root' },
+      { id: 'b', name: 'B', parent: 'root' },
+    ] },
+  ],
+  layers: [{ id: 'api', name: 'API' }, { id: 'db', name: 'DB' }],
+  nodes: [
+    { id: 'x', layer: 'api', label: 'X', groups: { status: 'live', domain: 'a' } },
+    { id: 'y', layer: 'api', label: 'Y', groups: { status: 'live', domain: 'a' } },
+    { id: 'z', layer: 'api', label: 'Z', groups: { status: 'live', domain: 'b' } },
+    { id: 't', layer: 'db', label: 'Table', groups: { status: 'live', domain: 'b' } },
+    { id: 'f', layer: 'db', parent: 't', label: 'a_long_field_name_for_layout' },
+  ],
+  relations: [
+    { id: 'forward', source: 'x', target: 'y' },
+    { id: 'back', source: 'y', target: 'x' },
+    { id: 'maps', source: 'x', target: 't' },
+  ],
+}
+const groupSpec: LayoutSpec = { scope: 'groups', grouping: 'domain', algorithm: 'hierarchy', arrangement: 'side-by-side', alignment: 'none' }
+
+describe('layoutInput：只发布局要的', () => {
+  it('布局结果和拿整份数据算的一模一样', () => {
+    for (const d of [small(3), stress(120)]) {
+      const r = collapsedOf(d)
+      expect(layoutStrata(layoutInput(r), { radius: 30 })).toEqual(layoutStrata(r, { radius: 30 }))
+    }
+  })
+
+  it('不带标签、属性：拷得过去（属性里有函数也行）', () => {
+    const r = collapsedOf(small(3))
+    r.layers[0].nodes[0].attrs = { f: (() => 1) as unknown as string }
+    expect(() => structuredClone(r)).toThrow()
+    const input = layoutInput(r)
+    expect(() => structuredClone(input)).not.toThrow()
+    expect(JSON.stringify(input)).not.toContain(r.layers[0].nodes[0].label)
+  })
+
+  it('展开的子节点仍按标签长度计算卡片宽度', () => {
+    const r = project(normalize(grouped).data, ['t'])
+    const input = structuredClone(layoutInput(r))
+    expect(JSON.stringify(input)).not.toContain('a_long_field_name_for_layout')
+    expect(layoutStrata(input)).toEqual(layoutStrata(r))
+  })
+})
+
+describe('BackgroundLayout', () => {
+  beforeEach(() => {
+    queue = []
+    FakeWorker.made = []
+    vi.stubGlobal('Worker', FakeWorker)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('在 worker 里算，结果和主线程的一样；worker 是 module 类型，地址指着 worker 文件', async () => {
+    const bg = new BackgroundLayout()
+    expect(bg.available).toBe(true)
+    const r = collapsedOf(small(3))
+    const p = bg.run(r, { radius: 30 })
+    await flush()
+    expect(await p).toEqual(layoutStrata(r, { radius: 30 }))
+    expect(FakeWorker.made).toHaveLength(1)
+    expect(FakeWorker.made[0].opts.type).toBe('module')
+    expect(String(FakeWorker.made[0].url)).toMatch(/worker\.(ts|js)$/)
+    // 第二次用同一个 worker
+    const p2 = bg.run(r, {})
+    await flush()
+    await p2
+    expect(FakeWorker.made).toHaveLength(1)
+  })
+
+  it('Worker 请求携带与主线程一致的 LayoutSpec', async () => {
+    const bg = new BackgroundLayout()
+    const r = collapsedOf(small(3))
+    const p = bg.run(r, { mode: 'grid' })
+    const request = FakeWorker.made[0].messages[0] as { spec: unknown }
+    expect(request.spec).toEqual(layoutSpecOf('grid'))
+    await flush()
+    await p
+  })
+
+  it('非默认维度的嵌套分组、回边、跨层映射和折叠都与主线程一致', async () => {
+    const bg = new BackgroundLayout()
+    const data = collapsedOf(grouped)
+    const opts = { spec: groupSpec }
+    const expected = layoutStrata(data, opts)
+    expect(expected.groupFrames?.filter((f) => f.layer === 0 && f.parent === 'domain/root').map((f) => f.group).sort()).toEqual(['domain/a', 'domain/b'])
+    expect(expected.hierarchy?.reversed).toEqual(['back'])
+    expect(expected.linkClass.get('maps')).toBe('primary')
+    const folded = collapseGroups(data, new Set(['domain/b']))
+    expect(folded.layers[0].nodes.some((n) => n.id === groupNodeId('api', 'domain/b'))).toBe(true)
+    for (const r of [data, folded]) {
+      const main = layoutStrata(r, opts)
+      expect(layoutStrata(structuredClone(layoutInput(r)), opts)).toEqual(main)
+      const result = bg.run(r, opts)
+      await flush()
+      expect(await result).toEqual(main)
+    }
+  })
+
+  it('cancel：停掉 worker，等着的 reject LayoutCancelled；下次起一个新的', async () => {
+    const bg = new BackgroundLayout()
+    const p = bg.run(collapsedOf(small(3)), {})
+    bg.cancel()
+    await expect(p).rejects.toBeInstanceOf(LayoutCancelled)
+    expect(FakeWorker.made[0].terminated).toBe(true)
+    const p2 = bg.run(collapsedOf(small(2)), {})
+    await flush()
+    await expect(p2).resolves.toBeTruthy()
+    expect(FakeWorker.made).toHaveLength(2)
+  })
+
+  it('worker 起不来：reject，以后不再用它', async () => {
+    FakeWorker.failNext = true
+    const bg = new BackgroundLayout()
+    const p = bg.run(collapsedOf(small(3)), {})
+    await flush()
+    await expect(p).rejects.toThrow(/layout worker failed/)
+    expect(bg.available).toBe(false)
+  })
+
+  it('没有 Worker（测试、服务端渲染）：不可用', () => {
+    vi.stubGlobal('Worker', undefined)
+    expect(new BackgroundLayout().available).toBe(false)
+  })
+})
+
+// ─── 引擎：setData 在后台布局 ────────────────────────────────────────────────
+
+const calls: { name: string; args: unknown[] }[] = []
+const record =
+  (name: string) =>
+  (...args: unknown[]) =>
+    void calls.push({ name, args })
+
+vi.mock('../packages/core/src/renderer/index.js', () => ({
+  FLOAT: 0.45,
+  StrataRenderer: class {
+    gl = { domElement: { addEventListener() {}, removeEventListener() {}, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) } }
+    rig = {
+      idleRotate: true,
+      fitAspect: 1,
+      fitHeight: 1,
+      controls: { addEventListener() {}, target: { x: 0, y: 0, z: 0 } },
+      camera: { position: { x: 0, y: 0, z: 40 } },
+      frame: record('frame'),
+      fit: record('fit'),
+      fly: record('fly'),
+    }
+    theme: unknown
+    constructor(_host: unknown, opts: { theme: unknown }) {
+      this.theme = opts.theme
+    }
+    setBase = record('setBase')
+    setLayout = record('setLayout')
+    setInset = record('setInset')
+    resize() {}
+    restore() {}
+    dispose() {}
+    goalY = () => 0
+    goalScale = () => 1
+    pick = () => -1
+    setTheme = (t: unknown) => {
+      this.theme = t
+    }
+  },
+}))
+
+const { Strata } = await import('../packages/core/src/engine')
+const host = {} as HTMLElement
+type S = InstanceType<typeof Strata>
+const baseLayoutOf = (s: S) => (s as unknown as { core: { expansion: { baseLayout: StrataLayout } } }).core.expansion.baseLayout
+const setBases = () => calls.filter((c) => c.name === 'setBase').length
+
+describe('Strata.setData：大图在后台布局', () => {
+  beforeEach(() => {
+    calls.length = 0
+    queue = []
+    FakeWorker.made = []
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    vi.stubGlobal('Worker', FakeWorker)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const watch = (s: S) => {
+    const seen: LayoutInfo[] = []
+    const order: string[] = []
+    s.on('layout', (i) => {
+      seen.push(i)
+      order.push(`layout:${i.pending}`)
+    })
+    s.on('layers', () => order.push('layers'))
+    return { seen, order }
+  }
+
+  // 模拟两个浏览器任务之间的空档，准确控制模型准备与渲染提交的先后顺序。
+  function manualTasks() {
+    const tasks: Array<() => void> = []
+    vi.stubGlobal('scheduler', { yield: () => new Promise<void>(resolve => tasks.push(resolve)) })
+    return async () => {
+      expect(tasks.length).toBeGreaterThan(0)
+      tasks.shift()!()
+      await Promise.resolve()
+    }
+  }
+
+  it('已准备的模型在最后一次让出时仍不可见，取消后不再提交', async () => {
+    const nextTask = manualTasks()
+    const s = new Strata(host)
+    const original = small(2)
+    s.setData(original)
+    s.select('c:order')
+    const originalView = s.view
+    const count = setBases()
+    const { order } = watch(s)
+    const next = small(2)
+    next.nodes[0].label = 'B'
+    s.setData(next, { cooperative: true, view: { selected: 'c:customer', spread: 1.8 } })
+    expect(s.layoutInfo).toMatchObject({ worker: false, cooperative: true, pending: true, strategy: 'reuse' })
+    const ready = s.ready()
+    await nextTask()
+    expect(s.data).toBe(original)
+    expect(s.view).toEqual(originalView)
+    expect(setBases()).toBe(count)
+    expect(s.cancelLayout()).toBe(true)
+    await ready
+    expect(s.cancelLayout()).toBe(false)
+    await nextTask()
+    expect(order).toEqual(['layout:true', 'layout:false'])
+    expect(s.layoutInfo).toMatchObject({ pending: false, error: 'cancelled' })
+    expect(setBases()).toBe(count)
+    expect(s.data).toBe(original)
+    expect(s.view).toEqual(originalView)
+    s.setData(next)
+    expect(s.selected).toBeNull()
+    expect(s.view.spread).toBe(originalView.spread)
+    s.dispose()
+  })
+
+  it('分阶段准备后换语言并展开子节点，按最新配置提交，耗时记录不可变', async () => {
+    const nextTask = manualTasks()
+    const s = new Strata(host, { locale: 'en' })
+    s.setData(small(2))
+    const next = small(2)
+    next.nodes[0].label = { en: 'Updated', 'zh-CN': '新版' }
+    s.setData(next, { cooperative: true, view: { selected: 'fld:orders.id' } })
+    await nextTask()
+    s.setLocale('zh-CN')
+    s.expand('tbl:orders')
+    await nextTask()
+    await s.ready()
+    expect(s.data).toBe(next)
+    expect(s.expanded).toContain('tbl:orders')
+    expect(s.selected).toBe('fld:orders.id')
+    let label: string | undefined
+    s.on('select', e => { label = e.node?.label })
+    s.select(next.nodes[0].id)
+    expect(label).toBe('新版')
+    const info = s.layoutInfo!
+    expect(info.pending).toBe(false)
+    expect(Object.isFrozen(info.timings)).toBe(true)
+    expect(Object.keys(info.timings!).sort()).toEqual(['layout', 'model', 'normalize', 'project', 'render'])
+    for (const value of Object.values(info.timings!)) expect(value).toBeGreaterThanOrEqual(0)
+    s.dispose()
+  })
+
+  it('等待中固定坐标后重做局部规划，恢复本版视图，不让旧任务提前放开 ready', async () => {
+    const nextTask = manualTasks()
+    const s = new Strata(host)
+    s.setData(small(2))
+    const next = small(2)
+    s.setData(next, { cooperative: true, view: { selected: 'c:customer' } })
+    const done = vi.fn()
+    const ready = s.ready().then(done)
+    await nextTask()
+    s.pinNode('c:order', { x: 18, z: 2 })
+    await nextTask()
+    expect(done).not.toHaveBeenCalled()
+    await nextTask()
+    await nextTask()
+    await ready
+    expect(s.data).toBe(next)
+    expect(s.selected).toBe('c:customer')
+    expect(baseLayoutOf(s).nodes.get('c:order')).toMatchObject({ x: 18, z: 2 })
+    s.dispose()
+  })
+
+  it('取消已经排好回复的 Worker，迟到的消息和错误不影响下一次请求', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(2))
+    const first = FakeWorker.made[0]
+    const ready = s.ready()
+    queue.shift()!()
+    expect(s.cancelLayout()).toBe(true)
+    await ready
+    expect(s.data).toBeNull()
+    const next = small(3)
+    s.setData(next)
+    first.onerror!({ message: 'stale', preventDefault() {} })
+    ;(first as unknown as { onmessageerror: () => void }).onmessageerror()
+    expect(FakeWorker.made[1].terminated).toBe(false)
+    await flush()
+    expect(s.data).toBe(next)
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: true })
+    s.dispose()
+    expect(s.cancelLayout()).toBe(false)
+  })
+
+  it('请求绑定的快照跟随分组重试，换版后不把旧视图传给同步提交', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(2))
+    await flush()
+    s.setData(grouped, { view: { selected: 't', spread: 1.9 } })
+    s.setView({ collapsedGroups: ['domain/root'] })
+    expect(FakeWorker.made[0].terminated).toBe(true)
+    const waiting = s.ready()
+    const fresh = small(2)
+    s.setData(fresh)
+    await waiting
+    await flush()
+    expect(s.data).toBe(fresh)
+    expect(s.selected).toBeNull()
+    expect(s.view.spread).not.toBe(1.9)
+    expect(s.collapsedGroups).toEqual([])
+    s.setData(grouped, { view: { selected: 't', spread: 1.7 } })
+    s.setView({ collapsedGroups: ['domain/root'] })
+    await flush()
+    expect(s.collapsedGroups).toEqual(['domain/root'])
+    expect(s.selected).toBe(groupNodeId('db', 'domain/root'))
+    expect(s.view.spread).toBe(1.7)
+    s.dispose()
+  })
+
+  it('校验错误或布局提供方抛错不会丢弃待提交的合法版本及其视图', async () => {
+    const nextTask = manualTasks()
+    const s = new Strata(host, { layout: (data, opts) => {
+      if (data.layers.length === 3) throw new Error('rejected')
+      return layoutStrata(data, opts)
+    } })
+    const input = small(2)
+    s.setData(input, { cooperative: true, view: { selected: 'c:order' } })
+    const waiting = s.ready()
+    expect(s.setData({ ...input, version: 1 } as unknown as StrataData).length).toBeGreaterThan(0)
+    expect(() => s.setData(small(3))).toThrow('rejected')
+    expect(s.layoutInfo?.pending).toBe(true)
+    await nextTask()
+    await nextTask()
+    await waiting
+    expect(s.data).toBe(input)
+    expect(s.selected).toBe('c:order')
+    s.dispose()
+  })
+
+  it('布局开始监听器抛错或立即取消时，等待者均能结束', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    const stop = s.on('layout', info => { if (info.pending) throw new Error('observer') })
+    expect(() => s.setData(small(2))).toThrow('observer')
+    const r = s.ready()
+    stop()
+    await flush()
+    await r
+    expect(s.layoutInfo?.pending).toBe(false)
+    s.on('layout', info => { if (info.pending) s.cancelLayout() })
+    s.setData(small(3))
+    await s.ready()
+    expect(s.layoutInfo?.error).toBe('cancelled')
+    expect(s.data?.layers.length).toBe(2)
+    s.dispose()
+  })
+
+  it('恢复视图途中发生重入，剩下的选择与镜头不写入新版本', () => {
+    const s = new Strata(host)
+    const latest = small(3)
+    const off = s.on('expanded', ids => {
+      if (!ids.length) return
+      off()
+      s.setData(latest, { view: { selected: 'c:customer' } })
+    })
+    s.setData(small(2), { view: { expanded: ['tbl:orders'], selected: 'c:order' } })
+    expect(s.data).toBe(latest)
+    expect(s.selected).toBe('c:customer')
+    s.dispose()
+  })
+
+  it('销毁会放开分阶段任务的等待者并阻止未提交模型进入渲染器', async () => {
+    const nextTask = manualTasks()
+    const s = new Strata(host)
+    s.setData(small(2))
+    s.setData(small(2), { cooperative: true })
+    await nextTask()
+    const done = s.ready()
+    s.dispose()
+    await done
+    await nextTask()
+    expect(s.layoutInfo?.error).toBe('disposed')
+    expect(setBases()).toBe(1)
+  })
+
+  it('更新名称时不向尚未提交的 Worker 版本写入，提交后才允许修改', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(2))
+    expect(() => s.updateNodeLabels({ 'c:order': 'new' })).toThrow(/ready/)
+    await flush()
+    const previous = s.data
+    const next = small(3)
+    s.setData(next)
+    expect(() => s.updateNodeLabels({ 'c:order': 'new' })).toThrow(/ready/)
+    expect(s.data).toBe(previous)
+    await flush()
+    expect(s.data).toBe(next)
+    expect(s.updateNodeLabels({ 'c:order': 'new' })).toBe(1)
+    expect(s.data?.nodes.find(n => n.id === 'c:order')?.label).toBe('new')
+    s.dispose()
+  })
+
+  it('setData 马上返回问题；算的时候什么都不换，算好了一步换上，再发 layout、放开 ready()', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    const { seen, order } = watch(s)
+    const d = small(3)
+    const issues = s.setData(d)
+    expect(Array.isArray(issues)).toBe(true)
+    expect(s.data).toBe(null)
+    expect(s.layers).toEqual([])
+    expect(s.layoutInfo).toMatchObject({ pending: true, worker: true, ms: 0 })
+    expect(setBases()).toBe(0)
+    let ready = false
+    void s.ready().then(() => (ready = true))
+    await Promise.resolve()
+    expect(ready).toBe(false)
+
+    await flush()
+    expect(ready).toBe(true)
+    expect(s.data).toBe(d)
+    expect(setBases()).toBe(1)
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: true })
+    expect(s.layoutInfo!.nodes).toBe(collapsedOf(d).layers.reduce((n, l) => n + l.nodes.length, 0))
+    expect(order).toEqual(['layout:true', 'layers', 'layout:false'])
+    expect(seen[1].ms).toBeGreaterThanOrEqual(0)
+    // 和主线程算的一样
+    const r = collapsedOf(d)
+    expect(baseLayoutOf(s)).toEqual(layoutStrata(r, { radius: 26 }))
+    s.dispose()
+  })
+
+  it('新的 setData 顶掉还在算的：停掉旧 worker，只画最后那份；ready() 等到它', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    const { order } = watch(s)
+    s.setData(small(2))
+    const waiting = s.ready()
+    const last = small(3)
+    s.setData(last)
+    expect(FakeWorker.made[0].terminated).toBe(true)
+    await flush()
+    await waiting
+    expect(s.data).toBe(last)
+    expect(setBases()).toBe(1)
+    expect(order.filter((o) => o === 'layout:false')).toHaveLength(1)
+    s.dispose()
+  })
+
+  it('还在算时来了小图（同步画）：后台那次作废', async () => {
+    const s = new Strata(host, { layoutWorker: 50 })
+    s.setData(stress(60))
+    expect(s.layoutInfo!.pending).toBe(true)
+    const tiny = small(2)
+    s.setData(tiny)
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: false })
+    expect(s.data).toBe(tiny)
+    await flush()
+    expect(s.data).toBe(tiny)
+    expect(setBases()).toBe(1)
+    s.dispose()
+  })
+
+  it('worker 起不来：改在主线程算，照样画上（worker: false）；以后都同步', async () => {
+    FakeWorker.failNext = true
+    const s = new Strata(host, { layoutWorker: 0 })
+    const { seen } = watch(s)
+    const d = small(3)
+    s.setData(d)
+    await flush()
+    await s.ready()
+    expect(s.data).toBe(d)
+    expect(seen.at(-1)).toMatchObject({ pending: false, worker: false })
+    s.setData(small(2))
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: false })
+    expect(FakeWorker.made).toHaveLength(1)
+    s.dispose()
+  })
+
+  it('嵌套分组在 Worker 加载成功和失败回退时都保持一致', async () => {
+    const expected = layoutStrata(collapsedOf(grouped), { spec: groupSpec })
+    for (const fail of [false, true]) {
+      FakeWorker.failNext = fail
+      const s = new Strata(host, { layoutWorker: 0, layoutSpec: groupSpec })
+      s.setData(grouped)
+      await flush()
+      await s.ready()
+      expect(s.layoutInfo).toMatchObject({ pending: false, worker: !fail })
+      expect(baseLayoutOf(s)).toEqual(expected)
+      s.dispose()
+    }
+  })
+
+  it('缺省不用 worker：再大的图也和 0.3 一样，setData 返回前就画上了', async () => {
+    const s = new Strata(host)
+    const { seen } = watch(s)
+    const d = stress(300)
+    s.setData(d)
+    expect(seen).toEqual([expect.objectContaining({ pending: false, worker: false })])
+    expect(s.data).toBe(d)
+    expect(setBases()).toBe(1)
+    expect(FakeWorker.made).toHaveLength(0)
+    await expect(s.ready()).resolves.toBeUndefined()
+    s.dispose()
+  })
+
+  it('layoutWorker: true：300 个顶层节点起才用 worker；数字是自己定的门槛', () => {
+    const on = new Strata(host, { layoutWorker: true })
+    on.setData(small(3))
+    expect(on.layoutInfo).toMatchObject({ pending: false, worker: false })
+    on.setData(stress(300))
+    expect(on.layoutInfo!.pending).toBe(true)
+    on.dispose()
+    const custom = new Strata(host, { layoutWorker: 10 })
+    custom.setData(small(3))
+    expect(custom.layoutInfo!.pending).toBe(true)
+    custom.dispose()
+  })
+
+  it('算的时候调的 setView 等新数据画上再恢复（几次合在一起）；不在算时照旧马上生效', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(3))
+    s.setView({ selected: 'c:order' })
+    s.setView({ spread: 1.7 })
+    expect(s.selected).toBe(null)
+    await flush()
+    expect(s.selected).toBe('c:order')
+    expect(s.spread).toBe(1.7)
+    s.setView({ selected: null })
+    expect(s.selected).toBe(null)
+    s.dispose()
+  })
+
+  it('布局失败：前一张图留着，发一条 pending: false 带 error 的 layout，ready() 放开', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    const first = small(2)
+    s.setData(first)
+    await flush()
+    const { seen } = watch(s)
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // worker 起不来，主线程上的备用也失败
+    FakeWorker.failNext = true
+    ;(s as unknown as { background: { broken: boolean; worker: unknown } }).background.worker = null
+    const strata = await import('../packages/core/src/layout/strata')
+    const spy = vi.spyOn(strata, 'layoutStrata').mockImplementation(() => {
+      throw new Error('boom')
+    })
+    s.setData(small(3))
+    const waiting = s.ready()
+    await flush()
+    await waiting
+    spy.mockRestore()
+    err.mockRestore()
+    expect(s.data).toBe(first)
+    expect(seen.at(-1)).toMatchObject({ pending: false, error: 'boom' })
+    expect(s.layoutInfo).toMatchObject({ pending: false, error: 'boom' })
+    s.dispose()
+  })
+
+  it('worker 失败时实例已经销毁：不在主线程补算', async () => {
+    FakeWorker.failNext = true
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(3))
+    const strata = await import('../packages/core/src/layout/strata')
+    const spy = vi.spyOn(strata, 'layoutStrata')
+    // 失败的消息排在队里，先销毁再投出去
+    ;(s as unknown as { core: { disposed: boolean } }).core.disposed = true
+    await flush()
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('layoutWorker: false、没有 Worker、注入的布局：都同步', () => {
+    const off = new Strata(host, { layoutWorker: false })
+    off.setData(stress(300))
+    expect(off.layoutInfo).toMatchObject({ pending: false, worker: false })
+    off.dispose()
+
+    const given = layoutStrata(collapsedOf(small(3)), { radius: 26 })
+    const injected = new Strata(host, { layoutWorker: 0, layout: () => given })
+    injected.setData(small(3))
+    expect(injected.layoutInfo).toMatchObject({ pending: false, worker: false })
+    expect(baseLayoutOf(injected)).toBe(given)
+    injected.dispose()
+
+    vi.stubGlobal('Worker', undefined)
+    const none = new Strata(host, { layoutWorker: 0 })
+    none.setData(small(3))
+    expect(none.layoutInfo).toMatchObject({ pending: false, worker: false })
+    none.dispose()
+  })
+
+  it('算的时候换了主题：换上时组的颜色按新色板', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(3))
+    s.setTheme({ palette: ['#123456'] })
+    await flush()
+    const groups = (s as unknown as { core: { model: { data: { groups: { color: string }[] } } } }).core.model.data.groups
+    expect(groups.map((g) => g.color)).toContain('#123456')
+    s.dispose()
+  })
+
+  it('算的时候换了语言：换上时按语言给的名字是新语言的；前一张图的名字也跟着换', async () => {
+    const bilingual = () => {
+      const d = small(3)
+      d.layers[0].name = { en: 'Metrics', 'zh-CN': '指标' }
+      d.nodes.find((n) => n.id === 'c:order')!.label = { en: 'Order', 'zh-CN': '订单' }
+      return d
+    }
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(bilingual())
+    await flush()
+    const model = () => (s as unknown as { core: { model: { data: { layers: { name: string; nodes: { id: string; label: string }[] }[] } } } }).core.model
+    expect(model().data.layers[0].name).toBe('Metrics')
+    // 第二份数据还在后台算：这时换语言，画着的那张先换名字，算好换上的那张也是新语言的
+    const updated = bilingual()
+    updated.relations.push({ source: 'm:aov', target: 'c:product', type: 'measures' })
+    s.setData(updated)
+    expect(s.layoutInfo?.pending).toBe(true)
+    s.setLocale('zh-CN')
+    expect(model().data.layers[0].name).toBe('指标')
+    await flush()
+    expect(s.layoutInfo?.pending).toBe(false)
+    expect(model().data.layers[0].name).toBe('指标')
+    expect(model().data.layers.flatMap((l) => l.nodes).find((n) => n.id === 'c:order')!.label).toBe('订单')
+    expect(s.layers[0].name).toBe('指标')
+    s.dispose()
+  })
+
+  it('算的时候换了着色的分组：画着的那张先换颜色，算好换上的那张也按新的分组；换语言后组名是新语言的', async () => {
+    const twoGroupings = () => {
+      const d = small(3)
+      d.groupings!.push({ id: 'status', name: { en: 'Status', 'zh-CN': '状态' }, groups: [{ id: 'live', name: { en: 'Live', 'zh-CN': '在用' } }, { id: 'retired', name: { en: 'Retired', 'zh-CN': '停用' } }] })
+      for (const n of d.nodes) if (n.layer === 'table' && !n.parent) n.groups = { ...n.groups, status: n.id === 'tbl:orders' ? 'retired' : 'live' }
+      return d
+    }
+    type Inner = { core: { model: { base: { nodes: { id: string; group: number }[] }; data: { groups: { id: string; name: string }[] } } } }
+    const groupOf = (id: string) => {
+      const m = (s as unknown as Inner).core.model
+      const g = m.base.nodes.find((n) => n.id === id)!.group
+      return g >= 0 ? m.data.groups[g] : null
+    }
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(twoGroupings())
+    await flush()
+    const updated = twoGroupings()
+    updated.relations.push({ source: 'm:aov', target: 'c:product', type: 'measures' })
+    s.setData(updated)
+    expect(s.layoutInfo?.pending).toBe(true)
+    s.setColorBy({ table: 'status' })
+    expect(groupOf('tbl:orders')?.id).toBe('status/retired')
+    await flush()
+    expect(s.layoutInfo?.pending).toBe(false)
+    expect(s.colorBy).toEqual({ metric: 'domain', onto: 'domain', table: 'status' })
+    expect(groupOf('tbl:orders')?.id).toBe('status/retired')
+    expect(groupOf('tbl:orders')?.name).toBe('Retired')
+    // 换语言：重新整理以后着色的分组还在，组名按新语言
+    s.setLocale('zh-CN')
+    expect(s.colorBy.table).toBe('status')
+    expect(groupOf('tbl:orders')).toMatchObject({ id: 'status/retired', name: '停用' })
+    expect(groupOf('tbl:customers')).toMatchObject({ id: 'status/live', name: '在用' })
+    s.dispose()
+  })
+
+  it('文档里缓存布局的写法（resolve + layoutStrata，半径按最大的层算）和引擎自己算的一样', () => {
+    const d = stress(400)
+    const s = new Strata(host, { layoutWorker: false })
+    s.setData(d)
+    const { resolved } = resolve(d)
+    const most = Math.max(...resolved.layers.map((l) => l.nodes.length))
+    expect(layoutStrata(resolved, { radius: 26 * Math.max(1, Math.sqrt(most / 110)) })).toEqual(baseLayoutOf(s))
+    s.dispose()
+  })
+
+  it('dispose：停掉 worker，ready() 放开', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(3))
+    const waiting = s.ready()
+    s.dispose()
+    await waiting
+    expect(FakeWorker.made[0].terminated).toBe(true)
+    await flush()
+    expect(setBases()).toBe(0)
+  })
+
+  it('Worker 初排之后，复用和插入都不发消息，跨层映射变化才重新派发，三种结果都与同步路径一致', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    const sync = new Strata(host, { layoutWorker: false })
+    const load = (data: StrataData) => {
+      s.setData(data)
+      sync.setData(data)
+    }
+    const sent = () => FakeWorker.made.reduce((n, worker) => n + worker.messages.length, 0)
+    load(small(2))
+    await flush()
+    expect(s.layoutInfo).toMatchObject({ worker: true, strategy: 'full', reason: 'initial' })
+    const before = baseLayoutOf(s).nodes.get('c:customer')!
+    const renamed = small(2)
+    renamed.nodes[0].label = 'Renamed'
+    load(renamed)
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: false, strategy: 'reuse' })
+    expect(baseLayoutOf(s)).toEqual(baseLayoutOf(sync))
+    const data = structuredClone(s.data!)
+    data.nodes.push({ id: 'worker-new', layer: 'onto', label: 'worker new' })
+    data.relations.push({ source: 'worker-new', target: 'c:customer', type: 'depends' })
+    load(data)
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: false, strategy: 'insert' })
+    expect(baseLayoutOf(s).nodes.get('c:customer')).toMatchObject({ x: before.x, z: before.z })
+    expect(baseLayoutOf(s).nodes.has('worker-new')).toBe(true)
+    expect(baseLayoutOf(s)).toEqual(baseLayoutOf(sync))
+    expect(sent()).toBe(1)
+    const changed = structuredClone(data)
+    changed.relations.push({ source: 'worker-new', target: 'tbl:products' })
+    load(changed)
+    expect(s.layoutInfo).toMatchObject({ pending: true, strategy: 'full', reason: 'mappings' })
+    expect(sent()).toBe(2)
+    await flush()
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: true, strategy: 'full', reason: 'mappings' })
+    expect(baseLayoutOf(s)).toEqual(baseLayoutOf(sync))
+    sync.dispose()
+    s.dispose()
+  })
+
+  it('复用已提交的布局时取消过期任务，保留排队的视图并放开 ready', async () => {
+    const s = new Strata(host, { layoutWorker: 0 })
+    s.setData(small(2))
+    await flush()
+    s.setData(small(3))
+    const ready = s.ready()
+    s.setView({ selected: 'c:customer' })
+    const fresh = small(2)
+    s.setData(fresh)
+    expect(s.layoutInfo).toMatchObject({ pending: false, worker: false, strategy: 'reuse' })
+    await ready
+    await flush()
+    expect(s.data).toBe(fresh)
+    expect(s.view.selected).toBe('c:customer')
+    expect(FakeWorker.made.at(-1)?.terminated).toBe(true)
+    s.dispose()
+  })
+})

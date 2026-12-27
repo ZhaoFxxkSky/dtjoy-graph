@@ -1,0 +1,22 @@
+{
+  "name": "dtjoy-graph-example-diff",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kgdiff/compute": "^0.12.3",
+    "@kgdiff/core": "^0.12.3",
+    "@kgdiff/scene": "^0.12.3",
+    "dtjoy-graph": "workspace:*",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

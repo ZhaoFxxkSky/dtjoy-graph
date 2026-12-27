@@ -1,0 +1,9 @@
+{
+  "beforeRevision": "catalog-42",
+  "afterRevision": "catalog-43",
+  "query": {
+    "root": "payments",
+    "direction": "incoming",
+    "types": ["reads", "depends"]
+  }
+}

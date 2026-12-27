@@ -1,0 +1,48 @@
+{
+  "name": "@dtjoy-graph/vue",
+  "version": "0.25.0-alpha.0",
+  "private": true,
+  "description": "Vue 3 workspace, minimap, overview and 3D graph components.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace.d.ts",
+      "default": "./dist/workspace.js"
+    },
+    "./workspace.css": {
+      "types": "./dist/workspace-css.d.ts",
+      "default": "./dist/workspace.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run --root ../.. tests/vue.test.ts tests/vue-workspace.test.ts"
+  },
+  "dependencies": {
+    "@dtjoy-graph/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "vue": "3.5.44",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

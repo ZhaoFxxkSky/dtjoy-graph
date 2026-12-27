@@ -1,0 +1,169 @@
+# dtjoy-graph changelog
+
+## 0.25.0-alpha.0 · local preview
+
+- Added the `business` node template for Vue and React. The shared `workspaceBusinessCard` reader resolves a node's status and metric from its own attributes.
+- Added an editable service health example, field mapping and typed value editing. Workspace files, custom templates, generated components and image exports retain the card presentation.
+- Moved VitePress into the private `@dtjoy-graph/docs` workspace. Each project now resolves its own optional peers, so DocSearch no longer picks up React 19 from the root.
+
+## 0.24.0-alpha.0 · local preview
+
+- Added up to three named ports per side, port-aware routing, and per-type node renderers in Vue and React. Unnamed connections keep the two-argument callback.
+- Added `reconnectWorkspaceRelation` to validate a replacement without counting the original edge against capacity. The playground also updates linked edges when a port is renamed.
+- Added opt-in browser storage and JSON import and export for custom templates. Named ports survive workspace saves and generated Vue and React examples.
+
+## 0.23.0-alpha.0 · local preview
+
+- Added a shared connection validator with localized results, directed cycle detection, per-node and graph limits, and ordered host checks.
+- Added Vue output ports and rejection feedback to both framework bindings. Existing applications can opt in with connection rules.
+- Added custom business templates, a choice of three connection policies, and working connection handlers to the playground exports. The workspace file format stays at v1.
+
+## 0.22.0-alpha.0 · local preview
+
+- Split the engine, Vue, React and browser image exporter into four pnpm workspace packages under @dtjoy-graph. The standalone dtjoy-graph archive keeps its existing imports and module augmentations.
+- Framework bindings share a single core, including the overview camera and engine state. Headless and SVG consumers can omit Three.js. The image package has no runtime dependencies.
+- The playground supports eight draggable node templates, keyboard insertion and source export for either package layout. VitePress now serves the four tarballs and a migration guide.
+
+## 0.21.0-alpha.0 · local preview
+
+- The new dtjoy-graph/workspace-image entry exports a static PNG or SVG from a Vue or React workspace. It supports the whole diagram or the current viewport, transparent backgrounds and 1× to 3× scale. Viewport SVGs may retain text outside the visible region.
+- Vue WorkspaceCanvas adds an optional keyboard-accessible minimap, a hideControls prop and zoom and focusNode methods.
+- The playground now previews downloads and provides fullscreen editing and a read-only presentation with playback and node navigation. View changes leave the workspace history intact.
+
+## 0.20.0-alpha.0 · local preview
+
+- Vue WorkspaceCanvas now accepts edgeStyles and frames. Frame titles select or move their visible members. Per-edge particles respect live reduced-motion preferences and render only after mounting.
+- The VitePress playground edits line patterns, widths, colors and animation speeds. Named frames support membership changes, duplication and undo.
+- Workspace downloads and Vue and React source exports preserve these settings. A new payment flow guide lets readers try and download a design.
+
+## 0.19.0-alpha.0 · local preview
+
+- The v1 workspace format now carries optional layout, direction, light mode, snapping, edge visibility and label visibility. Three-way merges resolve these settings independently. Editing permissions stay with the host.
+- The VitePress playground previews and downloads .dtjoy.json files. Opening a workspace takes one undo step. A new guide includes a downloadable fixture.
+- Opt-in drafts restore the last workspace on reload in the same tab. The playground keeps previous content available if a file or draft cannot be read.
+
+## 0.18.0-alpha.0 · local preview
+
+- Added per-node styling, context menu events, a readable position map and fit-to-view controls to the Vue workspace canvas.
+- Added a node inspector, connection editing, selection duplication, undoable graph changes and keyboard commands to the VitePress playground.
+- The Vue and React exports now include node appearance and hand-placed positions.
+
+## 0.17.0-alpha.0 · local preview
+
+- Added a framework-independent workspace sync controller with detached snapshots, concurrent edits during saves, conflict handling and explicit retries.
+- Added an HTTP adapter with strong ETags and conditional PUT, plus three-way merging with per-field choices and validation of merged references.
+- Added a payment workspace example with shared browser storage, session drafts, offline and read-only controls, and an optional file-backed loopback service.
+- Added server, cross-tab and external package checks for collisions, failed writes, draft recovery, merge choices and dropped acknowledgements.
+
+## 0.16.0-alpha.0 · local preview
+
+- Added optional orthogonal routes, zoom-aware snapping, guides, alignment and equal spacing to the React and Vue SVG workspaces. Imported v1 files without a routing choice keep curved edges.
+- Added eight bilingual node templates and a headless selection copy helper. Copies keep internal edges, complete frames and visual styles.
+- Added keyboard editing, single-step duplicate and template insertion to the topology editor. See the shortcuts dialog with `?`.
+- Added browser tests for both frameworks, keyboard controls, narrow screens and undoable editing, plus package and external consumer checks for the new APIs.
+
+## 0.15.0-alpha.0 · local preview
+
+- Added native Vue 3.5 SVG editing and Canvas overview components with isolated CSS and server rendering. The new order fulfillment example replays simulated updates and exports workspaces.
+- Added four instance palettes with light, dark and per-token overrides for both frameworks.
+- Added a 2D layout runner with compact worker messages, cancellation, fallback and separate wall-clock measurements.
+- Added revision-checked graph batches, a fast path for label and attribute changes, and a repeatable benchmark for subsequent structural edits.
+
+## 0.14.0-alpha.0 · local preview
+
+- Added WorkspaceOverview for Canvas 2D navigation, node selection and per-frame diagnostics. The example switches between a full graph and an editable SVG neighborhood.
+- Added deterministic grid, layered and radial layouts to the main and headless entries. SVG cards accept layout options, theme colors, badge overlays and an edge label renderer.
+- Added local graph and workspace import, full graph and neighborhood exports, and a repeatable offline benchmark for 10,000 nodes and 30,000 relations.
+
+## 0.13.0-alpha.0 · local preview
+
+- Added the standalone React SVG WorkspaceCanvas, scoped styles, read-only defaults and a custom SVG node renderer. The existing graph editor uses the same renderer.
+- Added the native Vue 3 StrataCanvas, typed callbacks, plugin APIs, instance cleanup, server rendering and a WebGL fallback slot.
+- Added createWorkspaceHistory to the core and headless entries. The host can reject changes, undo and redo, and guard against stale save acknowledgements.
+- Added payment topology and Vue order lineage examples, isolated framework installation tests and an offline component guide.
+
+## 0.12.0-alpha.0 · local preview
+
+- Added three card templates, a choice of icons, canvas themes and labeled group frames to the editor.
+- Added per-edge colors, widths, patterns and SVG particles that follow the displayed directed path. Changes to the system motion preference apply while the view is open.
+- Extended workspace v1 with optional visual settings. Undo restores styles, frame membership and connections together. Older v1 files remain readable.
+- The offline editor includes a styled payment example. The same example is available with the studio=1 query on the editor route.
+
+## 0.11.0-alpha.0 · local preview
+
+- Added `createGraphWorkspace` and `readGraphWorkspace` to the main and headless entries. The versioned snapshot keeps document data, positions and card styles together.
+- Added box selection, group dragging, batch deletion, context menus, a navigable minimap and per-node color and shape controls. Data and visual edits share a 50-step undo history.
+- Added workspace downloads and opt-in local drafts. An open editor pauses autosave when it detects a draft changed in another tab. Plain v2 JSON remains available for graph interchange.
+
+## 0.10.0-alpha.0 · local preview
+
+- Added `createGraphEditor` in the main and headless entries. Apply a batch as one transaction, validate before committing, and undo or redo with bounded history.
+- Added a bilingual editing workspace with draggable cards, directed connections, keyboard controls, editable attributes and deletion previews. Edits feed the existing neighborhood, path, impact and cycle views.
+- Added complete v2 JSON downloads that preserve imported attributes, groups and translations. The separate evidence export continues to omit private fields. The offline build now produces both analysis and editing entry points.
+
+## 0.9.0-alpha.0 · local preview
+
+- Added `createAnalysisIndex`, `shortestPath` and `findCycles` to both main and headless entries. Indexed queries reuse adjacency lists and return original relation IDs. The existing typed `traceImpact` API is unchanged.
+- Added full-graph path, impact and cycle analysis to the bilingual local explorer. Keyboard search, directional filters, animated evidence, double-click expansion, history and text fallback work with imported data.
+- Added PNG snapshots, printable HTML and JSON reports, reimportable v2 evidence subgraphs, and `pnpm build:analysis` for a single offline HTML app with local Worker parsing.
+
+## 0.8.0-alpha.0 · local preview
+
+- Added `Strata.replayEntrance()`, `transitioning`, `setMotion()`, the `motion` option and an effective motion event. System preference changes take effect while the graph is open.
+- Added the optional `ripplePlugin()` for directional waves over visible graph edges. The overview and local explorer include playback controls.
+- Aligned animated graph updates by ID. Newly inserted nodes and expanded children emerge from related nodes. Large full replacements skip node interpolation.
+- Added field mapping with a three-row preview for node and edge lists, diagnostics with original field names and cancellable Worker parsing for local files or pasted text starting at 128 KiB.
+
+## 0.7.0-alpha.0 · local preview
+
+- Added optional cooperative scheduling and revision-bound views to `Strata.setData`. The default synchronous behavior for reuse and insertion is unchanged. `cancelLayout()` stops pending work and discards its queued view while preserving the visible graph.
+- Added `layoutInfo.timings` for normalization, projection, layout, model creation and renderer submission. The live demo can toggle scheduling, cancel a pending update and display the insertion breakdown.
+- Reduced repeated validation, model allocations and renderer label allocations. Audit indexes are built on first read. Deep containment chains use iterative traversal.
+- Fixed stale worker failures interfering with a newer request. Added regression tests for cancellation, view restoration, reentrant updates, disposal and the synchronous fallback. Use `pnpm bench:stream --sync` to compare the default update path with the cooperative benchmark.
+
+## 0.6.0-alpha.0 · local preview
+
+- Added `Strata.updateNodeLabels` for atomic name changes that preserve the camera, selection and layout. Updated path rendering and React subscriptions to reflect new names during playback.
+- Extended local force-layout insertion to chains and branches connected to existing nodes on the same layer. If any component cannot be placed, the entire update uses full layout.
+- Added `createNeighborhoodIndex` to the main and headless entries. The local explorer reuses an index across queries on the same immutable graph.
+- Added a live updates panel and `pnpm bench:stream` for per-frame name changes, repeated queries, a 16-table insertion and report verification. The benchmark records long tasks and heap samples where available.
+- Fixed selection of empty-string IDs and search state after folding an ancestor.
+
+## 0.5.0-alpha.0 · local preview
+
+- Added `extractNeighborhood` to the core and headless entries. It selects a bounded neighborhood in either or both directions and returns an induced v2 graph with shortest distances and a truncation flag.
+- Added a local explorer with a JSON importer, full-graph search, direction and type filters, a graph and an edge table, and a structural JSON export. The demo accepts v2 and a simple node and edge list. The adapter stays in the demo.
+- Fixed a WebGL vertex uniform limit with large group catalogs. The plate stores color and emphasis per dot and updates emphasis only when it changes.
+- Added regression tests for large group catalogs, import diagnostics, ambiguous names, privacy of exports, dense graphs and the text fallback. The compatibility check now installs the packed library using the project's package manager.
+
+## 0.4.0-alpha.0 · local preview
+
+- Added a 10,000-node demo with measured updates and a repeatable `pnpm bench:10k` browser benchmark.
+- Reduced work in point separation, input normalization and projection. Local updates reuse unchanged layers' static geometry and colour data while keeping GPU resources independent.
+- Added a standalone React service viewer and a Node command for comparing complete evidence paths, including CI exit codes and an optional review file.
+- Disabled group controls until the engine is available, addressing a missed tap during startup on mobile WebKit.
+
+## 0.3.0-alpha.0 · local preview
+
+- Added `compareImpact` for full evidence paths, `groupImpact` for nested groups and `impactBadgesPlugin` for hits on folded nodes.
+- The payment review preserves the viewer’s folds and hidden layers. Selecting a result reveals its path and closing the review restores the original view. Filtering to changed dependents keeps all evidence in the exported report.
+- Reused unchanged plate textures, reduced work in dot and gradient generation and shared colour calculations within each group. Existing coordinates remain stable on eligible updates.
+- Adjusted phone camera framing and added regression coverage for path endpoints, nested folds and report exports.
+
+## 0.2.0-alpha.0 · local preview
+
+- Added `searchNodes`, the React `NodeSearch` panel and `Strata.fitNodes`. Search by label or id, filter by layer and type, and navigate hidden or folded results.
+- Added `createImpactReport` and `readImpactReport` with revision and evidence checks. The payments demo shows each edge, exports JSON and restores the selected dependency path.
+- Reuse coordinates on equivalent updates and insert eligible nodes locally in force layouts. `layoutInfo.strategy` and `reason` explain each decision. These updates may finish synchronously with a worker configured.
+- Added a searchable text view for the demo when WebGL initialization fails. Browser tests use a separate local port so they leave the running demo alone.
+
+## 0.1.0-alpha.0 · local preview
+
+- Introduced an independently versioned package, preserving the StrataData v2 schema, Strata API and existing package subpaths under the new name.
+- Support nested group folding, directed hierarchy layouts, layer and group frames, pins and side-by-side views.
+- Added traceImpact and impactPath for typed dependency tracing. The service demo compares potential dependents of the payments table across two revisions.
+- Fixed React data updates without onIssues, initial event delivery, pending layout changes, restoring empty view state, grouped Worker input and path replay after folding.
+- Added invalid-shape diagnostics, stricter layout cache checks, deterministic shortest join ranking and a fast path for fixed coordinates.
+- Added tarball consumer tests, source staging and browser regressions. Registry publication is disabled.
+
+Based on [kgstrata](https://github.com/iiwish/kgstrata). See LICENSE and THIRD_PARTY_NOTICES.md.

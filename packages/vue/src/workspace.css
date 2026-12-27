@@ -1,0 +1,33 @@
+.ec-surface.ec-vue .ec-arrow { fill: var(--ec-paint); }
+.ec-surface.ec-vue .ec-hit { cursor: pointer; }
+.ec-surface.ec-vue .ec-node { cursor: pointer; }
+.ec-surface.ec-vue[data-readonly="false"] .ec-node { cursor: grab; }
+.ec-surface.ec-vue[data-readonly="false"] .ec-frame-title { cursor: grab; }
+.ec-surface.ec-vue[data-readonly="false"] .ec-frame-title:active { cursor: grabbing; }
+.ec-surface.ec-vue .ec-node[data-drag="true"] { cursor: grabbing; }
+.ec-surface.ec-vue .ec-content { user-select: none; }
+.ec-surface.ec-vue .ec-auto { white-space: nowrap; }
+.ec-surface.ec-vue .ec-guide {
+  pointer-events: none;
+  stroke: var(--ec-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+}
+.ec-surface.ec-vue .ec-minimap {
+  left: auto;
+  right: 10px;
+  bottom: 10px;
+  width: clamp(94px, 22%, 132px);
+  max-height: 20%;
+  height: auto;
+  opacity: .92;
+  user-select: none;
+}
+.ec-surface.ec-vue .ec-minimap:is(:hover, :focus-visible, :active) { opacity: 1; }
+.ec-surface.ec-vue .ec-map-window { pointer-events: all; cursor: grab; }
+.ec-surface.ec-vue .ec-minimap:active,
+.ec-surface.ec-vue .ec-minimap:active .ec-map-window { cursor: grabbing; }
+@container (max-width: 580px) {
+  .ec-surface.ec-vue .ec-minimap { top: 8px; bottom: auto; }
+}

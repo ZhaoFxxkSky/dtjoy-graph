@@ -1,0 +1,259 @@
+#!/usr/bin/env node
+// Run after pnpm build:packages. Each consumer is outside the workspace and installs
+// real archives. Pass --offline to use only the local pnpm store for third-party peers.
+import assert from 'node:assert/strict'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runTool } from './run-tool.mjs'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const read = path => readFileSync(path, 'utf8')
+const json = path => JSON.parse(read(path))
+const offline = process.argv.includes('--offline')
+const version = json(join(root, 'packages/core/package.json')).version
+const packages = {
+  core: ['', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css'],
+  react: ['', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff'],
+  vue: ['', 'workspace', 'workspace.css'],
+  'workspace-image': [''],
+}
+const scoped = id => '@dtjoy-graph/' + id
+const temp = mkdtempSync(join(tmpdir(), 'dtjoy-packages-'))
+const archives = new Map()
+
+function pack(id) {
+  const cwd = join(root, 'packages', id)
+  const manifest = json(join(cwd, 'package.json'))
+  assert.equal(manifest.name, scoped(id))
+  assert.equal(manifest.version, version)
+  if (id === 'react' || id === 'vue') assert.equal(manifest.dependencies[scoped('core')], 'workspace:*')
+  assert.ok(existsSync(join(cwd, 'dist/index.js')), 'Missing ' + id + ' build. Run pnpm build:packages first.')
+  const dest = join(temp, id)
+  mkdirSync(dest)
+  runTool('pnpm', ['pack', '--pack-destination', dest], { cwd, stdio: ['ignore', 'pipe', 'inherit'] })
+  const files = readdirSync(dest).filter(name => name.endsWith('.tgz'))
+  assert.equal(files.length, 1, 'Expected one packed archive for ' + id)
+  archives.set(id, files[0])
+  console.log('Packed', files[0])
+}
+
+function checkInstalled(cwd, id) {
+  const location = join(cwd, 'node_modules', scoped(id))
+  const manifest = json(join(location, 'package.json'))
+  assert.equal(manifest.name, scoped(id))
+  assert.equal(manifest.version, version)
+  for (const notice of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+    assert.ok(read(join(location, 'dist', notice)).trim(), scoped(id) + ' missing ' + notice)
+  }
+  if (id === 'core') {
+    const entry = read(join(location, 'dist/index.js'))
+    assert.match(entry, /new Worker\(new URL\(["']\.\/layout\/worker\.js["'],\s*import\.meta\.url\)/)
+    assert.ok(read(join(location, 'dist/layout/worker.js')).trim(), 'Missing packed engine worker')
+  }
+  for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const [name, spec] of Object.entries(manifest[field] ?? {})) {
+      assert.doesNotMatch(spec, /^(workspace|link|file):/, scoped(id) + ' contains a local reference to ' + name)
+      assert.notEqual(name, 'dtjoy-graph')
+      assert.notEqual(id, 'workspace-image', 'Image export must remain dependency-free')
+    }
+  }
+  // Read the installed manifest, not the lockfile (which deliberately uses an override).
+  if (id === 'react' || id === 'vue') assert.equal(manifest.dependencies[scoped('core')], version)
+  for (const subpath of packages[id]) {
+    const key = subpath ? './' + subpath : '.'
+    const entry = manifest.exports[key]
+    for (const field of ['default', 'types']) {
+      const file = entry?.[field]
+      const label = manifest.name + ' ' + key + ' ' + field
+      assert.ok(file?.startsWith('./dist/') && !file.includes('..'), label)
+      const extension = field === 'types' ? '.d.ts' : subpath.endsWith('.css') ? '.css' : '.js'
+      assert.ok(file.endsWith(extension), label)
+      assert.ok(read(join(location, file)).trim(), label)
+    }
+  }
+}
+
+function checkTypes(cwd, files, dom) {
+  for (const moduleResolution of ['bundler', 'NodeNext']) {
+    const compilerOptions = {
+      moduleResolution, module: moduleResolution === 'bundler' ? 'ESNext' : 'NodeNext',
+      target: 'ES2023', lib: dom ? ['ES2023', 'DOM', 'DOM.Iterable'] : ['ES2023'],
+      strict: true, noEmit: true, skipLibCheck: false, noUncheckedSideEffectImports: true, types: [],
+    }
+    writeFileSync(join(cwd, 'tsconfig.json'), JSON.stringify({ compilerOptions, files }))
+    // The repository supplies only the compiler, never the dependencies or path aliases.
+    runTool('node', [join(root, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], { cwd, stdio: 'inherit' })
+  }
+}
+
+// Exercise the same type contracts as the compatibility package. Rewrite import
+// specifiers only, leaving schema strings such as 'dtjoy-graph/workspace-v1' alone.
+function fixture(file) {
+  return read(join(root, 'scripts/pack-types', file)).replace(
+    /\b(from\s+|import\s*\(?\s*)(['"])dtjoy-graph(\/[^'"]*)?\2/g,
+    (_, prefix, quote, path = '') => {
+      const spec = /^\/(vue|react|workspace-image)(\/|$)/.test(path)
+        ? '@dtjoy-graph' + path : scoped('core') + path
+      return prefix + quote + spec + quote
+    },
+  )
+}
+
+function verify(name, ids, peers, source, types, dom = true) {
+  const cwd = join(temp, 'consumer-' + name)
+  mkdirSync(cwd)
+  // Pin to the versions actually installed for this checkout, including type packages.
+  const dependencies = Object.fromEntries(peers.map(peer =>
+    [peer, json(join(root, 'node_modules', peer, 'package.json')).version]))
+  const useCore = ids.includes('react') || ids.includes('vue')
+  const local = new Set(ids)
+  if (useCore) local.add('core')
+  for (const id of local) {
+    const tar = archives.get(id)
+    copyFileSync(join(temp, id, tar), join(cwd, tar))
+    if (ids.includes(id)) dependencies[scoped(id)] = 'file:./' + tar
+  }
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({
+    name: 'consumer-' + name, type: 'module', private: true, dependencies,
+  }))
+  // Resolve the exact packed core version locally even when it is only transitive.
+  const config = ['packages: []', 'autoInstallPeers: false']
+  if (useCore) config.push('overrides:', "  '@dtjoy-graph/core': 'file:./" + archives.get('core') + "'")
+  if (peers.includes('@kgdiff/core')) {
+    config.push('minimumReleaseAgeExclude:')
+    for (const pkg of ['compute', 'core', 'layout', 'scene']) {
+      config.push("  - '@kgdiff/" + pkg + "@" + dependencies['@kgdiff/core'] + "'")
+    }
+  }
+  writeFileSync(join(cwd, 'pnpm-workspace.yaml'), config.join('\n') + '\n')
+  console.log('Checking', name)
+  runTool('pnpm', ['install', '--ignore-scripts', '--no-frozen-lockfile', ...(offline ? ['--offline'] : [])],
+    { cwd, stdio: 'inherit' })
+  for (const id of ids) checkInstalled(cwd, id)
+  writeFileSync(join(cwd, 'verify.mjs'), `
+    import assert from 'node:assert/strict'
+    import { readFileSync } from 'node:fs'
+    const css = id => readFileSync(new URL(import.meta.resolve(id)), 'utf8')
+    const absent = (...ids) => {
+      for (const id of ids) assert.throws(() => import.meta.resolve(id), { code: 'ERR_MODULE_NOT_FOUND' })
+    }
+    absent('dtjoy-graph')
+    assert.equal(typeof document, 'undefined')
+    ${source}
+  `)
+  runTool('node', ['verify.mjs'], { cwd, stdio: 'inherit' })
+  for (const [file, content] of Object.entries(types)) writeFileSync(join(cwd, file), content)
+  checkTypes(cwd, Object.keys(types), dom)
+  console.log(name, 'ESM and types passed (bundler, NodeNext)')
+}
+
+const graph = `
+  const data = {
+    version: 2, layers: [{ id: 'shop', name: 'Shop' }],
+    nodes: [{ id: 'order', label: 'Orders', layer: 'shop', ports:{outputs:['checkout','refund']} }, { id: 'pay', label: 'Payments', layer: 'shop', ports:{inputs:['request']} }],
+    relations: [{ id: 'call', source: 'order', target: 'pay', sourcePort: 'checkout', targetPort: 'request' }],
+  }
+  data.nodes[1].attrs = { health:'warning', p95:'382ms' }
+  const nodeStyles = new Map([['pay',{template:'business', statusKey:'health', metricKey:'p95', metricLabel:'Latency'}]])
+`
+const frameworkCheck = `
+  absent('three', '@kgdiff/core')
+  for (const text of ['data-tone="warning"', '382ms', 'Latency']) assert.ok(html.includes(text), text)
+  assert.ok(styles.includes('.ec-business-value'))
+  for (const text of ['<svg', 'Orders', 'Payments', 'data-port-id="order"', 'data-input-id="pay"', 'data-port-name="refund"', 'data-edge-id="call"', 'data-routing="orthogonal"']) {
+    assert.ok(html.includes(text), 'Missing workspace SSR content ' + text)
+  }
+  for (const selector of ['.ec-surface', '.ec-node', '.eco-canvas']) assert.ok(styles.includes(selector), selector)
+`
+const react = ['react', 'react-dom', '@types/react', '@types/react-dom']
+try {
+  for (const id of Object.keys(packages)) pack(id)
+
+  verify('headless', ['core'], [], graph + `
+    import { layoutWorkspace, shortestPath, validate, validateWorkspaceConnection, createWorkspaceNodeCatalog, reconnectWorkspaceRelation, workspaceBusinessCard } from '@dtjoy-graph/core/headless'
+    import { layoutWorkspace as shared } from '@dtjoy-graph/core/workspace'
+    absent('vue', 'react', 'three', '@kgdiff/core')
+    assert.deepEqual(validate(data), [])
+    assert.equal(workspaceBusinessCard(data.nodes[1],nodeStyles.get('pay')).tone, 'warning')
+    assert.equal(createWorkspaceNodeCatalog().length, 8)
+    assert.equal(reconnectWorkspaceRelation(data, 'call', 'pay', 'order', {acyclic:true}).ok, true)
+    assert.equal(validateWorkspaceConnection(data, 'pay', 'order', { acyclic:true }).code, 'cycle')
+    assert.deepEqual(shortestPath(data, {source:'order',target:'pay'}), {nodes:['order','pay'],relations:['call']})
+    assert.deepEqual(layoutWorkspace(data), shared(data))
+    assert.ok(shared(data).get('order').x < shared(data).get('pay').x)
+    assert.ok(css('@dtjoy-graph/core/workspace.css').includes('.ec-node'))
+    await import('@dtjoy-graph/core/workspace-worker')
+  `, { 'headless.ts': `
+    import { shortestPath, type GraphPath, type StrataData } from '@dtjoy-graph/core/headless'
+    export const path = (data: StrataData): GraphPath | null => shortestPath(data, {source:'order',target:'pay'})
+  ` }, false)
+
+  verify('image', ['workspace-image'], [], `
+    import { exportWorkspaceImage, WorkspaceImageError } from '@dtjoy-graph/workspace-image'
+    absent('vue', 'react', 'three', '@dtjoy-graph/core')
+    await assert.rejects(exportWorkspaceImage(null), error =>
+      error instanceof WorkspaceImageError && error.code === 'invalid-target')
+  `, { 'image.ts': fixture('check-image.ts') })
+
+  verify('vue', ['vue'], ['vue'], graph + `
+    import { h, createSSRApp } from 'vue'
+    import { renderToString } from 'vue/server-renderer'
+    import { WorkspaceCanvas } from '@dtjoy-graph/vue/workspace'
+    absent('react', 'react-dom')
+    const styles = css('@dtjoy-graph/vue/workspace.css')
+    assert.ok(styles.includes('.ec-minimap'))
+    const html = await renderToString(createSSRApp({
+      render: () => h(WorkspaceCanvas, { data, nodeStyles, minimap:true, routing:'orthogonal', readOnly:false, onConnect() {}, connectionRules:{ acyclic:true } }),
+    }))
+    assert.ok(html.includes('class="ec-minimap"'))
+  ` + frameworkCheck, { 'vue.ts': `
+    import { h } from 'vue'
+    import { WorkspaceCanvas, type WorkspaceCanvasProps } from '@dtjoy-graph/vue/workspace'
+    import '@dtjoy-graph/vue/workspace.css'
+    export const draw = (data: WorkspaceCanvasProps['data']) => h(WorkspaceCanvas, {data,minimap:true,readOnly:false,connectionRules:{acyclic:true},onConnect:(_a,_b,ports)=>void ports?.sourcePort,onConnectRejected:issue=>void issue.code})
+  ` })
+
+  verify('react', ['react'], react, graph + `
+    import { createElement } from 'react'
+    import { renderToStaticMarkup } from 'react-dom/server'
+    import { WorkspaceCanvas } from '@dtjoy-graph/react/workspace'
+    absent('vue')
+    const styles = css('@dtjoy-graph/react/workspace.css')
+    const html = renderToStaticMarkup(createElement(WorkspaceCanvas, {data,view:{positions:new Map(),nodeStyles},routing:'orthogonal',readOnly:false,onConnect() {},connectionRules:{ acyclic:true }}))
+  ` + frameworkCheck, { 'react.ts': `
+    import { createElement } from 'react'
+    import { WorkspaceCanvas, type WorkspaceCanvasProps } from '@dtjoy-graph/react/workspace'
+    import '@dtjoy-graph/react/workspace.css'
+    export const draw = (data: WorkspaceCanvasProps['data']) => createElement(WorkspaceCanvas, {data,readOnly:false,connectionRules:{allowParallel:false},onConnect:(_a,_b,ports)=>void ports?.sourcePort,onConnectRejected:issue=>void issue.code})
+  ` })
+
+  verify('plugins', ['core', 'vue', 'react'], [
+    ...react, 'vue', 'three', '@types/three', '@kgdiff/core', '@kgdiff/scene', '@kgdiff/compute',
+  ], `
+    import { Strata } from '@dtjoy-graph/core'
+    import { pathPlugin } from '@dtjoy-graph/core/path'
+    import { auditPlugin } from '@dtjoy-graph/core/audit'
+    import { diffPlugin } from '@dtjoy-graph/core/diff'
+    import { buildModel } from '@dtjoy-graph/core/internals'
+    import { createStateStore } from '@dtjoy-graph/core/bindings'
+    import { StrataCanvas as ReactCanvas } from '@dtjoy-graph/react'
+    import { StrataCanvas as VueCanvas } from '@dtjoy-graph/vue'
+    import { PathList } from '@dtjoy-graph/react/path'
+    import { DiffPanel } from '@dtjoy-graph/react/diff'
+    import { AuditPanel } from '@dtjoy-graph/react/audit'
+    for (const fn of [Strata, buildModel, createStateStore, PathList, DiffPanel, AuditPanel]) {
+      assert.equal(typeof fn, 'function')
+    }
+    assert.ok(ReactCanvas && VueCanvas)
+    assert.deepEqual([pathPlugin().name,auditPlugin().name,diffPlugin().name], ['path','audit','diff'])
+    assert.ok(css('@dtjoy-graph/react/styles.css').includes('.kgs-panel'))
+  `, { 'check.ts': fixture('check.ts'), 'check-vue.ts': fixture('check-vue.ts'), 'shared.ts': `
+    import '@dtjoy-graph/core/workspace.css'
+    export { workspaceTokens } from '@dtjoy-graph/core/workspace'
+    export { createStateStore } from '@dtjoy-graph/core/bindings'
+  ` })
+} finally {
+  rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
+}

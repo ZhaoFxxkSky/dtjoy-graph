@@ -1,0 +1,435 @@
+#!/usr/bin/env node
+// 构建后检查库的产物（先跑 pnpm build）：
+// - 每个入口的 js 和 d.ts 齐全，React 和 Vue 的样式入口均可按包名解析
+// - 仅 diff 入口引用 kgdiff，headless 和 SVG 工作区均不引用 three
+// - React 和 Vue 的入口各自从外部引入框架，互相隔离，核心不依赖任何框架
+// - 核心入口的 js 不转出底层入口的运行时（buildModel、Styler……）
+// - three 没被打进来；没有 .wasm
+// - 布局的 Web Worker（dist/layout/worker.js）自成一体，引用它的地方写成打包器都认的 new Worker(new URL(…, import.meta.url))
+// - 类型声明按包名能解析（bundler 和 NodeNext 两种模式），path 插件的模块增强仍然成立
+// - .d.ts 里没有只有新版本才认的写法：带泛型参数的类型化数组（Float32Array<ArrayBuffer> 要 TS ≥ 5.7）、
+//   three 的 Object3DEventMap（Scene<…>、Group<…> 在 @types/three < 0.184 下不是泛型）
+// - 公开入口的类型声明里没有汉字：使用者在编辑器里悬停看到的是英文（dtjoy-graph/internals 不算）
+// - pnpm pack 要打进包里的只有 dist（js、d.ts、React 面板的 css）、README（英文和中文）、LICENSE、CHANGELOG、package.json
+import { runTool } from './run-tool.mjs'
+import { deepStrictEqual, rejects } from 'node:assert'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, posix, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const DIST = join(ROOT, 'dist')
+const CORE_ENTRIES = ['index', 'headless', 'internals', 'path/index', 'diff/index', 'audit/index']
+const WORKSPACE = 'react/workspace'
+const VUE = 'vue/index'
+const VUE_WORKSPACE = 'vue/workspace'
+const VUE_MINIMAP = 'vue/workspace-minimap'
+const WORKER = 'workspace-layout.worker'
+const IMAGE = 'workspace-image'
+const VUE_ENTRIES = [VUE, VUE_WORKSPACE]
+const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE]
+const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE]
+const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
+// 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
+// Workspace v1 also validates the three optional business field bindings.
+const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512
+const BUSINESS_BYTES = 2_304
+// 按构建后的源码分段单独核算，新增功能不能挤占旧入口的预算。
+const CANVAS_TOOLS = ['workspace-routing', 'workspace-align', 'workspace-copy', 'workspace-templates']
+const CANVAS_TOOLS_BYTES = 17_000
+const CONSTRAINTS = ['workspace-catalog', 'workspace-connections', 'workspace-ports', 'workspace-port-route']
+// Includes the two-sided port router and reconnect validation.
+const CONSTRAINT_BYTES = 10_500
+const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge']
+const WORKSPACE_SYNC_BYTES = 12_500
+// Native SVG business renderers have separate allowances from the shared reader.
+const WORKSPACE_BYTES = 60_000 + 2_048
+const VUE_BYTES = 12_000
+// 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
+// The registry and port bindings share the canvas gesture handlers.
+const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536
+// 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
+const VUE_DECORATION_BYTES = 6_500
+const VUE_MINIMAP_BYTES = 5_500
+const VUE_PORTS = 'vue/workspace-connections'
+const VUE_PORTS_BYTES = 5_000 + 2_600
+const IMAGE_BYTES = 10_500
+
+const failures = []
+const fail = (msg) => failures.push(msg)
+const read = (p) => readFileSync(p, 'utf8')
+
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)]))
+}
+
+if (!existsSync(DIST)) {
+  console.error('dist/ 不存在：先跑 pnpm build')
+  process.exit(1)
+}
+
+// 1. 入口都在
+const manifest = JSON.parse(read(join(ROOT, 'package.json')))
+for (const e of ENTRIES) {
+  for (const ext of ['.js', '.d.ts']) if (!existsSync(join(DIST, e + ext))) fail(`缺 dist/${e}${ext}`)
+}
+for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE]]) {
+  if (import.meta.resolve('dtjoy-graph/' + name) !== new URL('../dist/' + target + '.js', import.meta.url).href ||
+      manifest.exports['./' + name]?.types !== './dist/' + target + '.d.ts') fail(`dtjoy-graph/${name} 入口或类型指向错误`)
+}
+for (const css of STYLES) {
+  const file = join(DIST, css)
+  if (!existsSync(file) || !read(file).trim()) fail(`样式表缺失或为空 dist/${css}`)
+  else if (css.endsWith('/workspace.css')) {
+    const source = read(file)
+    const selectors = ['.ec-surface', '.ec-node', '.ec-guide', '.eco-surface', '.eco-canvas', '.ec-business-status', '.ec-business-value']
+    if (css.startsWith('vue/')) selectors.push('.ec-surface.ec-vue', '.ec-minimap', '.ec-map-window')
+    for (const selector of selectors) {
+      if (!source.includes(selector)) fail(`dist/${css} 缺少 ${selector} 样式`)
+    }
+  }
+  const declaration = css.replace(/\.css$/, css.endsWith('/workspace.css') ? '-css.d.ts' : '.d.ts')
+  if (manifest.exports['./' + css]?.types !== './dist/' + declaration) fail(`样式类型 dtjoy-graph/${css} 指向错误`)
+  if (import.meta.resolve('dtjoy-graph/' + css) !== new URL('../dist/' + css, import.meta.url).href)
+    fail(`样式入口 dtjoy-graph/${css} 指向错误`)
+}
+
+// 按使用者的包名解析运行时入口，防止公开函数只出现在声明文件中。
+for (const entry of ['dtjoy-graph', 'dtjoy-graph/headless']) {
+  try {
+    const api = await import(entry)
+    if ('exportWorkspaceImage' in api) fail(`${entry} 不应包含可选的图片导出入口`)
+    for (const name of [
+      'createAnalysisIndex', 'shortestPath', 'findCycles', 'createGraphEditor',
+      'createGraphWorkspace', 'readGraphWorkspace', 'createWorkspaceHistory', 'layoutWorkspace',
+      'workspaceTokens', 'createWorkspacePatchStore', 'createWorkspaceLayoutRunner',
+      'createWorkspaceRouter', 'snapWorkspace', 'alignWorkspace', 'copyWorkspaceSelection', 'workspaceNodeTemplates', 'createWorkspaceNodeCatalog', 'validateWorkspaceConnection', 'reconnectWorkspaceRelation', 'workspacePortRoute',
+      'createHttpWorkspaceStorage', 'createWorkspaceSync', 'mergeGraphWorkspaces',
+    ]) {
+      if (typeof api[name] !== 'function') fail(`${entry} 缺少运行时函数 ${name}`)
+    }
+    // 旧版同样导出这两个函数。通过 JSON 往返确认产物保留 v1 的扩展字段。
+    const data = {
+      version: 2, layers: [{ id: 'service', name: 'Services' }],
+      nodes: ['billing', 'payments'].map(id => ({ id, layer: 'service', label: id })),
+      relations: [{ id: 'pay', source: 'billing', target: 'payments' }],
+    }
+    const view = {
+      positions: api.layoutWorkspace(data, { mode: 'layered', direction: 'LR' }), theme: 'ocean',
+      nodeStyles: new Map([['payments', { template: 'detail', icon: 'service' }]]),
+      edgeStyles: new Map([['pay', { pattern: 'dashed', flow: 'slow' }]]),
+      frames: new Map([['checkout', { title: 'Checkout', color: '#0369ad', members: ['billing', 'payments'] }]]),
+    }
+    deepStrictEqual(new Set(view.positions.keys()), new Set(['billing', 'payments']))
+    const runner = api.createWorkspaceLayoutRunner()
+    try {
+      deepStrictEqual(await runner.run(data), { engine: 'main', positions: view.positions })
+    } finally {
+      runner.dispose()
+    }
+    const file = JSON.parse(JSON.stringify(api.createGraphWorkspace(data, view)))
+    deepStrictEqual(api.readGraphWorkspace(file), { data, view })
+    deepStrictEqual(Object.hasOwn(file, 'routing'), false)
+    for (const routing of ['curve', 'orthogonal']) {
+      const routed = JSON.parse(JSON.stringify(api.createGraphWorkspace(data, { ...view, routing })))
+      deepStrictEqual(routed, { ...file, routing })
+      deepStrictEqual(api.readGraphWorkspace(routed), { data, view: { ...view, routing } })
+    }
+    const boxes = new Map([...view.positions].map(([id, p]) => [id, { ...p, w: 146, h: 60 }]))
+    const line = api.createWorkspaceRouter(boxes)('billing', 'payments')
+    deepStrictEqual(line.blocked, false)
+    deepStrictEqual(line.end, line.points.at(-1))
+    deepStrictEqual(api.snapWorkspace(boxes, ['billing'], { x: 0, y: 5 }).delta, { x: 0, y: 0 })
+    deepStrictEqual(api.alignWorkspace(boxes, ['billing', 'payments'], 'top'), view.positions)
+    const copy = api.copyWorkspaceSelection(data, view, ['billing', 'payments'])
+    deepStrictEqual(api.createGraphEditor(data).apply(copy.edits).relations.length, 2)
+    deepStrictEqual(api.workspaceNodeTemplates().some(t => t.type === 'service'), true)
+    deepStrictEqual(api.createWorkspaceNodeCatalog(), api.workspaceNodeTemplates())
+    const storage = api.createHttpWorkspaceStorage('/board', {
+      async fetch(url, init) {
+        deepStrictEqual(url, '/board')
+        if (init.method === 'GET') return Response.json(file, { headers: { ETag: '"1"' } })
+        deepStrictEqual(init.method, 'PUT')
+        deepStrictEqual(new Headers(init.headers).get('If-Match'), '"1"')
+        deepStrictEqual(JSON.parse(init.body), { ...file, theme: 'orchid', routing: 'orthogonal' })
+        return new Response(null, { status: 204, headers: { ETag: '"2"' } })
+      },
+    })
+    const sync = api.createWorkspaceSync(await storage.load(), storage)
+    const merge = api.mergeGraphWorkspaces(file, { ...file, theme: 'orchid' }, { ...file, routing: 'orthogonal' })
+    deepStrictEqual(merge.conflicts, [])
+    sync.edit(merge.workspace)
+    await sync.save()
+    deepStrictEqual(sync.snapshot().base.version, '"2"')
+    deepStrictEqual(sync.snapshot().dirty, false)
+  } catch (e) {
+    fail(`${entry} 运行时检查失败，${e.message}`)
+  }
+}
+
+// The browser exporter must be safe to import in an SSR process without a DOM.
+try {
+  const image = await import('dtjoy-graph/workspace-image')
+  deepStrictEqual(typeof image.exportWorkspaceImage, 'function')
+  deepStrictEqual(typeof image.WorkspaceImageError, 'function')
+  await rejects(image.exportWorkspaceImage(null), error =>
+    error instanceof image.WorkspaceImageError && error.code === 'invalid-target')
+} catch (e) {
+  fail(`dtjoy-graph/workspace-image 在 Node 中检查失败，${e.message}`)
+}
+
+for (const name of [WORKSPACE, VUE_WORKSPACE]) {
+  const entry = 'dtjoy-graph/' + name
+  try {
+    const workspace = await import(entry)
+    if ('exportWorkspaceImage' in workspace) fail(`${entry} 不应包含可选的图片导出入口`)
+    for (const component of ['WorkspaceCanvas', 'WorkspaceOverview']) {
+      if (!workspace[component]) fail(`${entry} 缺少运行时组件 ${component}`)
+    }
+    if (typeof workspace.workspaceTokens !== 'function') fail(`${entry} 缺少 workspaceTokens`)
+  } catch (e) {
+    fail(`无法加载 ${entry}，${e.message}`)
+  }
+}
+
+/** 去掉注释：注释里的用法示例不算 */
+const stripComments = (code) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1')
+
+/** 一个文件里静态和动态引入的来源 */
+function specifiersOf(code) {
+  const src = stripComments(code)
+  const out = []
+  for (const m of src.matchAll(/(?:^|[\s;}])(?:import|export)\s[^'";]*?\sfrom\s*['"]([^'"]+)['"]/g)) out.push(m[1])
+  for (const m of src.matchAll(/\bimport\s*\(?\s*['"]([^'"]+)['"]/g)) out.push(m[1])
+  for (const m of src.matchAll(/\bdeclare\s+module\s+['"](\.[^'"]*)['"]/g)) out.push(m[1])
+  return out
+}
+
+/** 从一个产物文件出发，顺着相对引入走到的所有文件 */
+function closure(file, ext) {
+  const seen = new Set()
+  const visit = (f) => {
+    if (seen.has(f)) return
+    seen.add(f)
+    for (const spec of specifiersOf(read(f))) {
+      if (!spec.startsWith('.')) continue
+      const base = resolve(dirname(f), spec)
+      const cand = [base.replace(/\.js$/, ext), `${base}${ext}`, join(base, `index${ext}`)].find((c) => existsSync(c) && statSync(c).isFile())
+      if (!cand) fail(`${relative(ROOT, f)} 引入的 ${spec} 在 dist 里找不到`)
+      else visit(cand)
+    }
+  }
+  visit(file)
+  return [...seen]
+}
+
+// 2. 声明和 JS 分别追踪，防止可选框架依赖从类型声明泄漏到其他入口。
+const isReact = (s) => /^(?:@types\/)?(react|react-dom)(\/|$)/.test(s)
+const isVue = (s) => /^(vue|@vue)(\/|$)/.test(s)
+const isThree = (s) => /^(three|@types\/three)(\/|$)/.test(s)
+const isDiff = (s) => s.startsWith('@kgdiff/')
+const runtime = new Map()
+for (const e of ENTRIES) {
+  for (const ext of ['.js', '.d.ts']) {
+    const f = join(DIST, e + ext)
+    if (!existsSync(f)) continue
+    const files = closure(f, ext)
+    if (e !== IMAGE && files.includes(join(DIST, IMAGE + ext))) fail(`dist/${e}${ext} 依赖了可选的图片导出入口`)
+    const external = new Set()
+    for (const file of files) {
+      for (const spec of specifiersOf(read(file))) {
+        if (spec.startsWith('.')) continue
+        external.add(spec)
+        if ((!REACT_ENTRIES.includes(e) && isReact(spec)) ||
+            (!VUE_ENTRIES.includes(e) && isVue(spec)) ||
+            (['headless', WORKSPACE, VUE_WORKSPACE].includes(e) && isThree(spec)) ||
+            e === WORKER || e === IMAGE ||
+            (e !== 'diff/index' && e !== 'react/diff' && isDiff(spec))) {
+          fail(`dist/${e}${ext} 经 ${relative(DIST, file)} 引入了 ${spec}`)
+        }
+      }
+    }
+    if (ext !== '.js') continue
+    runtime.set(e, files)
+    const requirePeer = (name, check) => {
+      if (![...external].some(check)) fail(`dist/${e}.js 没有从外部引入 ${name}`)
+    }
+    if (REACT_ENTRIES.includes(e)) requirePeer('react', isReact)
+    if (VUE_ENTRIES.includes(e)) requirePeer('vue', s => s === 'vue')
+    if (e === 'diff/index' || e === 'react/diff') requirePeer('@kgdiff/*', isDiff)
+  }
+}
+// 核心入口不转出底层入口的运行时：只画图的人拿不到 buildModel、Styler 这些不受 semver 保护的东西
+{
+  const f = join(DIST, 'index.d.ts')
+  if (existsSync(f)) {
+    const code = stripComments(read(f))
+    for (const name of ['buildModel', 'nodeColor', 'magnitudeOf', 'Styler', 'StyleState', 'StrataRenderer', 'RendererBase', 'composeFrame', 'fadePresence', 'Model'])
+      if (new RegExp(`\\b${name}\\b`).test(code)) fail(`dist/index.d.ts 转出了底层的 ${name}（应当只在 dtjoy-graph/internals）`)
+    if (/internals/.test(code)) fail('dist/index.d.ts 引了 internals')
+  }
+}
+// 3. three、kgdiff 没被打进来，没有 wasm
+const all = walk(DIST)
+const js = all.filter((f) => f.endsWith('.js'))
+const bytesOf = files => files.reduce((n, f) => n + statSync(f).size, 0)
+const jsBytes = bytesOf(js)
+const existing = new Set(ENTRIES.filter(e => e !== WORKSPACE && e !== IMAGE && !VUE_ENTRIES.includes(e)).flatMap(e => runtime.get(e) ?? []))
+const extra = e => new Set((runtime.get(e) ?? []).filter(f => !existing.has(f)))
+const workspaceFiles = extra(WORKSPACE)
+const vueFiles = extra(VUE)
+const vueWorkspaceFiles = extra(VUE_WORKSPACE)
+const imageFiles = extra(IMAGE)
+const baseFiles = js.filter(f => !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f))
+// 算法与旧逻辑共用分块。只扣除已命名的模块，其他内容（包括导出和无标记的代码）留在原预算。
+const sourceSizes = new Map()
+for (const file of [...baseFiles, ...vueWorkspaceFiles]) {
+  const code = read(file)
+  const sources = [...code.matchAll(/^\/\/ (packages\/[^\r\n]+)$/gm)]
+  for (const [i, source] of sources.entries()) {
+    const bytes = Buffer.byteLength(code.slice(source.index, sources[i + 1]?.index))
+    sourceSizes.set(source[1], (sourceSizes.get(source[1]) ?? 0) + bytes)
+  }
+}
+const sourceBytes = names => names.reduce((sum, name) => sum + (sourceSizes.get('packages/' + (name.startsWith('vue/') ? 'vue/src/' + name.slice(4) : 'core/src/' + name) + '.ts') ?? 0), 0)
+const decorationBytes = sourceBytes(['vue/workspace-decorations'])
+const minimapBytes = sourceBytes([VUE_MINIMAP])
+const portsBytes = sourceBytes([VUE_PORTS])
+if (!portsBytes) fail('Missing Vue connection ports in build report')
+if (!decorationBytes) fail('Missing Vue decorations in build report')
+if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
+const toolsBytes = sourceBytes(CANVAS_TOOLS)
+const businessBytes = sourceBytes(['workspace-business'])
+if (!businessBytes) fail('Missing workspace business reader in build report')
+const constraintBytes = sourceBytes(CONSTRAINTS)
+if (!constraintBytes) fail('Missing workspace catalog or connection checks')
+const syncBytes = sourceBytes(WORKSPACE_SYNC)
+if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
+for (const [name, size, limit] of [
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - syncBytes - constraintBytes - businessBytes, BASE_BYTES],
+  ['业务卡片读值与文本裁切', businessBytes, BUSINESS_BYTES],
+  ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
+  ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
+  ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
+  [WORKSPACE, bytesOf([...workspaceFiles]), WORKSPACE_BYTES],
+  [VUE, bytesOf([...vueFiles]), VUE_BYTES],
+  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes, VUE_WORKSPACE_BYTES],
+  ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
+  ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
+  ['Vue 小地图', minimapBytes, VUE_MINIMAP_BYTES],
+  [IMAGE, bytesOf(runtime.get(IMAGE) ?? []), IMAGE_BYTES],
+]) {
+  console.log(`  ${name} 预算 ${size} / ${limit} 字节`)
+  if (size > limit) fail(`${name} 占 ${size} 字节，超过预算 ${limit}`)
+}
+const THREE_IMPL = [/class\s+WebGLRenderer\b/, /function\s+WebGLRenderer\s*\(/, /\bREVISION\s*=\s*['"]\d+/, /class\s+OrbitControls\b/, /class\s+EffectComposer\b/]
+const KGDIFF_IMPL = [/WebAssembly\.(instantiate|compile)/]
+const REACT_IMPL = [/__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE/, /__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED/, /Symbol\.for\(['"]react\.element['"]\)/]
+const VUE_IMPL = [/__VUE_HMR_RUNTIME__/, /__VUE_INSTANCE_SETTERS__/, /__VUE_OPTIONS_API__/]
+for (const f of js) {
+  const code = read(f)
+  for (const re of [...THREE_IMPL, ...KGDIFF_IMPL, ...REACT_IMPL, ...VUE_IMPL]) if (re.test(code)) fail(`${relative(ROOT, f)} 里有外部包的实现代码（${re}）`)
+}
+const wasm = all.filter((f) => f.endsWith('.wasm'))
+if (wasm.length) fail(`dist 里有 wasm：${wasm.map((f) => relative(ROOT, f)).join(', ')}`)
+
+// 3b. 布局的 Web Worker：单独一个文件，不引别的文件（d3-force 打在里面），引用它的写法是打包器都认的那种
+{
+  const worker = join(DIST, 'layout/worker.js')
+  if (!existsSync(worker)) fail('缺 dist/layout/worker.js（布局的 Web Worker）')
+  else {
+    if (!read(worker).includes('Copyright 2010-2026 Mike Bostock')) fail('布局 Worker 缺少 D3 许可声明')
+    const spec = specifiersOf(read(worker))
+    if (spec.length) fail(`dist/layout/worker.js 引了别的文件（${spec.join(', ')}）：它要自成一体，用的人的打包器只把它当一个文件拷走`)
+    if (!/forceSimulation|function\s+simulation|alphaDecay/.test(read(worker))) fail('dist/layout/worker.js 里没有 d3-force：布局没打进去？')
+  }
+  const refs = js.filter((f) => read(f).includes('new Worker('))
+  const plain = /new Worker\(new URL\("\.\.\/layout\/worker\.js", import\.meta\.url\), \{\s*type: "module"/
+  if (refs.length !== 1 || !plain.test(read(refs[0])) || dirname(refs[0]) !== join(DIST, 'chunks'))
+    fail(`引用布局 worker 的地方应当正好一处、在 dist/chunks/ 里、写成 new Worker(new URL("../layout/worker.js", import.meta.url), { type: "module" })：${refs.map((f) => relative(DIST, f)).join(', ') || '没有'}`)
+}
+
+// 4. 类型按包名解析，模块增强成立。两种解析方式都查：打包工具（bundler）和 Node 的 ESM（NodeNext，要求相对引入带扩展名）
+for (const [mode, config] of [
+  ['bundler', 'tsconfig.json'],
+  ['NodeNext', 'tsconfig.nodenext.json'],
+]) {
+  try {
+    execFileSync(process.execPath, [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(ROOT, 'scripts/pack-types', config)], {
+      cwd: ROOT,
+      stdio: 'pipe',
+    })
+  } catch (e) {
+    fail(`按包名检查类型失败（moduleResolution: ${mode}）：\n${(e.stdout?.toString() ?? '') + (e.stderr?.toString() ?? '')}`)
+  }
+}
+
+// 4b. 声明里不带只有新版 TypeScript / @types/three 才认的写法（scripts/compat-types.mjs 在真实的版本组合上查）
+const TYPED_ARRAY_GENERIC = /\b(?:Float32|Float64|Int8|Int16|Int32|Uint8|Uint8Clamped|Uint16|Uint32|BigInt64|BigUint64)Array</
+const dts = all.filter((f) => f.endsWith('.d.ts'))
+for (const f of dts) {
+  const code = stripComments(read(f))
+  if (TYPED_ARRAY_GENERIC.test(code)) fail(`${relative(ROOT, f)} 里有带泛型的类型化数组（${code.match(TYPED_ARRAY_GENERIC)[0]}…）：TS < 5.7 不认，在源码里显式标注成不带泛型的类型`)
+  if (/Object3DEventMap/.test(code)) fail(`${relative(ROOT, f)} 里有 three 的 Object3DEventMap：@types/three < 0.184 下 Scene、Group 不是泛型，在源码里显式标注成 Scene / Group`)
+}
+
+// 4c. 公开入口的声明里没有汉字（注释也算：编辑器悬停显示的就是注释）。dtjoy-graph/internals 和只在内部用的文件不查
+const PUBLIC_DTS = [
+  'ripple/index', 'analysis', 'editor', 'workspace', 'workspace-history', 'workspace-layout',
+  'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',
+  ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',
+  WORKSPACE, 'react/overview', 'react/workspace-css', VUE, VUE_WORKSPACE, 'vue/workspace-css', 'vue/workspace-decorations', VUE_MINIMAP, VUE_PORTS,
+  'index', 'headless', 'impact', 'impact-report', 'impact-badges', 'impact-diff', 'impact-groups', 'neighborhood', 'search', 'engine/index', 'engine/types', 'plugin', 'types', 'locale', 'theme', 'resolve', 'layout/index', 'layout/strata', 'layout/children', 'layout/union', 'layout-io', 'stage', 'bridge',
+  'path/index', 'path/steps', 'diff/index', 'diff/adapter', 'audit/index', 'audit/compute', 'react/index', 'react/canvas', 'react/search', 'react/context', 'react/panels', 'bindings/store', 'bindings/workspace', 'react/path', 'react/diff', 'react/audit', 'react/styles',
+]
+const HAN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
+for (const e of PUBLIC_DTS) {
+  const f = join(DIST, `${e}.d.ts`)
+  if (!existsSync(f)) {
+    fail(`缺 dist/${e}.d.ts（公开声明的清单要跟着源码改）`)
+    continue
+  }
+  const lines = read(f).split('\n')
+  const bad = lines.map((l, i) => [i + 1, l]).filter(([, l]) => HAN.test(l))
+  if (bad.length) fail(`dist/${e}.d.ts 里有汉字（公开接口的 JSDoc 要用英文）：\n${bad.slice(0, 5).map(([n, l]) => `      ${n}: ${l.trim()}`).join('\n')}`)
+}
+
+// 5. 包里只有该有的东西
+// README.zh-CN.md 是中文版的 README：pnpm pack 按 README* 自动带上它
+const ALLOWED = [/^package\.json$/, /^README(\.zh-CN)?\.md$/, /^LICENSE$/, /^CHANGELOG\.md$/, /^THIRD_PARTY_NOTICES\.md$/, /^dist\/.+\.(js|d\.ts)$/, /^dist\/react\/(styles|workspace)\.css$/, /^dist\/vue\/workspace\.css$/]
+const REQUIRED = [
+  'package.json', 'README.md', 'README.zh-CN.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+  ...STYLES.map(css => 'dist/' + css), 'dist/react/styles.d.ts', 'dist/react/workspace-css.d.ts', 'dist/layout/worker.js',
+  'dist/analysis.d.ts', 'dist/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
+  'dist/workspace-layout.d.ts', 'dist/react/overview.d.ts',
+  'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
+  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC].map(name => 'dist/' + name + '.d.ts'),
+  ...new Set([...runtime.values()].flat().map(f => relative(ROOT, f).split('\\').join(posix.sep))),
+  ...ENTRIES.flatMap((e) => [`dist/${e}.js`, `dist/${e}.d.ts`]),
+]
+let packed = []
+try {
+  const out = runTool('pnpm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  packed = JSON.parse(out.slice(out.indexOf('{'))).files.map((f) => f.path.split('\\').join(posix.sep))
+} catch (e) {
+  fail(`pnpm pack --dry-run 失败：${e.message}`)
+}
+const stray = packed.filter((p) => !ALLOWED.some((re) => re.test(p)))
+if (stray.length) fail(`包里有不该有的文件：${stray.join(', ')}`)
+for (const r of REQUIRED) if (packed.length && !packed.includes(r)) fail(`包里缺 ${r}`)
+
+// 报告
+console.log(`dist 里的 js 共 ${(jsBytes / 1024).toFixed(1)} KiB，包里 ${packed.length} 个文件`)
+for (const e of ENTRIES) {
+  const f = join(DIST, `${e}.js`)
+  if (!existsSync(f)) continue
+  const bytes = bytesOf(runtime.get(e))
+  console.log(`  ${`${e}.js`.padEnd(18)} 连同共用块 ${(bytes / 1024).toFixed(1).padStart(6)} KiB`)
+}
+if (failures.length) {
+  console.error(`\ncheck:pack 失败（${failures.length} 处）：`)
+  for (const f of failures) console.error(`  - ${f}`)
+  process.exit(1)
+}
+console.log('check:pack 通过')

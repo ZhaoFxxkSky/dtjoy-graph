@@ -1,0 +1,40 @@
+.im-file, .im-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px;
+  border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; background: var(--soft);
+}
+.im-file { margin: 14px 0 10px; font-size: 13px; flex-wrap: wrap; }
+.im-file strong { flex: 1 1 110px; min-width: 0; }
+.im-file span, .im-toggle span:nth-child(2) { font-size: 12px; color: var(--muted); }
+.im-toggle { text-align: left; font-weight: 600; }
+.im-toggle:enabled:hover, .im-toggle[aria-expanded="true"] { border-color: var(--accent); }
+.im-toggle:disabled, .ex-import button:disabled { opacity: .6; }
+.im-toggle span:first-child { flex-shrink: 0; }
+.im-toggle span:nth-child(2) { font-weight: 400; }
+.im-toggle span:last-child { margin-left: auto; font-size: 19px; line-height: 1; color: var(--accent); }
+.ex-import[data-mapping="true"] textarea { min-height: 60px; height: 64px; margin-top: 12px; }
+.im-mapping fieldset {
+  min-width: 0; margin: 14px 0 6px; padding: 0; border: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px;
+}
+.im-mapping legend { font: 600 13px/1.5 monospace; color: var(--accent); padding: 0; margin-bottom: 5px; }
+.im-mapping label { min-width: 0; font-size: 13px; color: var(--muted); }
+.im-mapping i { color: var(--accent); font-style: normal; }
+.im-mapping :is(select,input) {
+  display: block; width: 100%; min-width: 0; height: 36px; margin-top: 4px; padding: 0 7px; text-overflow: ellipsis;
+  font: inherit; color: inherit; background: var(--base); border-radius: 7px; border: 1px solid var(--line);
+}
+.im-mapping :is(select,input):valid { color: var(--accent); }
+.im-mapping input:focus-visible { outline: 2px solid var(--accent); }
+.im-mapping small { margin-top: 10px; }
+.im-preview { padding: 12px; margin: 12px 0; border-radius: 9px; background: var(--base); font-size: 13px; line-height: 1.55; }
+.im-preview small { margin: 2px 0 8px; }
+.im-preview b { display: block; margin-top: 8px; color: var(--muted); }
+.im-preview code { color: var(--accent); margin-right: 4px; }
+.im-feedback { scroll-margin-bottom: 70px; }
+.ex-import [role="alert"], .ex-import [role="status"] { margin: 10px 0 0; font-size: 13px; }
+.ex-import .ex-foot { position: sticky; bottom: -22px; background: var(--panel); padding: 10px 0; margin-top: 6px; }
+@media (max-width: 600px) {
+  .ex-import .ex-foot { bottom: -16px; }
+  .ex-import .ex-foot .ex-btn { flex: 0 0 auto; padding-inline: 14px; }
+  .im-mapping :is(select,input) { height: 40px; }
+}

@@ -1,0 +1,140 @@
+body { margin:0; font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif }
+.lf {
+  --line:color-mix(in srgb, var(--edge) 62%,var(--card)); --ok:#00856f; --warn:#bd5811;
+  color:var(--ink); background:color-mix(in srgb,var(--base) 60%,var(--line)); min-height:100svh; padding-bottom:28px;
+}
+.lf[data-dark=true] { color-scheme:dark; --ok:#50d9af; --warn:#ffae67; background:var(--base) }
+.lf * { box-sizing:border-box }
+.lf :is(h1,h2,h3,p){ margin:0 }
+.lf code,.lf-reading { font-variant-numeric:tabular-nums }
+.lf header { border-bottom:1px solid var(--line); background:var(--card) }
+.lf-wrap { max-width:1560px; margin:auto; padding-inline:clamp(20px,4.5vw,80px) }
+:where(.lf) :is(.lf-bar,.lf-brand,.lf-tools,.lf-head,.lf-mapbar,.lf-tabs,.lf-state,.lf-legend,.lf-legend span,.lf-title,.lf-reading,.lf-caption,.lf-log,.lf-log>div,button) { display:flex; align-items:center }
+.lf :is(.lf-bar,.lf-head,.lf-mapbar,.lf-title,.lf-caption) { justify-content:space-between; gap:14px }
+.lf-bar { min-height:70px }
+.lf-brand { font-weight:700; font-size:21px; letter-spacing:-.65px; gap:10px }
+.lf-brand svg { color:var(--ink-accent) }
+.lf-brand span { font-size:13px; font-weight:500; margin-left:10px; padding-left:17px; border-left:1px solid var(--line); letter-spacing:.2px; color:var(--dim) }
+.lf-tools { gap:10px }
+.lf button,.lf select { font:inherit; font-size:13px; font-weight:550; color:inherit; background:var(--card); border:1px solid var(--edge);
+  cursor:pointer; height:38px; gap:8px; padding:0 14px; border-radius:8px; justify-content:center; white-space:nowrap }
+.lf select { padding:0 8px }
+.lf button:hover,.lf select:hover { background:var(--active); color:var(--ink-accent) }
+.lf :focus-visible { outline:2px solid var(--ink-accent); outline-offset:2px }
+.lf .lf-main { background:var(--solid); color:var(--card); border-color:var(--solid) }
+.lf .lf-main:hover { background:var(--solid); color:var(--card); filter:brightness(1.1) }
+.lf-head { padding:28px 0 22px }
+.lf h1 { font-size:29px; line-height:1.5; letter-spacing:-.8px }
+.lf h1 small { margin-left:14px; padding:3px 7px; color:var(--dim); border-radius:5px; border:1px solid var(--line); vertical-align:middle; font-size:12px; font-weight:500; background:var(--card); letter-spacing:0 }
+.lf p,.lf aside code,.lf-caption,.lf-state,.lf-legend { color:var(--dim); font-size:13px }
+.lf b { margin:0 10px }
+.lf-head p { margin:5px 0 0 }
+.lf-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(295px,24vw,356px); gap:20px }
+.lf-map,.lf aside,.lf-log { border:1px solid var(--line); border-radius:15px; overflow:hidden; background:var(--card); box-shadow:0 3px 9px #22384805 }
+.lf-map { display:flex; flex-direction:column; min-height:clamp(500px,calc(100svh - 342px),770px) }
+.lf-mapbar { padding:13px 19px; border-bottom:1px solid var(--line) }
+.lf-tabs { border:1px solid var(--line); background:var(--base); padding:3px; border-radius:9px }
+.lf-tabs button { background:transparent; border:none; border-radius:6px; height:30px; color:var(--dim) }
+.lf-tabs [aria-pressed=true] { background:var(--card); color:var(--ink-accent); box-shadow:0 1px 5px #0e37441f }
+.lf-assist { display:flex; gap:6px; margin-right:auto; padding-left:14px; border-left:1px solid var(--line) }
+.lf-assist button { font-size:12px; height:32px; padding:0 10px; gap:6px; border-color:transparent; color:var(--dim) }
+.lf-assist button[aria-pressed=true] { background:var(--active); color:var(--ink-accent); border-color:color-mix(in srgb,var(--ink-accent) 24%,transparent) }
+.lf-state { gap:8px; font-weight:600 }
+.lf-state code,.lf-log code { background:var(--base); border:1px solid var(--line); font-size:12px; padding:2px 8px; border-radius:5px; font-family:Consolas,monospace }
+.lf-state code { margin-left:5px }
+.lf i { height:8px; width:8px; border-radius:50%; background:var(--dim) }
+.lf-state[data-live=true] i { background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 12%,transparent) }
+.lf-scene { position:relative; min-height:365px; flex:1 }
+.lf-scene :is(.eco-surface,.ec-surface) { position:absolute; inset:0 }
+.lf-scene .ec-card { filter:drop-shadow(0 2px 2px #122d420a) }
+.lf-scene :is(.eco-controls,.ec-controls) button { border:0; background:transparent; padding:0 7px; height:31px; border-radius:5px; color:inherit }
+.lf-scene :is(.eco-controls,.ec-controls) button:hover { background:var(--active); color:var(--ink-accent) }
+.lf-scene :is(.eco-controls,.ec-controls) :is(.ec-zoom-in,.ec-zoom-out,.eco-zoom-in,.eco-zoom-out) { font-size:19px }
+.lf-legend { min-height:49px; gap:24px; padding:0 20px; border-top:1px solid var(--line) }
+.lf-legend span { gap:7px; font-size:12px }
+.lf-legend span:last-child { margin-left:auto }
+.lf aside { padding:24px }
+.lf-title h2 { font-size:22px }
+.lf-title span { font-size:12px; padding:3px 9px; font-weight:600; border-radius:6px; color:var(--ok); background:color-mix(in srgb,currentColor 11%, transparent) }
+.lf-title .lf-warn { color:var(--warn) }
+.lf-reading { align-items:baseline; gap:6px; margin:22px 0 6px; color:var(--dim); font-size:13px }
+.lf-reading strong { font-size:32px; color:var(--ink); font-weight:650; line-height:1.1 }
+.lf-reading span { margin-left:auto }
+.lf-chart { display:block; color:var(--ink-accent); width:100% }
+.lf-caption { font-size:12px; margin-bottom:21px }
+.lf h3 { font-size:15px }
+.lf aside h3 { padding:19px 0 8px; border-top:1px solid var(--line) }
+.lf-links button { text-align:left; border:0; width:100%; height:43px; padding:0 7px; font-size:14px; gap:12px }
+.lf-links button[aria-pressed=true] { background:var(--active) }
+.lf-links button span+span { margin-left:auto; font-size:12px; color:var(--dim); font-weight:400 }
+.lf-links svg { color:var(--ink-accent) }
+.lf-log { margin-top:18px; min-height:92px; padding:20px 23px; gap:clamp(14px,3vw,44px) }
+.lf-log>div { gap:12px; flex:1; padding-left:clamp(14px,3vw,44px); border-left:1px solid var(--line) }
+.lf-log code { color:var(--ink-accent) }
+.lf-log strong { font-size:14px; font-weight:600 }
+.lf-log p { font-size:12px; margin-top:2px }
+@media(max-width:1120px) {
+ .lf-wrap { padding-inline:22px }
+ .lf-layout { gap:14px }
+ .lf aside { padding:18px }
+ .lf-log { gap:12px }
+ .lf-log>div { padding-left:18px }
+}
+@media(max-width:970px) {
+ .lf-layout { grid-template-columns:minmax(0,1fr) }
+ .lf-map { min-height:0 }
+ .lf-scene { min-height:clamp(325px,50vw,482px) }
+ .lf aside { display:grid; grid-template-columns:1fr 1fr; column-gap:28px }
+ .lf aside h3 { grid-column:2; grid-row:1; padding:0; border:none; align-self:center }
+ .lf-links { grid-column:2; grid-row:2/6 }
+ .lf-chart { max-height:112px }
+ .lf-caption { margin-bottom:0 }
+ .lf-log { flex-wrap:wrap }
+ .lf-log>div { flex-basis:180px }
+ .lf-brand span { display:none }
+}
+@media(max-width:710px) {
+ .lf-wrap { padding-inline:12px }
+ .lf-head,.lf-bar { flex-wrap:wrap; gap:12px }
+ .lf-bar { padding-block:14px }
+ .lf-head { padding:17px 0 }
+ .lf h1 { font-size:23px }
+ .lf-brand { font-size:18px }
+ .lf-brand svg { width:25px; height:25px }
+ .lf-tools { gap:6px }
+ .lf-tools button,.lf-tools select { font-size:12px; padding-inline:8px; gap:5px; height:34px }
+ .lf-mapbar { padding:10px; gap:5px }
+ .lf-tabs button { padding-inline:7px; font-size:12px }
+ .lf-state { gap:6px; font-size:11px }
+ .lf-state code { padding:2px 4px; margin:0 }
+ .lf-legend { padding:0 10px; justify-content:space-between; gap:5px; min-height:41px }
+ .lf-legend span:last-child { display:none }
+ .lf aside { display:block }
+ .lf aside h3 { border-top:1px solid var(--line); padding:14px 0 6px }
+ .lf-caption { margin-bottom:18px }
+ .lf .lf-log { display:grid; padding:15px }
+ .lf-log>div { border:none; padding:0 }
+ .lf-log>div div { display:flex; flex-wrap:wrap; gap:4px 12px }
+ .lf-log strong { font-size:12px }
+ .lf-head .lf-tools { width:100% }
+ .lf-head button { flex:1 }
+}
+@media(max-width:410px) {
+ .lf-tools { width:100% }
+ .lf-tools>* { flex:1 }
+ .lf-tools button { padding-inline:5px }
+ .lf-tools button svg { display:none }
+}
+
+@media(max-width:800px) {
+ .lf-scene .ec-surface .ec-canvas { height:calc(100% - 36px) }
+}
+@media(max-width:615px) {
+ .lf .lf-mapbar { flex-wrap:wrap; gap:8px 4px }
+ .lf-assist { padding:0; border:0; order:3; width:100%; gap:8px }
+ .lf-assist button { flex:1; border-color:var(--line); height:34px }
+ .lf-scene { min-height:clamp(476px,calc(140vw + 36px),656px) }
+ .lf-scene .ec-node text { font-size:15px }
+ .lf-scene .ec-node text+circle+text { font-size:13px }
+ .lf .lf-log>div { padding:0 }
+}

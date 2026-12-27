@@ -1,0 +1,23 @@
+# @dtjoy-graph/core
+
+Headless graph analysis, workspace layout, the Three.js engine and plugins for dtjoy-graph. This is a local preview. Build with `pnpm --filter @dtjoy-graph/core build` from the workspace root.
+
+Use the headless entry in a Node script or a 2D application.
+
+```ts
+import { layoutWorkspace, type StrataData } from '@dtjoy-graph/core/headless'
+
+const data: StrataData = {
+  version: 2,
+  layers: [{ id: 'service', name: 'Services' }],
+  nodes: [{ id: 'billing', label: 'Billing', layer: 'service' }],
+  relations: [],
+}
+const positions = layoutWorkspace(data)
+```
+
+The main entry exports the 3D engine and requires a compatible `three` peer. The `/path`, `/audit` and `/diff` plugins use that engine. Install the `@kgdiff/core`, `@kgdiff/compute` and `@kgdiff/scene` peers for `/diff`. The `/workspace` and `/bindings` entries provide shared adapters for Vue and React.
+
+The separate `/workspace-worker` entry is intended for a bundler's Worker loader. The 3D engine ships its own layout worker in `dist/layout/worker.js`.
+
+MIT. See the license and third-party notices included in the package.

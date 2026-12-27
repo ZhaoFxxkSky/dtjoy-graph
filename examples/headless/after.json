@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "layers": [
+    { "id": "app", "name": "Applications" },
+    { "id": "db", "name": "Tables" }
+  ],
+  "nodes": [
+    { "id": "payments", "layer": "db", "label": "Payment records" },
+    { "id": "billing", "layer": "app", "label": "Billing service" },
+    { "id": "sales_dashboard", "layer": "app", "label": "Sales dashboard" }
+  ],
+  "relations": [
+    { "id": "billing-read-v2", "source": "billing", "target": "payments", "type": "reads" },
+    { "id": "dashboard-billing", "source": "sales_dashboard", "target": "billing", "type": "depends" }
+  ]
+}

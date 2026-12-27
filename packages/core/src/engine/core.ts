@@ -1,0 +1,98 @@
+// 引擎内部各块共用的那一份状态。只在 src/engine/ 里流转：Strata 的公开方法、插件的 ctx 都是包在它外面的一层，
+// 使用者和插件都拿不到它。各块（主次、隐藏层、展开、取景、指针、视图状态、插件宿主）读写的是它的不同的几项。
+
+import type { Locale, MessageOverrides } from '../locale.js'
+import type { Model } from '../model.js'
+import type { Emitter, StrataEvents, StrataMode } from '../plugin.js'
+import type { StrataRenderer } from '../renderer/index.js'
+import type { Styler, StyleState } from '../styler.js'
+import type { Theme } from '../theme.js'
+import type { LabelOptions, Looks } from '../types.js'
+import type { Expansion } from './expansion.js'
+import type { HeroState } from './hero.js'
+import type { HiddenLayers } from './layers.js'
+import type { Morph } from './morph.js'
+import type { PinPosition } from './pins.js'
+import type { StrataOptions } from './types.js'
+
+/** 正在接管的模式，和它是哪个插件的 */
+export interface Active {
+  mode: StrataMode
+  owner: string
+}
+
+export interface Core {
+  readonly renderer: StrataRenderer
+  readonly events: Emitter<StrataEvents>
+  readonly options: StrataOptions
+  readonly hidden: HiddenLayers
+  readonly expansion: Expansion
+  reducedMotion: boolean
+  /** 核心的样式状态：悬停、选中、聚焦、主次的比例、穿透线……每帧交给 styler */
+  state: StyleState
+  /** 当前展开聚焦的层；只改变场景变换，不改变布局坐标 */
+  expandedLayer: number | null
+  /** 全景的模型；setData 之前是 null。有模式接管时它不变 */
+  model: Model | null
+  styler: Styler | null
+  /** 正在接管的模式；null = 核心自己画全景 */
+  active: Active | null
+  /** 接管的模式里指着的节点（模式自己的下标） */
+  modeHover: number
+  hero: HeroState
+  /** 主角是不是跟着你在问的东西走 */
+  follow: boolean
+  secondaryScale: number
+  spread: number
+  /** 正在叠看：层距收到了几乎为零 */
+  overlay: boolean
+  /** 还停在总览、用户没动过镜头：画布尺寸变了、层变了就重新取景 */
+  autoFrame: boolean
+  /** 镜头是插件框的（ctx.fit / fitPoints），之后用户没动过：插件交还镜头、模式交还时回到总览 */
+  pluginFramed: boolean
+  time: number
+  /** 进行中的布局位置过渡（换摆法、平面布局的入场）；每帧由 applyMorph 推进，null = 没有 */
+  morph: Morph | null
+  /** 上一帧画的样子：指针拾取按它 */
+  looks: Looks | null
+  /** 用户固定住的节点位置（层内局部坐标） */
+  pins: Map<string, PinPosition>
+  /** 收起的父组 id；子组由聚合节点代表 */
+  collapsedGroups: Set<string>
+  disposed: boolean
+  locale: Locale
+  messages: MessageOverrides
+  theme: Theme
+  /** 哪些名字出（StrataOptions.labels / setLabels），拷过的 */
+  labels: LabelOptions
+  /** 按哪个分组着色：层的 id → 分组 id（StrataOptions.colorBy / setColorBy），拷过的。没写的层按自己的分组 */
+  colorBy: Record<string, string>
+  /** 全景落后于展开状态：展开、收起被插件接手了（模式在画），全景没重建。交还时补上 */
+  stale: boolean
+}
+
+/** 现在画的模型：有模式接管时是模式的 */
+export const currentOf = (c: Core): Model | null => c.active?.mode.model ?? c.model
+
+/** 现在画的那张图的层 */
+export const layersOf = (c: Core) => currentOf(c)?.data.layers ?? []
+
+/** 现在画的那张图里隐藏的层（下标） */
+export const hiddenOf = (c: Core): Set<number> => c.hidden.indexes(layersOf(c))
+
+/** 层的 id 在现在画的那张图里的下标；没有是 -1 */
+export const layerIndex = (c: Core, id: string | null | undefined): number => (id == null ? -1 : layersOf(c).findIndex((l) => l.id === id))
+
+/** 节点现在在全景里的下标；收在父节点里的算在父节点头上。没有就是 -1 */
+export function indexOf(c: Core, id: string | null | undefined, m: Model | null = c.model): number {
+  if (id == null || !m) return -1
+  const direct = m.index.get(id)
+  if (direct !== undefined) return direct
+  // 空字符串也可以是节点或被折叠到的祖先，不能拿它代指不存在的映射。
+  const host = m.data.folded?.[id]
+  return host === undefined ? -1 : m.index.get(host) ?? -1
+}
+
+export function emit<K extends keyof StrataEvents>(c: Core, event: K, v: StrataEvents[K]) {
+  c.events.emit(event, v)
+}

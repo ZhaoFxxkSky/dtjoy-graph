@@ -1,0 +1,203 @@
+{
+  "name": "dtjoy-graph",
+  "version": "0.25.0-alpha.0",
+  "description": "Multilayer graphs, dependency analysis and editable SVG workspaces with Three.js, React and Vue.",
+  "keywords": [
+    "knowledge-graph",
+    "ontology",
+    "3d",
+    "three",
+    "threejs",
+    "graph-visualization",
+    "react",
+    "vue",
+    "data-lineage",
+    "kgdiff"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./path": {
+      "types": "./dist/path/index.d.ts",
+      "default": "./dist/path/index.js"
+    },
+    "./diff": {
+      "types": "./dist/diff/index.d.ts",
+      "default": "./dist/diff/index.js"
+    },
+    "./audit": {
+      "types": "./dist/audit/index.d.ts",
+      "default": "./dist/audit/index.js"
+    },
+    "./headless": {
+      "types": "./dist/headless.d.ts",
+      "default": "./dist/headless.js"
+    },
+    "./internals": {
+      "types": "./dist/internals.d.ts",
+      "default": "./dist/internals.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./react/workspace": {
+      "types": "./dist/react/workspace.d.ts",
+      "default": "./dist/react/workspace.js"
+    },
+    "./react/workspace.css": {
+      "types": "./dist/react/workspace-css.d.ts",
+      "default": "./dist/react/workspace.css"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "default": "./dist/vue/index.js"
+    },
+    "./react/path": {
+      "types": "./dist/react/path.d.ts",
+      "default": "./dist/react/path.js"
+    },
+    "./react/diff": {
+      "types": "./dist/react/diff.d.ts",
+      "default": "./dist/react/diff.js"
+    },
+    "./react/audit": {
+      "types": "./dist/react/audit.d.ts",
+      "default": "./dist/react/audit.js"
+    },
+    "./react/styles.css": {
+      "types": "./dist/react/styles.d.ts",
+      "default": "./dist/react/styles.css"
+    },
+    "./package.json": "./package.json",
+    "./vue/workspace": {
+      "types": "./dist/vue/workspace.d.ts",
+      "default": "./dist/vue/workspace.js"
+    },
+    "./workspace-worker": {
+      "types": "./dist/workspace-layout.worker.d.ts",
+      "default": "./dist/workspace-layout.worker.js"
+    },
+    "./workspace-image": {
+      "types": "./dist/workspace-image.d.ts",
+      "default": "./dist/workspace-image.js"
+    },
+    "./vue/workspace.css": {
+      "types": "./dist/vue/workspace-css.d.ts",
+      "default": "./dist/vue/workspace.css"
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.12",
+      "onFail": "warn"
+    }
+  },
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "vite -c demo/vite.config.ts",
+    "build": "pnpm build:packages && pnpm build:compat",
+    "build:analysis": "node scripts/build-analysis.mjs",
+    "build:workspace": "node scripts/build-workspace.mjs",
+    "build:demo": "tsc -b && vite build -c demo/vite.config.ts",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check:motion": "node scripts/check-motion.mjs",
+    "bench:10k": "node scripts/benchmark.mjs",
+    "bench:overview": "node scripts/benchmark-overview.mjs",
+    "bench:stream": "node scripts/benchmark.mjs --stream",
+    "check:pack": "node scripts/check-pack.mjs",
+    "build:examples": "pnpm --filter \"./examples/*\" -r run typecheck && pnpm --filter \"./examples/*\" -r run build",
+    "prepublishOnly": "pnpm build && pnpm check:pack",
+    "check:types-compat": "node scripts/compat-types.mjs",
+    "check:bundlers": "node scripts/check-bundlers.mjs",
+    "check:consumer": "node scripts/check-consumer.mjs",
+    "check:source": "node scripts/check-source.mjs",
+    "check:git": "node scripts/check-source.mjs --git",
+    "test:source": "node --test scripts/check-source.test.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm check:pack && pnpm -C examples/workspace test:server && pnpm build:examples && pnpm build:demo && pnpm check:source",
+    "bench:patch": "node scripts/benchmark-patch.mjs",
+    "docs:prepare": "pnpm build && pnpm build:demo && node scripts/docs-assets.mjs",
+    "docs:dev": "pnpm docs:prepare && pnpm --filter @dtjoy-graph/docs dev",
+    "docs:build": "pnpm docs:prepare && pnpm --filter @dtjoy-graph/docs build && node scripts/docs-links.mjs",
+    "docs:preview": "pnpm --filter @dtjoy-graph/docs preview",
+    "docs:check": "node --experimental-strip-types --test scripts/docs-playground.test.mjs scripts/docs-edit.test.mjs scripts/docs-file.test.mjs scripts/docs-palette.test.mjs && node scripts/docs-smoke.mjs",
+    "build:packages": "pnpm --filter \"./packages/*\" -r run build",
+    "build:compat": "vite build && node scripts/compat-declarations.mjs",
+    "check:packages": "node scripts/check-packages.mjs",
+    "typecheck:packages": "pnpm --filter \"./packages/*\" -r run typecheck",
+    "pack:packages": "pnpm build:packages && node scripts/pack-packages.mjs",
+    "test:packages": "pnpm --filter \"./packages/*\" -r run test"
+  },
+  "dependencies": {
+    "d3-force": "3.0.1"
+  },
+  "peerDependencies": {
+    "@kgdiff/compute": "^0.12.3",
+    "@kgdiff/core": "^0.12.3",
+    "@kgdiff/scene": "^0.12.3",
+    "@types/three": ">=0.154.0 <0.200.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "three": ">=0.154.0 <0.200.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@kgdiff/compute": {
+      "optional": true
+    },
+    "@kgdiff/core": {
+      "optional": true
+    },
+    "@kgdiff/scene": {
+      "optional": true
+    },
+    "@types/three": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@kgdiff/compute": "0.12.3",
+    "@kgdiff/core": "0.12.3",
+    "@kgdiff/scene": "0.12.3",
+    "@playwright/test": "^1.65.2",
+    "@types/d3-force": "3.0.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0",
+    "vue": "3.5.44"
+  },
+  "private": true
+}

@@ -1,0 +1,399 @@
+.ec-surface {
+  --ec-base: #0a1421;
+  --ec-grid: #21374a;
+  --ec-card: #122335;
+  --ec-border: #35506a;
+  --ec-line: #57738e;
+  --ec-ink: #edf6ff;
+  --ec-muted: #a3bcd3;
+  --ec-accent: #65e4ce;
+  --ec-active: #103d40;
+  --ec-tone-0: #7bc3ff;
+  --ec-tone-1: #64dfc6;
+  --ec-tone-2: #c1afff;
+  --ec-tone-3: #ffbf82;
+  --ec-tone-4: #fb9cbd;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--ec-ink);
+  background-color: var(--ec-base);
+  background-image: radial-gradient(circle, var(--ec-grid) 1px, transparent 1.2px);
+  background-size: 19px 19px;
+  font: 13px/1.3 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.ec-surface button {
+  margin: 0;
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+.ec-surface button:focus-visible { outline: 2px solid var(--ec-accent); outline-offset: 1px; }
+.ec-surface .ec-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  margin: 0;
+  text-align: center;
+  line-height: 1.6;
+  color: var(--ec-ink);
+}
+.ec-surface[data-readonly="true"] .ec-node { cursor: pointer; }
+.ec-surface .ec-content { fill: var(--ec-ink); }
+.ec-surface[data-light="true"] {
+  --ec-base: #f6f9fc;
+  --ec-grid: #d9e3ed;
+  --ec-card: #fff;
+  --ec-border: #b2c5d7;
+  --ec-line: #7892a9;
+  --ec-ink: #19344d;
+  --ec-muted: #47637c;
+  --ec-accent: #007665;
+  --ec-active: #e2f9f3;
+  --ec-tone-0: #2462ae;
+  --ec-tone-1: #02745f;
+  --ec-tone-2: #6845ab;
+  --ec-tone-3: #93420f;
+  --ec-tone-4: #a7486d;
+}
+.ec-surface[data-theme="ocean"] {
+  --ec-base: #061e32; --ec-grid: #12415d; --ec-card: #0c314d; --ec-border: #24618a;
+  --ec-line: #4c8caf; --ec-ink: #edfaff; --ec-muted: #a2cee2;
+  --ec-active: #0a4862; --ec-accent: #59dfff;
+  --ec-tone-0: #79f2db; --ec-tone-1: #79cfff; --ec-tone-2: #b5c7ff;
+}
+.ec-surface[data-theme="ocean"][data-light="true"] {
+  --ec-base: #e7f6ff; --ec-grid: #c4dfef; --ec-card: #f8fdff; --ec-border: #9ac6de;
+  --ec-line: #5091b4; --ec-ink: #123a56; --ec-muted: #356682;
+  --ec-active: #c2eeff; --ec-accent: #02669c;
+  --ec-tone-0: #007468; --ec-tone-1: #08669e; --ec-tone-2: #4c50a9;
+}
+.ec-surface[data-theme="sunset"] {
+  --ec-base: #261724; --ec-grid: #4c2f40; --ec-card: #402333; --ec-border: #814863;
+  --ec-line: #b37280; --ec-ink: #fff5e9; --ec-muted: #edbfc2;
+  --ec-active: #67342e; --ec-accent: #ffae6b;
+  --ec-tone-0: #ff98b3; --ec-tone-1: #ffd084; --ec-tone-2: #d4adff;
+}
+.ec-surface[data-theme="sunset"][data-light="true"] {
+  --ec-base: #fff1ea; --ec-grid: #efd6ca; --ec-card: #fffbf7; --ec-border: #e3b7a4;
+  --ec-line: #b47662; --ec-ink: #532634; --ec-muted: #8d4e48;
+  --ec-active: #ffddc1; --ec-accent: #a44310;
+  --ec-tone-0: #b42e5e; --ec-tone-1: #944003; --ec-tone-2: #80489b;
+}
+.ec-surface[data-theme="orchid"] {
+  --ec-base: #1d1436; --ec-grid: #3a2a58; --ec-card: #322451; --ec-border: #65488e;
+  --ec-line: #9277bd; --ec-ink: #fbf5ff; --ec-muted: #d3bce9;
+  --ec-active: #523473; --ec-accent: #deb2ff;
+  --ec-tone-0: #8fdaff; --ec-tone-1: #cdb6ff; --ec-tone-2: #ffacd6;
+}
+.ec-surface[data-theme="orchid"][data-light="true"] {
+  --ec-base: #f4efff; --ec-grid: #dfd1f1; --ec-card: #fdfbff; --ec-border: #c8b5e1;
+  --ec-line: #9171ad; --ec-ink: #39204f; --ec-muted: #735888;
+  --ec-active: #ead9ff; --ec-accent: #7937ad;
+  --ec-tone-0: #2362ab; --ec-tone-1: #763fb7; --ec-tone-2: #a0367f;
+}
+.ec-surface .ec-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+:where(.ec-surface) .ec-canvas:active, :where(.ec-surface) .ec-node[data-drag="true"] { cursor: grabbing; }
+:where(.ec-surface) .ec-canvas[data-boxing="true"] { cursor: crosshair; }
+:where(.ec-surface) .ec-canvas [role="button"] { outline: none; }
+:where(.ec-surface) .ec-canvas text { pointer-events: none; }
+:where(.ec-surface) .ec-marquee {
+  pointer-events: none;
+  fill: var(--ec-accent);
+  fill-opacity: 0.11;
+  stroke: var(--ec-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+}
+:where(.ec-surface) .ec-frame {
+  fill-opacity: 0.066;
+  stroke-opacity: 0.7;
+  stroke-width: 1.45;
+  stroke-dasharray: 6 5;
+  pointer-events: none;
+}
+:where(.ec-surface) .ec-frame[data-active="true"] { fill-opacity: 0.12; stroke-opacity: 1; stroke-width: 2; }
+:where(.ec-surface) .ec-frame-title { cursor: pointer; font-size: 12px; font-weight: 600; fill: var(--ec-ink); }
+:where(.ec-surface) .ec-frame-title rect {
+  fill: color-mix(in srgb, var(--ec-frame) 14%, var(--ec-card));
+  stroke: color-mix(in srgb, var(--ec-frame) 64%, var(--ec-border));
+}
+:where(.ec-surface) .ec-frame-count { font: 11px "Segoe UI", sans-serif; fill: var(--ec-muted); }
+:where(.ec-surface) .ec-frame-title:is(:focus-visible, :hover, [aria-pressed="true"]) rect { stroke: var(--ec-frame); stroke-width: 2; }
+:where(.ec-surface) .ec-card {
+  fill: var(--ec-card);
+  stroke: var(--ec-border);
+  stroke-width: 1.2;
+  filter: drop-shadow(0 2px 2px #05193217);
+}
+:where(.ec-surface) .ec-icon-bg { fill: var(--ec-tone); opacity: 0.13; }
+:where(.ec-surface) .ec-glyph { stroke: var(--ec-tone); stroke-width: 1.65; stroke-linejoin: round; fill: none; }
+:where(.ec-surface) .ec-name { font-size: 14px; fill: var(--ec-ink); font-weight: 600; }
+:where(.ec-surface) .ec-detail-id { font: 11px Consolas, monospace; fill: var(--ec-muted); }
+:where(.ec-surface) .ec-layer { font-size: 11.5px; fill: var(--ec-tone); }
+:where(.ec-surface) .ec-business { --ec-status-color: var(--ec-muted); }
+:where(.ec-surface) .ec-business[data-tone="success"] { --ec-status-color: #65e4b3; }
+:where(.ec-surface) .ec-business[data-tone="warning"] { --ec-status-color: #ffc86a; }
+:where(.ec-surface) .ec-business[data-tone="danger"] { --ec-status-color: #ff94a4; }
+:where(.ec-surface[data-light="true"]) .ec-business[data-tone="success"] { --ec-status-color: #006b50; }
+:where(.ec-surface[data-light="true"]) .ec-business[data-tone="warning"] { --ec-status-color: #914800; }
+:where(.ec-surface[data-light="true"]) .ec-business[data-tone="danger"] { --ec-status-color: #b32041; }
+:where(.ec-surface) .ec-business-title { fill:var(--ec-ink); font-size:13px; font-weight:650; }
+:where(.ec-surface) .ec-business-label { fill:var(--ec-muted); font-size:10px; }
+:where(.ec-surface) .ec-business-value { fill:var(--ec-ink); font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
+:where(.ec-surface) .ec-business-status { fill:var(--ec-status-color); font-size:10px; font-weight:600; }
+:where(.ec-surface) .ec-business-dot { fill:var(--ec-status-color); }
+:where(.ec-surface) .ec-node[data-color] .ec-card {
+  fill: color-mix(in srgb, var(--ec-tone) 15%, var(--ec-card));
+  stroke: color-mix(in srgb, var(--ec-tone) 74%, var(--ec-border));
+}
+:where(.ec-surface) .ec-node[data-color] :is(.ec-layer, .ec-dot) { fill: color-mix(in srgb, var(--ec-tone) 64%, var(--ec-ink)); }
+:where(.ec-surface) .ec-node[data-color] .ec-glyph { stroke: color-mix(in srgb, var(--ec-tone) 70%, var(--ec-ink)); }
+:where(.ec-surface) .ec-node:is([data-near="true"], :hover, :focus-visible) .ec-card { stroke: var(--ec-accent); stroke-width: 1.8; }
+:where(.ec-surface) .ec-node:is([aria-pressed="true"], [data-target="true"], [data-drag="true"]) .ec-card {
+  stroke: var(--ec-accent);
+  fill: var(--ec-active);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ec-accent) 24%, transparent));
+}
+:where(.ec-surface) .ec-node[data-color][aria-pressed="true"] .ec-card {
+  fill: color-mix(in srgb, var(--ec-tone) 25%, var(--ec-card));
+}
+:where(.ec-surface) .ec-port { cursor: crosshair; }
+:where(.ec-surface) .ec-socket { fill: var(--ec-card); stroke: var(--ec-tone, var(--ec-accent)); stroke-width: 2; }
+:where(.ec-surface) .ec-input .ec-socket { fill: var(--ec-tone, var(--ec-accent)); stroke: var(--ec-card); stroke-width: 1.6; }
+:where(.ec-surface) .ec-port:is(:hover, :focus-visible, [aria-pressed="true"]) .ec-socket { fill: var(--ec-accent); stroke: var(--ec-accent); stroke-width: 4; }
+:where(.ec-surface) .ec-edge { cursor: pointer; --ec-paint: var(--ec-custom-line, var(--ec-line)); }
+:where(.ec-surface) .ec-hit { fill: none; stroke: transparent; stroke-width: 18; }
+:where(.ec-surface) .ec-link, :where(.ec-surface) .ec-flow, :where(.ec-surface) .ec-preview, :where(.ec-surface) .ec-selection { fill: none; pointer-events: none; }
+:where(.ec-surface) .ec-link { stroke: var(--ec-paint); }
+:where(.ec-surface) .ec-selection { stroke: var(--ec-paint); stroke-opacity: 0.17; }
+:where(.ec-surface) .ec-particle { pointer-events: none; fill: var(--ec-custom-line, var(--ec-accent)); }
+:where(.ec-surface) .ec-edge-label rect { fill: var(--ec-base); }
+:where(.ec-surface) .ec-edge-label text { fill: var(--ec-muted); font: 11px "Segoe UI", "Microsoft YaHei", sans-serif; }
+:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [data-near="true"], [aria-pressed="true"]) {
+  --ec-paint: var(--ec-custom-line, var(--ec-accent));
+}
+:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [data-near="true"], [aria-pressed="true"]) text { fill: var(--ec-accent); font-weight: 600; }
+:where(.ec-surface) .ec-edge[data-color] .ec-edge-label text { fill: color-mix(in srgb, var(--ec-paint) 58%, var(--ec-ink)); }
+:where(.ec-surface) .ec-edge:is(:focus-visible, [aria-pressed="true"]) rect { fill: var(--ec-active); stroke: var(--ec-paint); }
+:where(.ec-surface) .ec-flow { stroke: var(--ec-base); stroke-width: 2; opacity: 0.6; stroke-dasharray: 5 16; }
+:where(.ec-surface) .ec-preview { stroke: var(--ec-accent); stroke-width: 2.5; stroke-dasharray: 14 7; }
+.ec-surface { --ec-reject: #ffa18c; }
+.ec-surface[data-light="true"] { --ec-reject: #b53526; }
+:where(.ec-surface) .ec-node[data-invalid="true"] .ec-card,
+:where(.ec-surface) .ec-preview[data-invalid="true"] { stroke: var(--ec-reject); stroke-dasharray: 6 4; }
+.ec-surface .ec-connection-issue {
+  position: absolute; z-index: 2; top: 12px; left: 50%; transform: translateX(-50%);
+  box-sizing: border-box; width: max-content; max-width: calc(100% - 28px);
+  pointer-events: none; overflow-wrap: anywhere; padding: 8px 13px; border-radius: 8px;
+  background: var(--ec-card); color: var(--ec-reject); border: 1px solid currentColor;
+  font-size: 13px; line-height: 1.5; box-shadow: 0 4px 14px #132b4414;
+}
+@keyframes dtjoy-workspace-direction { to { stroke-dashoffset: -42; } }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.ec-surface) .ec-flow, :where(.ec-surface) .ec-preview { animation: dtjoy-workspace-direction 1.15s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ec-surface) .ec-flow, :where(.ec-surface) .ec-particle { display: none; }
+}
+:where(.ec-surface) .ec-controls, :where(.ec-surface) .ec-cancel, :where(.ec-surface) .ec-hint {
+  position: absolute;
+  bottom: 10px;
+  font-size: 12px;
+  color: var(--ec-muted);
+}
+:where(.ec-surface) .ec-controls, .ec-surface .ec-cancel {
+  background: var(--ec-card);
+  border: 1px solid var(--ec-border);
+  border-radius: 10px;
+  box-shadow: 0 4px 10px #04182f14;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+}
+:where(.ec-surface) .ec-controls { left: 10px; }
+:where(.ec-surface) .ec-controls button, .ec-surface .ec-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 33px;
+  min-height: 31px;
+  border-radius: 7px;
+  font: inherit;
+  color: var(--ec-ink);
+  cursor: pointer;
+}
+:where(.ec-surface) .ec-controls button { background: transparent; border: 0; padding: 0 7px; }
+:where(.ec-surface) .ec-controls button:is(:hover, :focus-visible, [aria-pressed="true"], [aria-expanded="true"]), .ec-surface .ec-cancel:hover {
+  background: var(--ec-active);
+  color: var(--ec-accent);
+}
+:where(.ec-surface) .ec-controls svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+:where(.ec-surface) .ec-controls .ec-auto { margin-right: 6px; }
+:where(.ec-surface) .ec-controls button:is(.ec-zoom-in, .ec-zoom-out) { font-size: 20px; }
+:where(.ec-surface) .ec-controls output { text-align: center; min-width: 36px; font-variant-numeric: tabular-nums; }
+:where(.ec-surface) .ec-hint { bottom: 20px; right: 16px; background: var(--ec-base); pointer-events: none; }
+.ec-surface .ec-cancel { right: 10px; padding: 8px 12px; color: var(--ec-accent); }
+:where(.ec-surface) .ec-minimap {
+  position: absolute;
+  bottom: 56px;
+  left: 10px;
+  width: 160px;
+  aspect-ratio: 8 / 5;
+  outline: 1px solid var(--ec-border);
+  border-radius: 9px;
+  background: var(--ec-card);
+  box-shadow: 0 4px 20px #04182f2b;
+  cursor: crosshair;
+  touch-action: none;
+}
+:where(.ec-surface) .ec-minimap:focus-visible { outline: 2px solid var(--ec-accent); }
+:where(.ec-surface) .ec-minimap line { stroke: var(--ec-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:where(.ec-surface) .ec-map-node { fill: var(--ec-muted); opacity: 0.7; }
+:where(.ec-surface) .ec-map-node[data-active="true"] { fill: var(--ec-accent); opacity: 1; }
+:where(.ec-surface) .ec-map-window {
+  pointer-events: none;
+  fill: var(--ec-accent);
+  fill-opacity: 0.08;
+  stroke: var(--ec-accent);
+  stroke-width: 1.5;
+}
+@container (max-width: 700px) {
+  :where(.ec-surface) .ec-hint { display: none; }
+}
+@container (max-width: 580px) {
+  :where(.ec-surface) .ec-controls { bottom: 6px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  :where(.ec-surface) .ec-controls button { min-height: 36px; min-width: 38px; }
+  :where(.ec-surface) .ec-controls button span { display: none; }
+  :where(.ec-surface) .ec-controls .ec-auto { margin-right: 0; }
+  .ec-surface .ec-cancel { bottom: auto; top: 6px; }
+  .ec-surface .ec-connection-issue { top: 54px; }
+  :where(.ec-surface) .ec-minimap { width: 128px; left: auto; right: 10px; bottom: 59px; }
+  :where(.ec-surface) .ec-name { font-size: 13px; }
+  :where(.ec-surface) .ec-layer { font-size: 11px; }
+}
+@container (max-width: 290px) {
+  :where(.ec-surface) .ec-controls output { display: none; }
+  :where(.ec-surface) .ec-controls button { min-width: 34px; }
+}
+
+.eco-surface {
+  --eco-base: #fff;
+  --eco-grid: #e5edf4;
+  --eco-line: #d4e0eb;
+  --eco-ink: #23405a;
+  --eco-active: #e6f4fa;
+  --eco-accent: #086393;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  font: 13px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--eco-ink);
+  background: radial-gradient(circle, var(--eco-grid) 0.9px, transparent 1.1px) center / 20px 20px var(--eco-base);
+}
+.eco-surface[data-light="false"] {
+  --eco-base: #0d1d2c;
+  --eco-grid: #21364c;
+  --eco-line: #354f68;
+  --eco-ink: #deedfc;
+  --eco-active: #133b4f;
+  --eco-accent: #8ae5fe;
+}
+.eco-surface .eco-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.eco-surface .eco-canvas[data-moving] { cursor: grabbing; }
+.eco-surface .eco-canvas:focus-visible { outline: 2px solid var(--eco-accent); outline-offset: -2px; }
+.eco-surface .eco-controls {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--eco-line);
+  border-radius: 10px;
+  background: var(--eco-base);
+  box-shadow: 0 3px 12px #09233d12;
+}
+.eco-surface button {
+  margin: 0;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  border: 0;
+  border-radius: 7px;
+  color: var(--eco-ink);
+  background: transparent;
+  min-height: 32px;
+  min-width: 34px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.eco-surface button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--eco-accent);
+  background: var(--eco-active);
+}
+.eco-surface .eco-controls button { font-size: 19px; }
+.eco-surface .eco-controls svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.eco-surface .eco-controls output { min-width: 46px; font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.eco-surface .eco-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  margin: 0;
+  text-align: center;
+}
+.eco-surface .eco-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; overflow: auto; }
+.eco-surface .eco-list button { max-width: 100%; overflow-wrap: anywhere; border: 1px solid var(--eco-line); }
+
+.ec-surface .ec-canvas:focus-visible { outline:2px solid var(--ec-accent); outline-offset:-2px }
+.ec-surface .ec-guide { stroke:#ff729c; stroke-width:1.5; stroke-dasharray:5 3 }
+.ec-surface[data-light="true"] .ec-guide { stroke:#bd3267 }

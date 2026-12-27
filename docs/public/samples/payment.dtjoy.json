@@ -1,0 +1,24 @@
+{
+  "schema": "dtjoy-graph/workspace-v1",
+  "data": {
+    "version": 2,
+    "layers": [{ "id": "api", "name": "业务服务" }],
+    "nodes": [
+      { "id": "order", "layer": "api", "label": "订单服务" },
+      { "id": "pay", "layer": "api", "label": "支付服务" }
+    ],
+    "relations": [
+      { "id": "charge", "source": "order", "target": "pay", "label": "支付" }
+    ]
+  },
+  "positions": [
+    { "id": "order", "x": 0, "y": 0 },
+    { "id": "pay", "x": 240, "y": 0 }
+  ],
+  "nodeStyles": [
+    { "id": "pay", "color": "#2462ae", "shape": "round", "template": "detail" }
+  ],
+  "theme": "ocean",
+  "routing": "orthogonal",
+  "canvas": { "mode": "layered", "direction": "LR", "light": true, "showLabels": true }
+}

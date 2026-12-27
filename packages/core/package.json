@@ -1,0 +1,102 @@
+{
+  "name": "@dtjoy-graph/core",
+  "version": "0.25.0-alpha.0",
+  "private": true,
+  "description": "Multilayer graph engine, headless analysis, workspace layout, plugins and shared bindings.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./headless": {
+      "types": "./dist/headless.d.ts",
+      "default": "./dist/headless.js"
+    },
+    "./internals": {
+      "types": "./dist/internals.d.ts",
+      "default": "./dist/internals.js"
+    },
+    "./path": {
+      "types": "./dist/path/index.d.ts",
+      "default": "./dist/path/index.js"
+    },
+    "./diff": {
+      "types": "./dist/diff/index.d.ts",
+      "default": "./dist/diff/index.js"
+    },
+    "./audit": {
+      "types": "./dist/audit/index.d.ts",
+      "default": "./dist/audit/index.js"
+    },
+    "./workspace-worker": {
+      "types": "./dist/workspace-layout.worker.d.ts",
+      "default": "./dist/workspace-layout.worker.js"
+    },
+    "./workspace": {
+      "types": "./dist/bindings/workspace.d.ts",
+      "default": "./dist/bindings/workspace.js"
+    },
+    "./bindings": {
+      "types": "./dist/bindings/store.d.ts",
+      "default": "./dist/bindings/store.js"
+    },
+    "./workspace.css": {
+      "types": "./dist/workspace-css.d.ts",
+      "default": "./dist/workspace.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --root ../.. tests/analysis.test.ts tests/workspace.test.ts tests/workspace-connections.test.ts tests/workspace-ports.test.ts tests/workspace-business.test.ts tests/engine.test.ts tests/engine/ tests/modules.test.ts"
+  },
+  "dependencies": {
+    "d3-force": "3.0.1"
+  },
+  "peerDependencies": {
+    "three": ">=0.154.0 <0.200.0",
+    "@types/three": ">=0.154.0 <0.200.0",
+    "@kgdiff/compute": "^0.12.3",
+    "@kgdiff/core": "^0.12.3",
+    "@kgdiff/scene": "^0.12.3"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    },
+    "@types/three": {
+      "optional": true
+    },
+    "@kgdiff/compute": {
+      "optional": true
+    },
+    "@kgdiff/core": {
+      "optional": true
+    },
+    "@kgdiff/scene": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "three": "0.187.0",
+    "@types/three": "0.187.0",
+    "@kgdiff/compute": "0.12.3",
+    "@kgdiff/core": "0.12.3",
+    "@kgdiff/scene": "0.12.3",
+    "@types/d3-force": "3.0.10",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "dtjoy-graph-example-vue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dtjoy-graph/core": "workspace:*",
+    "@dtjoy-graph/vue": "workspace:*",
+    "three": "0.187.0",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}
