@@ -86,6 +86,33 @@ export async function playground(page) {
   await arrange(page)
   await positionLocks(page)
   await resolveOverlaps(page)
+  await smartRoutes(page)
+}
+
+export async function smartRoutes(page) {
+  await page.goto(new URL('playground.html?panel=routing',page.url()).href)
+  const work = page.locator('.dt-play')
+  const report = work.getByRole('region',{name:'智能避障报告'})
+  const button = name => work.getByRole('button',{name,exact:true})
+  const audit = work.locator('.pg-stage .ec-edge[data-edge-id="audit"]')
+  await expect(report).toContainText('绕行 2 条 · 受阻 0 条')
+  await expect(audit.locator('.ec-link')).toHaveAttribute('d',/Q/)
+  await report.getByRole('button',{name:/核对流水/}).click()
+  await expect(audit).toHaveAttribute('aria-pressed','true')
+  await button('模拟端口遮挡').click()
+  await expect(report).toContainText('受阻 2 条')
+  await expect(audit).toHaveAttribute('data-blocked','true')
+  await button('检查节点重叠').click()
+  await button('应用整理').click()
+  await expect(report).toContainText('受阻 0 条')
+  await button('撤销').click()
+  await expect(report).toContainText('受阻 2 条')
+  await button('撤销').click()
+  await expect(report).toContainText('受阻 0 条')
+  await button('曲线').click()
+  await expect(report).not.toBeVisible()
+  await button('智能').click()
+  await expect(report).toContainText('绕行 2 条')
 }
 
 async function resolveOverlaps(page) {

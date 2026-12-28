@@ -2,7 +2,7 @@ import { computed, h, shallowRef, useId, watch, type PropType, type Ref, type VN
 import {
   arrowStep, validateWorkspaceConnection, workspaceConnectionPorts, workspacePortOffset, workspacePortRoute,
   type NodeSpec, type WorkspaceBox, type WorkspaceConnectionIssue, type WorkspacePortSelection,
-  type WorkspacePosition as Point,
+  type WorkspacePosition as Point, type WorkspaceSmartRouter,
 } from '@dtjoy-graph/core/workspace'
 import type { WorkspaceCanvasProps } from './workspace.js'
 import { trigger } from './workspace-decorations.js'
@@ -205,15 +205,21 @@ export function useWorkspaceConnections(props: WorkspaceCanvasProps, input: Inpu
     return move + ' C' + (start.x + bend) + ' ' + start.y + ' ' +
       (end.x + approach) + ' ' + end.y + ' ' + end.x + ' ' + end.y
   }
-  function preview(bounds: ReadonlyMap<string, WorkspaceBox>) {
+  function preview(bounds: ReadonlyMap<string, WorkspaceBox>, smart?: WorkspaceSmartRouter) {
     const pending = link.value
     if (!pending?.end) return []
     const source = positions.value.get(pending.from)
     if (!source) return []
     const target = pending.to === undefined ? undefined : positions.value.get(pending.to)
-    const route = pending.to === undefined ? undefined : workspacePortRoute(props.data, {
+    const edge = pending.to === undefined ? undefined : {
       source: pending.from, target: pending.to, sourcePort: pending.sourcePort, targetPort: pending.targetPort,
-    }, bounds, 0, props.routing === 'orthogonal')
+    }
+    // A live port rename can invalidate a socket while the pointer is down.
+    if (smart && (issue.value?.code === 'source-port' || issue.value?.code === 'target-port')) return []
+    // Preview the lane the new edge will occupy when appended to the bundle.
+    const lane = smart && edge && props.showEdges ? 6 * props.data.relations.filter(r =>
+      r.source === edge.source && r.target === edge.target || r.source === edge.target && r.target === edge.source).length : 0
+    const route = edge && (smart ? smart(edge, lane) : workspacePortRoute(props.data, edge, bounds, 0, props.routing === 'orthogonal'))
     return [
       h('marker', { id: marker, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9,
         markerHeight: 9, orient: 'auto', markerUnits: 'userSpaceOnUse' }, [

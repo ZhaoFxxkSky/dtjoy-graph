@@ -260,6 +260,16 @@ describe('工作台边界校验', () => {
 describe('工作台 v1 可选视图字段', () => {
   const frame: WorkspaceFrame = { title: '订单服务', color: '#10aB28', members: ['__proto__', ''] }
 
+  it('智能避障沿用 v1，往返后保留路由选择与旧文件的缺省行为', () => {
+    const data = sample()
+    const file = createGraphWorkspace(data, { routing: 'smart' })
+    expect(file.schema).toBe('dtjoy-graph/workspace-v1')
+    const restored = readGraphWorkspace(JSON.parse(JSON.stringify(file)))
+    expect(restored.view.routing).toBe('smart')
+    expect(createGraphWorkspace(restored.data, restored.view)).toStrictEqual(file)
+    expect(readGraphWorkspace(createGraphWorkspace(data)).view).not.toHaveProperty('routing')
+  })
+
   it('位置锁独立于坐标和样式，按图中节点顺序复制，空集合与旧版省略字段一致', () => {
     const data = sample(), lockedIds = ['', 'constructor', '__proto__']
     const legacy = createGraphWorkspace(data)

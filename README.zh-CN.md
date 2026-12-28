@@ -22,7 +22,7 @@
 公开预览包可在[安装页](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html)下载，尚未发布到 npm。要使用当前源码版本，安装依赖后在仓库根目录运行 `pnpm docs:prepare`，从 `docs/public/downloads/` 取出全量包。把 `.tgz` 放到 Vue 3 或 React 应用根目录，按实际文件名运行安装命令。
 
 ```sh
-pnpm add ./dtjoy-graph-0.29.0-alpha.0.tgz three@0.187.0
+pnpm add ./dtjoy-graph-0.30.0-alpha.0.tgz three@0.187.0
 ```
 
 下面的 Vue 组件用两层数据表示支付服务写入流水表。React 版和带选择事件的完整示例见[快速开始](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html)。

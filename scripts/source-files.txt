@@ -80,6 +80,7 @@ docs/.vitepress/demos/PlayLibraryDialog.vue
 docs/.vitepress/demos/PlayNodePorts.vue
 docs/.vitepress/demos/PlayOverlap.vue
 docs/.vitepress/demos/PlayPalette.vue
+docs/.vitepress/demos/PlayRouting.vue
 docs/.vitepress/demos/PlayShow.vue
 docs/.vitepress/demos/PlayTemplateDialog.vue
 docs/.vitepress/demos/Playground.vue
@@ -377,6 +378,7 @@ packages/core/src/workspace-patch.ts
 packages/core/src/workspace-port-route.ts
 packages/core/src/workspace-ports.ts
 packages/core/src/workspace-routing.ts
+packages/core/src/workspace-smart.ts
 packages/core/src/workspace-sync.ts
 packages/core/src/workspace-templates.ts
 packages/core/src/workspace-theme.ts
@@ -538,6 +540,7 @@ tests/workspace-overlap.test.ts
 tests/workspace-patch.test.ts
 tests/workspace-ports.test.ts
 tests/workspace-routing.test.ts
+tests/workspace-smart.test.ts
 tests/workspace-sync.test.ts
 tests/workspace-theme.test.ts
 tests/workspace-worker.test.ts

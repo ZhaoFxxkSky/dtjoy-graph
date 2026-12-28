@@ -118,6 +118,49 @@ test('Vue 锁定节点不能发起拖动，混合选区和分组只移动未锁�
   await expect(moves).toHaveText('2')
 })
 
+test('Vue 智能避障让命中路径、流动动画和路线报告跟随卡片位置', async ({ page }) => {
+  await openFixture(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const edge = page.locator('.ec-edge[data-edge-id="order||pay"]')
+  const link = edge.locator('.ec-link')
+  const read = async () => {
+    await button('读取路线').click()
+    return JSON.parse(await page.locator('#hit').innerText())
+  }
+  await button('切换智能避障').click()
+  await expect(edge).toHaveAttribute('data-routing', 'smart')
+  await expect(edge).toHaveAttribute('data-blocked', 'false')
+  await expect(edge.locator('.ec-edge-label')).toBeVisible()
+  await expect(link).toHaveAttribute('stroke-dasharray', '10 7')
+  expect(await read()).toEqual([
+    { id: 'order||pay', blocked: false, obstacleIds: ['report'] },
+    { id: 'sync', blocked: false, obstacleIds: [] },
+    { id: 'retry', blocked: false, obstacleIds: ['report'] },
+  ])
+  async function checkPath() {
+    const d = (await link.getAttribute('d'))!
+    await expect(edge.locator('animateMotion')).toHaveAttribute('path', d)
+    await expect(page.locator('.ec-hit[data-edge-id="order||pay"]')).toHaveAttribute('d', d)
+    return d
+  }
+  const detour = await checkPath()
+  await button('外部适应').click()
+  expect(await link.evaluate(el => {
+    const p = el as SVGPathElement
+    const { x, y, width, height } = p.ownerSVGElement!.viewBox.baseVal
+    const b = p.getBBox()
+    return b.x >= x && b.y >= y && b.x + b.width <= x + width && b.y + b.height <= y + height
+  })).toBe(true)
+  const obstacle = page.locator('.ec-node[data-node-id="report"]')
+  await obstacle.press('Shift+ArrowDown')
+  await obstacle.press('Shift+ArrowDown')
+  expect((await read())[0].obstacleIds).toEqual([])
+  expect(await checkPath()).not.toBe(detour)
+  await button('切换智能避障').click()
+  await expect(edge).toHaveAttribute('data-routing', 'orthogonal')
+  expect(await read()).toEqual([])
+})
+
 test('Vue 小地图按实际视口导航，缩放、拖动和居中保持只读选区与坐标', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

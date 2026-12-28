@@ -19,6 +19,7 @@ import PlayDialog from './PlayDialog.vue'
 import PlayInspector from './PlayInspector.vue'
 import PlayArrange from './PlayArrange.vue'
 import PlayOverlap from './PlayOverlap.vue'
+import PlayRouting from './PlayRouting.vue'
 import PlayCommands from './PlayCommands.vue'
 import './playground.css'
 import './playground-editor.css'
@@ -81,6 +82,11 @@ function inspectPair(ids:string[]) {
   select(ids)
   inspect()
   nextTick(() => canvas.value?.focusNode(ids[0]))
+}
+function highlightRoute(id:string) {
+  select([],current.value.edge===id ? undefined : id)
+  panel.value = 'canvas'
+  nextTick(() => canvas.value?.fit())
 }
 function inspect(rename=false) {
   if (!current.value.ids.length && !edge.value) return
@@ -171,6 +177,7 @@ function shortcut(e: KeyboardEvent) {
             <span v-if="current.id==='align'">排列练习</span>
             <span v-if="current.id==='lock'">位置锁定</span>
             <span v-if="current.id==='overlap'">重叠整理</span>
+            <span v-if="current.id==='routing'">智能避障</span>
           </div>
           <div class="pg-history">
             <button title="添加节点" aria-label="添加节点" :disabled="!options.editable" @click="commands?.open('addNode')">
@@ -254,13 +261,8 @@ function shortcut(e: KeyboardEvent) {
                 <button :aria-pressed="options.direction==='TB'" @click="configure({direction:'TB'})"><PlayIcon name="TB" />纵向</button>
               </div>
             </div>
-            <div class="pg-row">
-              <span>连线样式</span>
-              <div class="pg-segments" role="group" aria-label="连线样式">
-                <button :aria-pressed="options.routing==='curve'" @click="configure({routing:'curve'})"><PlayIcon name="curve" />曲线</button>
-                <button :aria-pressed="options.routing==='orthogonal'" @click="configure({routing:'orthogonal'})"><PlayIcon name="orthogonal" />正交</button>
-              </div>
-            </div>
+            <PlayRouting :frame="current" :canvas="canvas" @routing="configure({routing:$event})" @highlight="highlightRoute"
+              @positions="setPositions" @tidy="overlap?.open()" />
             <div class="pg-rules">
               <div class="pg-row">
                 <span>连线规则</span>

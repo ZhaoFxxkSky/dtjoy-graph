@@ -7,7 +7,7 @@
 用 React 18 或 19 嵌入局部二维关系图。SVG 画布支持服务端渲染，无需 WebGL，入口没有引入 Three.js、Vue 或差异插件。包级仍声明 Three.js 为 peer。三维项目请使用 [React](react.zh-CN.md) 或 [Vue 3](vue.zh-CN.md) 入口。
 
 ```sh
-npm install ./dtjoy-graph-0.29.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.30.0-alpha.0.tgz react react-dom three
 ```
 
 ## 实例主题与动态图

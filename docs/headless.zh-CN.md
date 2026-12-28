@@ -11,7 +11,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 `dtjoy-graph/headless` 不引入 three.js，也不引入 kgdiff，不碰浏览器的全局对象。运行时只依赖 `d3-force`。只装这个包就行：
 
 ```sh
-npm install ./dtjoy-graph-0.29.0-alpha.0.tgz
+npm install ./dtjoy-graph-0.30.0-alpha.0.tgz
 ```
 
 `three` 声明成了 peer 依赖，包管理器可能还是会装上它；但 `dtjoy-graph/headless` 能走到的代码都不引入它。
@@ -425,7 +425,7 @@ console.log(reopened.view.canvas?.showLabels) // false
 | `edgeStyles` | 用 `relationId` 取得原图关系的 id 作为键。`WorkspaceEdgeStyle` 的字段均可选，支持 `color`、`pattern`（`solid`、`dashed`、`dotted`）、`width`（1 到 6，含端点，允许小数）和 `flow`（`off`、`slow`、`normal`、`fast`）。 |
 | `frames` | 每个 `WorkspaceFrame` 的键和 `title` 都必须是非空白字符串，还要提供 `color`，并在 `members` 中列出至少一个节点 id。每个节点在全部分组框中最多出现一次。分组框不会改变图数据中的分组和父子关系。 |
 | `theme` | `WorkspaceTheme` 可取 `default`、`ocean`、`sunset` 或 `orchid`。 |
-| `routing` | `WorkspaceRouting` 可取 `curve` 或 `orthogonal`。 |
+| `routing` | `WorkspaceRouting` 可取 `curve`、`orthogonal` 或 `smart`（0.30 起）。 |
 | `canvas` | `WorkspaceView` 和 `GraphWorkspace` 都接受可选的 `WorkspaceCanvasSettings`，其中每个字段都可省略。 |
 
 - 工作区无效时会抛出 `TypeError`。同一数组内的 id 不能重复，引用的节点和关系必须存在于完整图中。删除节点或关系后，保存前请移除失效的视图记录、分组框成员和变空的分组框。视图条目中的额外字段会被忽略。

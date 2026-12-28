@@ -42,8 +42,8 @@ export interface WorkspaceFrame {
   members: string[]
 }
 
-/** Orthogonal routing is opt-in. Older files default to curves. */
-export type WorkspaceRouting = 'curve' | 'orthogonal'
+/** Orthogonal and rounded obstacle-aware routing are opt-in. Older files default to curves. */
+export type WorkspaceRouting = 'curve' | 'orthogonal' | 'smart'
 
 export type WorkspaceTheme = 'default' | 'ocean' | 'sunset' | 'orchid'
 
@@ -187,7 +187,7 @@ function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing'
   }
   const theme = field(input, 'theme'), routing = field(input, 'routing')
   if (theme !== undefined) output.theme = choice(theme, ['default', 'ocean', 'sunset', 'orchid'], 'theme')
-  if (routing !== undefined) output.routing = choice(routing, ['curve', 'orthogonal'], 'routing')
+  if (routing !== undefined) output.routing = choice(routing, ['curve', 'orthogonal', 'smart'], 'routing')
   const value = field(input, 'canvas')
   if (value === undefined) return
   if (!record(value)) invalid('canvas')

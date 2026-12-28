@@ -6,6 +6,7 @@ import {
   pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard,
+  createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
   workspaceBusinessText as businessText, type WorkspaceBusinessCard, type WorkspaceOverviewMetrics,
   type WorkspaceOverviewProps, type NodeSpec, type StrataData, type WorkspaceAlignment,
   type WorkspaceGuide, type WorkspaceLayoutOptions, type WorkspaceTokens, type WorkspaceEdgeStyle,
@@ -20,7 +21,7 @@ export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps } from '@dtjoy-gr
 export { workspaceTokens, type WorkspaceTokens } from '@dtjoy-graph/core/workspace'
 export type {
   WorkspaceAlignment, WorkspaceConnectionIssue, WorkspaceConnectionRules, WorkspaceNodePorts, WorkspacePortSelection,
-  WorkspaceOverlapOptions, WorkspaceOverlapResult,
+  WorkspaceOverlapOptions, WorkspaceOverlapResult, WorkspaceRouting,
 } from '@dtjoy-graph/core/workspace'
 
 export interface WorkspaceCanvasHandle {
@@ -30,6 +31,8 @@ export interface WorkspaceCanvasHandle {
   resolveOverlaps(options?: WorkspaceOverlapOptions & { preview?: boolean }): WorkspaceOverlapResult
   /** Copy the visible positions, including an in-progress drag. */
   getPositions(): Map<string, WorkspacePosition>
+  /** Visible smart routes in relation order. The returned rows and obstacle lists are copies. */
+  getRoutingReport(): { id: string; blocked: boolean; obstacleIds: string[] }[]
   /** Cancel an active gesture and fit the current layout without moving nodes. */
   fit(): void
   /** Zoom about the viewport centre. Ignore non-positive or non-finite factors. */
@@ -64,8 +67,8 @@ export interface WorkspaceCanvasProps {
   tokens?: WorkspaceTokens
   /** Defaults to true. Selection, panning and zoom remain available. */
   readOnly?: boolean
-  /** Curve by default. Orthogonal links route around visible cards. */
-  routing?: 'curve' | 'orthogonal'
+  /** Curve by default. Smart routing also reports obstructions, including on named port links. */
+  routing?: WorkspaceRouting
   /** Enable alignment guides while dragging. Hold Alt to temporarily disable. */
   snap?: boolean
   /** Maximum distance in CSS pixels. Defaults to 6. */
@@ -234,14 +237,23 @@ function moveNodes(points: Positions, ids: readonly string[], delta: Point) {
   return next
 }
 
-function fit(points: Positions, namedPorts: boolean): View {
+function fit(points: Positions, namedPorts: boolean, routes?: WorkspaceSmartRoute[]): View {
   const values = [...points.values()]
   const xs = values.map(p => p.x), ys = values.map(p => p.y)
   const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys)
   // A return path can extend 36 units beyond a socket, 7 units off the card.
   const margin = namedPorts ? 50 : 24
   const w = Math.max(365, right - left + width + 2 * margin), h = Math.max(330, bottom - top + 188)
-  return { x: (left + right - w) / 2, y: (top + bottom - h) / 2 - 10, w, h }
+  const x = (left + right - w) / 2, y = (top + bottom - h) / 2 - 10
+  if (!routes?.length) return { x, y, w, h }
+  let x1 = x, y1 = y, x2 = x + w, y2 = y + h
+  for (const line of routes) for (const p of line.points) {
+    x1 = Math.min(x1, p.x - 24)
+    y1 = Math.min(y1, p.y - 24)
+    x2 = Math.max(x2, p.x + 24)
+    y2 = Math.max(y2, p.y + 24)
+  }
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }
 }
 
 type Glyph = Exclude<WorkspaceNodeStyle['icon'], 'auto' | undefined>
@@ -357,7 +369,7 @@ export const WorkspaceCanvas = defineComponent({
     ...connectionProps,
     selectedIds: Array as PropType<readonly string[]>,
     lockedIds: Array as PropType<readonly string[]>,
-    routing: { type: String as PropType<'curve' | 'orthogonal'>, default: 'curve' },
+    routing: { type: String as PropType<WorkspaceRouting>, default: 'curve' },
     snap: Boolean, snapThreshold: { type: Number, default: 6 },
   },
   emits: ['select', 'selectionChange', 'edge', 'positions'],
@@ -385,8 +397,31 @@ export const WorkspaceCanvas = defineComponent({
     const framesFor = (points: Positions) => frameLayout(props.frames, points, width, height,
       props.showEdges ? props.data.relations : [])
     const frames = computed(() => framesFor(positions.value))
+    const visibleBounds = computed(() => boxes(draft.value ?? positions.value))
+    const edges = computed(() => {
+      if (!props.showEdges || oversized.value || !props.data.nodes.length) return []
+      const pairs = new Map<string, string[]>()
+      const items = props.data.relations.map(r => {
+        const id = relationId(r), key = JSON.stringify([r.source, r.target].sort())
+        const group = pairs.get(key) ?? []
+        group.push(id)
+        pairs.set(key, group)
+        return { r, group, id }
+      })
+      return items.map(({ r, group, id }) => ({ r, id, lane: group.indexOf(id) - (group.length - 1) / 2 }))
+    })
+    // Share the same paths across fitting, rendering and the host's routing report.
+    const smart = computed(() => {
+      if (props.routing !== 'smart' || oversized.value || !props.data.nodes.length) return
+      const router = createSmartWorkspaceRouter(props.data, visibleBounds.value)
+      return { router, lines: edges.value.map(({ r, lane }) => router(r, lane * 12)) }
+    })
+    function getRoutingReport() {
+      return smart.value?.lines.map(({ blocked, obstacleIds }, i) =>
+        ({ id: edges.value[i].id, blocked, obstacleIds: [...obstacleIds] })) ?? []
+    }
     const initial = computed(() => fitFrames(
-      fit(positions.value, props.showEdges && props.data.nodes.some(node => !!node.ports)), frames.value))
+      fit(positions.value, props.showEdges && props.data.nodes.some(node => !!node.ports), smart.value?.lines), frames.value))
     const { camera, view, fit: reset, zoom, focusNode, minimap } = useWorkspaceNavigation({
       svg, initial, positions, width, height, cancel, enabled: () => props.minimap,
     })
@@ -503,7 +538,8 @@ export const WorkspaceCanvas = defineComponent({
       }
       return result
     }
-    expose({ align, resolveOverlaps, getPositions: () => copyPositions(draft.value ?? positions.value), fit: reset, zoom, focusNode })
+    expose({ align, resolveOverlaps, getRoutingReport, getPositions: () => copyPositions(draft.value ?? positions.value),
+      fit: reset, zoom, focusNode })
     // Some browsers follow the keyboard shortcut with a native contextmenu.
     // A fresh pointerdown always starts a distinct interaction.
     let keyboardMenuUntil = -Infinity
@@ -652,28 +688,21 @@ export const WorkspaceCanvas = defineComponent({
       const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) || n.id]))
       const neighbors = new Set<string>()
       const nodes = [...points.values()]
-      const bounds = boxes(points)
+      const bounds = visibleBounds.value
       const router = props.routing === 'orthogonal' && showEdges ? createWorkspaceRouter(bounds) : undefined
       const occupied = nodes.map(n => ({ ...n, w: width, h: height }))
       for (const group of groups) occupied.push(group.tag)
       const hits: VNode[] = []
-      const pairs = new Map<string, string[]>()
-      const edges = showEdges ? data.relations.map(r => {
-        const id = relationId(r), key = JSON.stringify([r.source, r.target].sort())
-        const group = pairs.get(key) ?? []
-        group.push(id)
-        pairs.set(key, group)
-        return { r, group, id }
-      }) : []
-      const lines = edges.map(({ r, id, group }, index) => {
+      const lines = edges.value.map(({ r, id, lane }, index) => {
         const near = chosen.has(r.source) || chosen.has(r.target), active = edgeId === id
         if (active || near) { neighbors.add(r.source); neighbors.add(r.target) }
-        const lane = group.indexOf(id) - (group.length - 1) / 2
-        const line = workspacePortRoute(data, r, bounds, lane * 12, !!router) ??
+        const planned = smart.value?.lines[index]
+        const line = planned ?? workspacePortRoute(data, r, bounds, lane * 12, !!router) ??
           (router ? router(r.source, r.target, lane * 12)
             : route(points.get(r.source)!, points.get(r.target)!, lane * (r.source > r.target ? -36 : 36), nodes))
         const label = pickText(r.label, locale) || r.type || (zh ? '关联' : 'link')
         const tip = [names.get(r.source), label, names.get(r.target)].join(' → ')
+          + (planned?.blocked ? (zh ? ' · 路线受阻' : ' · Route blocked') : '')
         const choose = () => selectEdge(id)
         hits.push(h('path', { key: id, class: 'ec-hit', d: line.d, 'data-edge-id': id, onClick: choose }))
         return drawEdge(id, index, line, props.routing, props.edgeStyles?.get(id), active, near, tip,
@@ -722,7 +751,7 @@ export const WorkspaceCanvas = defineComponent({
           tabindex: props.onMenu ? 0 : undefined, onContextmenu: props.onMenu ? menu : undefined, onKeydown: canvasKey },
         [h('g', backgrounds), h('g', { 'aria-hidden': 'true' }, hits), h('g', lines), h('g', titles), h('g', cards),
           ...guides.value.map(guide),
-          ...connections.preview(bounds),
+          ...connections.preview(bounds, smart.value?.router),
         ]),
         !props.hideControls && controls('ec', zh, zoom, reset, h('output', Math.round(100 * initial.value.w / v.w) + '%'),
           readOnly ? undefined : autoLayout),

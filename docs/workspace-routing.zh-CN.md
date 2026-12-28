@@ -1,5 +1,24 @@
 # 二维工作区的正交连线
 
+## 智能绕行与路线报告
+
+从 0.30 起，两个框架都可以用 `routing="smart"` 绘制圆角绕行路径。命名端口仍从指定位置水平进出，简单通道失败时搜索多次转弯的路线。位置、尺寸或端口变化后，应按新数据重新创建路由器。
+
+```ts
+import { createSmartWorkspaceRouter } from 'dtjoy-graph/headless'
+
+const route = createSmartWorkspaceRouter(data, boxes)
+for (const edge of data.relations) {
+  const { d, points, obstacleIds, blocked } = route(edge)
+  // d 可直接传给 SVG path。points 保留倒圆角前的折点。
+  if (blocked) console.warn(edge, obstacleIds)
+}
+```
+
+`obstacleIds` 只记录源、目标中心之间的直线穿过的其他卡片。即使列表为空，端口也可能被挡住。可用 `blocked` 判断是否回退到可能穿过卡片的路径。智能模式不保证连线之间无交叉，也不处理标签相互遮挡。
+
+## 正交折线
+
 在 React 或 Vue 的 `WorkspaceCanvas` 上设置 `routing="orthogonal"`，连线会沿水平和垂直方向绕开可见卡片。默认样式为 `curve`。自行渲染 SVG 或 Canvas 时，可以从 `dtjoy-graph/headless` 或主入口导入 `createWorkspaceRouter`，在浏览器和 Node.js 中计算同样的折线。
 
 ## 绕过中间的卡片

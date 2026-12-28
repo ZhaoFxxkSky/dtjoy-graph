@@ -35,25 +35,29 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // Workspace v1 also validates the three optional business field bindings.
 // v0.26 reserves 1 KiB for DataIssue paths in shared validation and the layout worker.
 // v0.29 re-exports resolveWorkspaceOverlaps from the full and headless entries.
-const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024 + 128
+// v0.30 adds the smart routing export and validates its saved mode.
+const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024 + 128 + 128
+const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
 // 按构建后的源码分段单独核算，新增功能不能挤占旧入口的预算。
 const CANVAS_TOOLS = ['workspace-routing', 'workspace-align', 'workspace-copy', 'workspace-templates']
-const CANVAS_TOOLS_BYTES = 17_000
+// Fixed socket seeds share the existing orthogonal search grid.
+const CANVAS_TOOLS_BYTES = 17_000 + 640
 const CONSTRAINTS = ['workspace-catalog', 'workspace-connections', 'workspace-ports', 'workspace-port-route']
 // Includes the two-sided port router and reconnect validation.
 const CONSTRAINT_BYTES = 10_500
 const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge']
 const WORKSPACE_SYNC_BYTES = 12_500
 // Native SVG business renderers have separate allowances from the shared reader.
-const WORKSPACE_BYTES = 60_000 + 2_048
+// Each adapter exposes route diagnostics and keeps preview paths in sync.
+const WORKSPACE_BYTES = 60_000 + 2_048 + 1_024
 const VUE_BYTES = 12_000
 // 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
 // The registry and port bindings share the canvas gesture handlers.
 // v0.28 adds the lock marker and filters pointer, frame, keyboard and layout moves.
 // Include the overlap command, detached preview and coordinate range check.
-const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536 + 512 + 768
+const VUE_WORKSPACE_BYTES = 32_000 + 512 + 1_536 + 512 + 768 + 1_024
 // 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
 const VUE_DECORATION_BYTES = 6_500
 const VUE_MINIMAP_BYTES = 5_500
@@ -136,13 +140,20 @@ for (const entry of ['dtjoy-graph', 'dtjoy-graph/headless']) {
     const file = JSON.parse(JSON.stringify(api.createGraphWorkspace(data, view)))
     deepStrictEqual(api.readGraphWorkspace(file), { data, view })
     deepStrictEqual(Object.hasOwn(file, 'routing'), false)
-    for (const routing of ['curve', 'orthogonal']) {
+    for (const routing of ['curve', 'orthogonal', 'smart']) {
       const routed = JSON.parse(JSON.stringify(api.createGraphWorkspace(data, { ...view, routing })))
       deepStrictEqual(routed, { ...file, routing })
       deepStrictEqual(api.readGraphWorkspace(routed), { data, view: { ...view, routing } })
     }
     const boxes = new Map([...view.positions].map(([id, p]) => [id, { ...p, w: 146, h: 60 }]))
     const line = api.createWorkspaceRouter(boxes)('billing', 'payments')
+    const bypass = api.createSmartWorkspaceRouter(data, new Map([
+      ['billing', { x:-240, y:0, w:146, h:60 }], ['middle', { x:0, y:0, w:146, h:60 }],
+      ['payments', { x:240, y:0, w:146, h:60 }],
+    ]))(data.relations[0])
+    deepStrictEqual(bypass.obstacleIds, ['middle'])
+    deepStrictEqual(bypass.blocked, false)
+    deepStrictEqual(bypass.d.includes('Q'), true)
     deepStrictEqual(line.blocked, false)
     deepStrictEqual(line.end, line.points.at(-1))
     deepStrictEqual(api.snapWorkspace(boxes, ['billing'], { x: 0, y: 5 }).delta, { x: 0, y: 0 })
@@ -311,6 +322,8 @@ if (!portsBytes) fail('Missing Vue connection ports in build report')
 if (!decorationBytes) fail('Missing Vue decorations in build report')
 if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
 const toolsBytes = sourceBytes(CANVAS_TOOLS)
+const smartBytes = sourceBytes(['workspace-smart'])
+if (!smartBytes) fail('Missing smart routing in build report')
 const overlapBytes = sourceBytes(['workspace-overlap'])
 if (!overlapBytes) fail('Missing workspace overlap resolver in build report')
 const businessBytes = sourceBytes(['workspace-business'])
@@ -320,7 +333,8 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - overlapBytes - syncBytes - constraintBytes - businessBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes, BASE_BYTES],
+  ['智能路由与障碍检测', smartBytes, SMART_BYTES],
   ['工作区节点重叠整理', overlapBytes, OVERLAP_BYTES],
   ['业务卡片读值与文本裁切', businessBytes, BUSINESS_BYTES],
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],

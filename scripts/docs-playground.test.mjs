@@ -10,7 +10,7 @@ import { babelParse, compileScript, parse } from 'vue/compiler-sfc'
 import { renderToString } from 'vue/server-renderer'
 import { relationId, workspaceTokens } from 'dtjoy-graph/headless'
 import { generateSource } from '../docs/.vitepress/demos/playground-code.ts'
-import { parseGraph, presets, businessExample } from '../docs/.vitepress/demos/playground-data.ts'
+import { parseGraph, presets, businessExample, routingExample } from '../docs/.vitepress/demos/playground-data.ts'
 import { inspectGraph } from '../docs/.vitepress/demos/playground-validation.ts'
 import { locateJson } from '../docs/.vitepress/demos/json-location.ts'
 
@@ -255,6 +255,17 @@ for (const framework of ['vue', 'react']) {
       assert.equal(html, await render(...args))
     }
     assert.deepEqual([data, positions, styles, edges, frames], original)
+  })
+
+  test(framework + ' source keeps smart routing in both package modes', async () => {
+    const {data,points,styles,edgeStyles,lockedIds} = routingExample()
+    for (const pkg of ['full','split']) {
+      const html = await render(framework,data,{...options,routing:'smart'},points,styles,edgeStyles,undefined,pkg,lockedIds)
+      assert.match(html,/data-routing="smart"/)
+      assert.match(html,/data-edge-id="audit"/)
+      assert.match(html,/class="ec-link"[^>]*d="[^"]*Q/)
+      assert.doesNotMatch(html,/data-blocked="true"/)
+    }
   })
 
   test(framework + ' app renders each preset with the selected options and public entry', async () => {

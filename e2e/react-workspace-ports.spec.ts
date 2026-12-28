@@ -1,27 +1,76 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
 
-async function ports(page: Page, named = false, locks = false) {
+async function ports(page: Page, named = false, locks = false, smart = false) {
   // Keep Vite's React preamble and replace only this page's application entry.
   const entry = '/@fs/' + resolve('e2e/fixtures/react-workspace-ports.tsx').replaceAll('\\', '/')
   await page.route('**/src/main.tsx*', route => route.fulfill({
     contentType: 'application/javascript',
     body: 'import ' + JSON.stringify(encodeURI(entry)),
   }))
-  const query = [named && 'named', locks && 'locks'].filter(Boolean).join('&')
+  const query = [named && 'named', locks && 'locks', smart && 'smart'].filter(Boolean).join('&')
   await page.goto(query ? '/?' + query : '/')
   const port = (id: string, name?: string) => page.locator('[data-port-id="' + id + '"]' + (name ? '[data-port-name="' + name + '"]' : ''))
   const input = (id: string, name: string) => page.locator('[data-input-id="' + id + '"][data-port-name="' + name + '"]')
   const node = (id: string) => page.locator('[data-node-id="' + id + '"]')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const report = async () => {
+    await button('Report').click()
+    return JSON.parse((await page.locator('#routes').textContent())!)
+  }
   await expect(port('a').first()).toBeVisible()
-  return { port, input, node, button, events: page.locator('#events'), issue: page.locator('.ec-connection-issue') }
+  return { port, input, node, button, report, events: page.locator('#events'), issue: page.locator('.ec-connection-issue') }
 }
 
 async function center(item: Locator) {
   const rect = (await item.boundingBox())!
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
 }
+
+test('React 智能避障报告跟随移动、受阻与模式切换，动画和命中使用同一路径', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const { button, node, report } = await ports(page, false, false, true)
+  const edge = page.locator('.ec-edge[data-edge-id="calls"]')
+  await expect(edge).toHaveAttribute('data-routing', 'smart')
+  await expect(edge).toHaveAttribute('data-pattern', 'dashed')
+  const d = (await edge.locator('.ec-link').getAttribute('d'))!
+  expect(d).toContain('Q')
+  await expect(edge.locator('.ec-hit')).toHaveAttribute('d', d)
+  await expect(edge.locator('animateMotion')).toHaveAttribute('path', d)
+  expect(await report()).toEqual([{ id: 'calls', blocked: false, obstacleIds: ['c'] }])
+  for (let i = 0; i < 4; i++) await node('c').press('Shift+ArrowDown')
+  expect(await report()).toEqual([{ id: 'calls', blocked: false, obstacleIds: [] }])
+  await button('Stack').click()
+  expect(await report()).toEqual([{ id: 'calls', blocked: true, obstacleIds: [] }])
+  await expect(edge).toHaveAttribute('data-blocked', 'true')
+  await expect(edge).toHaveAccessibleName(/ · 路线受阻$/)
+  for (const mode of ['orthogonal', 'curve']) {
+    await button(mode).click()
+    await expect(edge).toHaveAttribute('data-routing', mode)
+    await expect(edge).not.toHaveAccessibleName(/路线受阻/)
+    expect(await report()).toEqual([])
+  }
+  await button('smart').click()
+  await button('Hide edges').click()
+  expect(await report()).toEqual([])
+})
+
+test('React 智能避障连到具名端口时，预览使用新增平行边的最终车道和绕行路径', async ({ page }) => {
+  const { port, input, report } = await ports(page, true, false, true)
+  const start = await center(port('a', 'hold')), end = await center(input('b', 'queue'))
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(end.x, end.y, { steps: 6 })
+  const preview = page.locator('.ec-preview')
+  await expect(preview).toHaveAttribute('d', /Q/)
+  const d = (await preview.getAttribute('d'))!
+  await page.mouse.up()
+  await expect(page.locator('.ec-edge[data-edge-id="new-1"] .ec-link')).toHaveAttribute('d', d)
+  expect(await report()).toEqual([
+    { id: 'calls', blocked: false, obstacleIds: ['c'] },
+    { id: 'new-1', blocked: false, obstacleIds: ['c'] },
+  ])
+})
 
 test('React 预览和只读不提交，整理合并锁定范围，返回的坐标与宿主隔离', async ({ page }) => {
   const { button, events } = await ports(page, false, true)

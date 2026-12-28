@@ -1,7 +1,7 @@
 import { h, onBeforeUnmount, onMounted, shallowRef, type VNode } from 'vue'
 import {
   type RelationSpec, type WorkspaceBox, type WorkspaceRoute, type WorkspaceEdgeStyle,
-  type WorkspaceFrame, type WorkspacePosition,
+  type WorkspaceFrame, type WorkspacePosition, type WorkspaceRouting,
 } from '@dtjoy-graph/core/workspace'
 
 type Point = WorkspacePosition
@@ -160,7 +160,7 @@ function edgeLabel(id: string, label: string, line: Line, occupied: Box[], flowi
 }
 
 export function drawEdge(
-  id: string, index: number, line: Line, routing: 'curve' | 'orthogonal',
+  id: string, index: number, line: Line, routing: WorkspaceRouting,
   style: WorkspaceEdgeStyle | undefined, active: boolean, near: boolean,
   tip: string, label: string | undefined, occupied: Box[], motion: boolean, select: () => void,
 ) {

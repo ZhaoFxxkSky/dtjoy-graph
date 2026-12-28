@@ -200,6 +200,9 @@
 :where(.ec-surface) .ec-preview { stroke: var(--ec-accent); stroke-width: 2.5; stroke-dasharray: 14 7; }
 .ec-surface { --ec-reject: #ffa18c; }
 .ec-surface[data-light="true"] { --ec-reject: #b53526; }
+:where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] { --ec-paint: var(--ec-reject); }
+:where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] .ec-link { stroke-dasharray: 6 4; }
+:where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] .ec-edge-label rect { stroke: var(--ec-reject); }
 :where(.ec-surface) .ec-node[data-invalid="true"] .ec-card,
 :where(.ec-surface) .ec-preview[data-invalid="true"] { stroke: var(--ec-reject); stroke-dasharray: 6 4; }
 .ec-surface .ec-connection-issue {

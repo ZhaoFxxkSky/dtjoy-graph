@@ -112,6 +112,12 @@ test('绕过中间节点，拖动出现参考线，Alt 自由放置，支持微�
   await expect(page.locator('.ec-edge')).not.toHaveAttribute('data-blocked','true')
   const line = await page.locator('.ec-link').getAttribute('d')
   expect(line!.split('L').length).toBeGreaterThan(3)
+  await button(page, '智能避障').click()
+  await expect(page.locator('.ec-edge')).toHaveAttribute('data-routing', 'smart')
+  await expect(page.locator('.ed-feedback')).toContainText('绕行 1 条 · 受阻 0 条')
+  await button(page, '撤销').click()
+  await expect(page.locator('.ec-edge')).toHaveAttribute('data-routing', 'orthogonal')
+  await expect(button(page, '智能避障')).toHaveAttribute('aria-pressed', 'false')
   const bounds = (await a.boundingBox())!
   const x=bounds.x+bounds.width/2, y=bounds.y+bounds.height/2
   await page.mouse.move(x,y)
@@ -146,9 +152,12 @@ test('中英文工具栏在手机和窄桌面均可完整访问',async ({page})=
     const bar=page.locator('.ed-bar')
     await expect(bar).toBeVisible()
     const resolve = button(page, lang === 'zh' ? '整理重叠节点' : 'Resolve overlaps')
+    const smart = button(page, lang === 'zh' ? '智能避障' : 'Smart routing')
     for(const width of [320,446,912,1024,1152,1312,1440]){
       await page.setViewportSize({width,height:820})
       await expect(resolve).toBeVisible()
+      await expect(smart).toBeVisible()
+      await expect.poll(() => page.locator('.ex-status').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
       await expect.poll(()=>bar.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,el.clientHeight-96,
         document.documentElement.scrollWidth-window.innerWidth))).toBeLessThanOrEqual(1)
     }

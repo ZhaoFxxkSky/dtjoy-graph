@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
-import { relationId, type WorkspacePosition } from 'dtjoy-graph/headless'
+import { relationId, type WorkspacePosition, type WorkspaceRouting } from 'dtjoy-graph/headless'
 import { WorkspaceCanvas, workspaceTokens } from 'dtjoy-graph/vue/workspace'
 import 'dtjoy-graph/vue/workspace.css'
 import { orderPositions, orders, useNarrow } from './sample'
 
 const props = defineProps<{ dark?: boolean }>()
 const { host, narrow } = useNarrow()
-const routing = ref<'curve' | 'orthogonal'>('curve')
+const routing = ref<WorkspaceRouting>('curve')
 const snap = ref(true)
 const editable = ref(true)
 const ids = ref(['pay'])
@@ -50,6 +50,9 @@ function save(points: Map<string, WorkspacePosition> | null) {
         </button>
         <button type="button" :aria-pressed="routing === 'orthogonal'" @click="routing = 'orthogonal'">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15h8V5h8" /></svg>正交
+        </button>
+        <button type="button" :aria-pressed="routing === 'smart'" @click="routing = 'smart'">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15h1q3 0 3-3V8q0-3 3-3h2q3 0 3 3v4q0 3 3 3h1" /></svg>智能
         </button>
       </div>
       <div class="options">

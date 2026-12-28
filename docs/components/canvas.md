@@ -103,7 +103,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 | `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度和流动效果。 |
 | `frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |
 | `readOnly` | `boolean`，默认 `true` | 只读时可以选择、平移和缩放。设为 `false` 后可移动节点。 |
-| `routing` | `curve` 或 `orthogonal` | 默认曲线。正交路由会尝试绕开可见卡片。 |
+| `routing` | `curve`、`orthogonal` 或 `smart` | 默认曲线。智能路由提供圆角绕行、命名端口避障和路线报告。 |
 | `snap` | `boolean`，默认 `false` | 拖动时吸附到其他卡片的中心或边缘，并显示辅助线。 |
 | `snapThreshold` | `number`，默认 `6` | 吸附距离，单位为 CSS 像素，缩放画布时保持不变。 |
 | `selectedId` | `string` | 受控单选的节点 ID。 |
@@ -173,6 +173,14 @@ function save(next: Map<string, WorkspacePosition> | null) {
 ```
 
 插槽参数类型为 `WorkspaceNodeRenderProps`。还可以读取原始 `node` 的业务属性、可选节点样式 `style`、卡片 `width` 和 `height`。使用 `text`、`path`、`circle` 等 SVG 元素绘制内容。
+
+## 智能避障
+
+打开[智能避障示例](/playground.md?panel=routing)，点击「核对流水」高亮跨越支付服务的路线。点击「模拟端口遮挡」，两条受阻的连线会显示为红色虚线。选择「检查节点重叠」和「应用整理」，观察路线恢复。切换连线样式不会移动卡片。
+
+Vue 和 React 都可传入 `routing="smart"`。渲染后调用画布实例的 `getRoutingReport()`，按可见关系顺序获得 `{ id, blocked, obstacleIds }` 数组。其他模式返回空数组。`obstacleIds` 表示连接两张卡片中心的直线会穿过哪些卡片。只有 `blocked` 为真才表示没有找到安全通路，显示回退路径。连线之间仍可能交叉。
+
+工作区保存智能模式需要 0.30 或更高版本。分享给旧版本前先切回曲线或正交模式。
 
 ## 锁定节点位置
 

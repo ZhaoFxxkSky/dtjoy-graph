@@ -1,5 +1,5 @@
 import {
-  createWorkspaceRouter, pickText, relationId, workspacePortRoute, type StrataData, type WorkspaceBox,
+  createWorkspaceRouter, pickText, relationId, workspacePortRoute, type StrataData, type WorkspaceBox, type WorkspaceSmartRouter,
 } from '@dtjoy-graph/core/workspace'
 import {
   clamp, compact, distance, move, overlap, regular, truncate, type Group, type Point, type Positions,
@@ -37,7 +37,8 @@ export function curve(a: Point, b: Point, card: typeof regular, lane: number, pr
   return { d: `M${start.x} ${start.y} C${p.x} ${p.y} ${q.x} ${q.y} ${end.x} ${end.y}`, at }
 }
 
-export function links(data: StrataData, points: Positions, small: boolean, zh: boolean, heights: Map<string, number>, frames: Group[], boxes: Map<string,WorkspaceBox>, orthogonal: boolean) {
+export function links(data: StrataData, points: Positions, small: boolean, zh: boolean, heights: Map<string, number>,
+  frames: Group[], boxes: Map<string,WorkspaceBox>, orthogonal: boolean, smart?: WorkspaceSmartRouter) {
   const router = orthogonal ? createWorkspaceRouter(boxes) : undefined
   const card = small ? compact : regular
   const nodes = [...points.values()]
@@ -58,7 +59,8 @@ export function links(data: StrataData, points: Positions, small: boolean, zh: b
     const lane = group.indexOf(id) - (group.length - 1) / 2
     const text = truncate(r.type || pickText(r.label, zh ? 'zh-CN' : 'en') || (zh ? '关联' : 'link'), small ? 3.65 : 5.25)
     const w = Array.from(text).reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? 11 : 6.1), 9)
-    const path = workspacePortRoute(data, r, boxes, lane * 12, orthogonal) ?? router?.(r.source, r.target, lane * 12)
+    const routed = smart?.(r, lane * 12)
+    const path = routed ?? workspacePortRoute(data, r, boxes, lane * 12, orthogonal) ?? router?.(r.source, r.target, lane * 12)
     if (path) {
       const spans = path.points.slice(1).map((end,i)=>{
         const start = path.points[i]
@@ -81,7 +83,8 @@ export function links(data: StrataData, points: Positions, small: boolean, zh: b
         if (placed) break
       }
       occupied.push(box)
-      return [{ ...r, relation:r, id, text, box, d:path.d, horizontal, blocked:path.blocked, routePoints:path.points }]
+      return [{ ...r, relation:r, id, text, box, d:path.d, horizontal, blocked:path.blocked,
+        routePoints:path.points, obstacleIds:routed?.obstacleIds ?? [] }]
     }
     const route = (offset: number) => curve(a, b, card, offset, false, heights.get(r.source), heights.get(r.target))
     let line = route(lane)
@@ -109,6 +112,7 @@ export function links(data: StrataData, points: Positions, small: boolean, zh: b
       if (!occupied.some(existing => overlap(existing, candidate))) { box = candidate; break }
     }
     occupied.push(box)
-    return [{ ...r, relation:r, id, text, box, d, blocked:false, routePoints:[] as Point[], horizontal: Math.abs(a.x - b.x) > Math.abs(a.y - b.y) }]
+    return [{ ...r, relation:r, id, text, box, d, blocked:false, routePoints:[] as Point[], obstacleIds:[] as string[],
+      horizontal: Math.abs(a.x - b.x) > Math.abs(a.y - b.y) }]
   })
 }

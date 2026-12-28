@@ -13,6 +13,7 @@ const data: WorkspaceCanvasProps['data'] = {
 const params = new URLSearchParams(location.search)
 const named = params.has('named')
 const locks = params.has('locks')
+const smart = params.has('smart')
 const namedData: WorkspaceCanvasProps['data'] = {
   ...data,
   nodes: [
@@ -33,6 +34,10 @@ const custom: WorkspaceConnectionRules = {
   checks: [({ source, target, locale }) => target.id === 'c' ? [locale, source.id, target.id].join('/') : undefined],
 }
 const frame = new Map([['pair', { title: 'Pair', color: '#2573aa', members: ['a', 'b'] }]])
+const smartPositions = new Map([
+  ['a', { x: 0, y: 0 }], ['c', { x: 240, y: 0 }], ['b', { x: 480, y: 0 }],
+])
+const edgeStyles = new Map([['calls', { pattern: 'dashed', flow: 'fast' } as const]])
 
 function Fixture() {
   const canvas = useRef<WorkspaceCanvasHandle>(null)
@@ -41,11 +46,22 @@ function Fixture() {
   const [rules, setRules] = useState<WorkspaceConnectionRules | undefined>(strict)
   const [events, setEvents] = useState<string[]>([])
   const [resolution, setResolution] = useState('')
+  const [routing, setRouting] = useState<WorkspaceCanvasProps['routing']>(smart ? 'smart' : undefined)
+  const [report, setReport] = useState('')
   const [lockedIds, setLockedIds] = useState<string[]>()
-  const [positions, setPositions] = useState(new Map([
+  const [positions, setPositions] = useState(smart ? smartPositions : new Map([
     ['a', { x: -35, y: -15 }], ['b', { x: 232, y: 30 }], ['c', { x: 480, y: 180 }],
   ]))
   const record = (value: string) => setEvents(list => [...list, value])
+  function inspectRoutes() {
+    const rows = canvas.current!.getRoutingReport()
+    for (const row of rows) {
+      row.blocked = !row.blocked
+      row.obstacleIds.push('mutated')
+    }
+    rows.length = 0
+    setReport(JSON.stringify(canvas.current!.getRoutingReport()))
+  }
   function resolve(options?: Parameters<WorkspaceCanvasHandle['resolveOverlaps']>[0]) {
     try {
       const result = canvas.current!.resolveOverlaps(options)
@@ -67,13 +83,20 @@ function Fixture() {
     {['a', 'c'].map(id => <button key={id} onClick={() => record('align-' + canvas.current?.align('top', id))}>
       Top to {id}
     </button>)}
+    {smart && <>
+      {(['smart', 'curve', 'orthogonal'] as const).map(mode =>
+        <button key={mode} onClick={() => setRouting(mode)}>{mode}</button>)}
+      <button onClick={inspectRoutes}>Report</button>
+      <button onClick={() => setGraph({ ...graph, relations: [] })}>Hide edges</button>
+      <output id="routes" hidden>{report}</output>
+    </>}
+    {(smart || locks) && <button onClick={() => setPositions(new Map(graph.nodes.map(n => [n.id, { x: 0, y: 0 }])))}>Stack</button>}
     {locks && <>
       <button onClick={() => setLockedIds(['a', 'b', 'c'])}>Lock all</button>
       <button onClick={() => setLockedIds([])}>Unlock</button>
       <button onClick={() => record('align-' + canvas.current?.align('top'))}>Top</button>
       <button onClick={() => record('space-' + canvas.current?.align('distributeX', 'a'))}>Space</button>
       <button onClick={() => record('nudge-' + canvas.current?.nudge(10, 5))}>Nudge</button>
-      <button onClick={() => setPositions(new Map(graph.nodes.map(n => [n.id, { x: 0, y: 0 }])))}>Stack</button>
       <button onClick={() => resolve({ ids: ['b'], gap: 24, preview: true })}>Preview B</button>
       <button onClick={() => resolve({ lockedIds: ['c'], gap: 24 })}>Keep C</button>
       <button onClick={() => resolve({ gap: 100_001 })}>Huge gap</button>
@@ -83,9 +106,11 @@ function Fixture() {
     </>}
     <output id="events">{events.join(' ')}</output>
     <WorkspaceCanvas data={graph} locale="zh-CN" style={{ width: '100%', height: 500 }} readOnly={readOnly}
-      view={locks ? { positions, frames: frame, nodeStyles: new Map(), lockedIds: ['a', 'outside', 'a'] } : undefined}
+      routing={routing}
+      view={smart ? { positions, edgeStyles, nodeStyles: new Map() }
+        : locks ? { positions, frames: frame, nodeStyles: new Map(), lockedIds: ['a', 'outside', 'a'] } : undefined}
       lockedIds={lockedIds} handleRef={canvas} onPositions={points => {
-        if (locks) setPositions(points ?? new Map())
+        if (locks || smart) setPositions(points ?? new Map())
         record('move')
       }}
       onMenu={locks ? (_x, _y, hit) => record('menu-' + hit.node) : undefined}
@@ -95,7 +120,7 @@ function Fixture() {
       onConnect={(...args) => {
         const [source, target, ports] = args
         record('ok-' + source + target + (args.length === 2 ? '' : '/' + JSON.stringify(ports)))
-        if (named) setGraph(previous => ({
+        if (named || smart) setGraph(previous => ({
           ...previous,
           relations: [...previous.relations, { id: 'new-' + previous.relations.length, source, target, ...ports }],
         }))

@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.30.0-alpha.0 · local preview
+
+- Smart routing adds rounded paths, a grid search for constrained ports and per-edge diagnostics in both React and Vue. Headless consumers can use `createSmartWorkspaceRouter`.
+- The playground highlights blocked routes and can open the overlap resolver. Switch to curves or orthogonal lines before sending a saved workspace to a pre-0.30 client.
+
 ## 0.29.0-alpha.0 · local preview
 
 - Resolve overlapping cards with `resolveWorkspaceOverlaps` or a Vue or React canvas handle. Keep locked and out-of-scope nodes in place, choose a clearance for moved cards and inspect any pairs that remain blocked.

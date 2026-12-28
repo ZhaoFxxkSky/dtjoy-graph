@@ -47,6 +47,7 @@ const paths = {
   TB: 'M12 3v18m6-6-6 6-6-6',
   curve: 'M3 18C14 18 10 6 21 6',
   orthogonal: 'M3 18h9V6h9',
+  smart: 'M2 17h1q3 0 3-3V9q0-3 3-3h6q3 0 3 3v5q0 3 3 3h1M10 14h4v4h-4z',
   layered: 'M3 9h5v6H3zM16 3h5v5h-5zM16 16h5v5h-5zM8 12h4M16 5.5h-4v13h4',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   radial: 'M12 9a3 3 0 1 0 .01 0M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',

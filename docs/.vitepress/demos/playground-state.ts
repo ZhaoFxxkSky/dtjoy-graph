@@ -3,7 +3,7 @@ import { useData } from 'vitepress'
 import { pickText, relationId, type StrataData, type WorkspacePosition } from 'dtjoy-graph/headless'
 import { workspaceTokens, type WorkspaceCanvasHandle } from 'dtjoy-graph/vue/workspace'
 import type { PlayOptions } from './playground-code'
-import { presets, paymentDesign, portExample, businessExample, alignmentExample, overlapExample } from './playground-data'
+import { presets, paymentDesign, portExample, businessExample, alignmentExample, overlapExample, routingExample } from './playground-data'
 import { editGraph, type EditCommand } from './playground-edit'
 import { retainExtras, type WorkspaceDocument } from './playground-file'
 
@@ -207,6 +207,9 @@ export function usePlayground() {
     if (view === 'overlap') {
       current.value = { ...current.value, ...overlapExample(), options:{ ...options.value, direction:'LR' } }
       panel.value = 'inspector'
+    }
+    if (view === 'routing') {
+      current.value = { ...current.value, ...routingExample(), options:{ ...options.value, direction:'LR', routing:'smart' } }
     }
     if (view === 'palette') panel.value = 'palette'
     if (view === 'business') {

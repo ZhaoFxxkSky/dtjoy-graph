@@ -22,7 +22,7 @@
 Get the public preview from the [download page](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html), or run `pnpm docs:prepare` in an installed checkout to build this version in `docs/public/downloads/`. Packages are not on npm yet. Copy the full `.tgz` archive to your Vue or React project root and use its actual filename.
 
 ```sh
-pnpm add ./dtjoy-graph-0.29.0-alpha.0.tgz three@0.187.0
+pnpm add ./dtjoy-graph-0.30.0-alpha.0.tgz three@0.187.0
 ```
 
 This React component shows a service writing to a table. See the [quick start](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html) for Vue and React examples with selection handlers.

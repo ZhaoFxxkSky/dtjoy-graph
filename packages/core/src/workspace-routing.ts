@@ -9,7 +9,7 @@ export interface WorkspaceBox extends WorkspacePosition {
 export interface WorkspaceRoute {
   /** Ordered orthogonal polyline including both endpoints. */
   points: WorkspacePosition[]
-  /** An SVG path composed of M and L commands. */
+  /** SVG path. Rounded routers also use quadratic bends. */
   d: string
   /** Arrow tip and final segment direction in degrees. */
   end: WorkspacePosition
@@ -193,15 +193,19 @@ function simple(cards: Card[], a: Card, b: Card, lane: number) {
 }
 
 type Search = (a: Card, b: Card) => Point[] | undefined
+interface Sockets { start: Point; end: Point; target: Card }
 
 // Build a compressed grid only for routes that need more than the simple bends.
 // Each box contributes its two padded sides and an interior coordinate on each
 // axis. An adjacent pair of free grid points cannot straddle a blocked interval.
-function channels(cards: Card[], lane: number, pad: number): Search {
+function channels(cards: Card[], lane: number, pad: number, sockets?: Sockets): Search {
+  // Even at minimum clearance the final lead must approach the input from its left.
+  const west = (card: Card) => card === sockets?.target ? Math.min(card.left - pad, sockets.end.x - 2) : card.left - pad
   const axis = (horizontal: boolean) => {
     const coords = new Set<number>()
+    if (sockets && !horizontal) coords.add(sockets.start.y).add(sockets.end.y)
     for (const card of cards) {
-      coords.add((horizontal ? card.left : card.top) - pad)
+      coords.add(horizontal ? west(card) : card.top - pad)
       coords.add((horizontal ? card.right : card.bottom) + pad)
       coords.add(horizontal ? card.x + offset(lane, card.w) : card.y + offset(lane, card.h))
     }
@@ -218,7 +222,7 @@ function channels(cards: Card[], lane: number, pad: number): Search {
   wall.fill(1, size - width)
   for (let y = 1; y < height - 1; y++) wall[y * width] = wall[(y + 1) * width - 1] = 1
   for (const card of cards) {
-    const left = xs.index(card.left - pad), right = xs.index(card.right + pad)
+    const left = xs.index(west(card)), right = xs.index(card.right + pad)
     const top = ys.index(card.top - pad), bottom = ys.index(card.bottom + pad)
     for (let y = top + 1; y < bottom; y++) wall.fill(1, y * width + left + 1, y * width + right)
   }
@@ -228,7 +232,24 @@ function channels(cards: Card[], lane: number, pad: number): Search {
     previous.fill(-1)
     let count = 0
     const starts = new Map<number, Point>(), goals = new Map<number, Point>()
-    for (const card of [a, b]) {
+    function seed(tip: Point, lead: Point, goal: boolean) {
+      const at = ys.index(lead.y) * width + xs.index(lead.x)
+      if (!Number.isInteger(at) || wall[at] || !clear(cards, tip, lead, a, b)) return
+      if (goal) {
+        const start = starts.get(at)
+        if (start && Math.abs(start.x - tip.x) + Math.abs(start.y - tip.y) <= 3) return
+        goals.set(at, tip)
+        flags[at] |= 8
+      } else {
+        starts.set(at, tip)
+        previous[at] = -2
+        queue[count++] = at
+      }
+    }
+    if (sockets) {
+      seed(sockets.start, { x: a.right + pad, y: sockets.start.y }, false)
+      seed(sockets.end, { x: west(b), y: sockets.end.y }, true)
+    } else for (const card of [a, b]) {
       const other = card === a ? b : a
       const first = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y)
       for (const horizontal of [first, !first]) {
@@ -236,19 +257,7 @@ function channels(cards: Card[], lane: number, pad: number): Search {
         for (const sign of [toward, -toward]) {
           const tip = port(card, horizontal, sign, lane, card === a ? 0 : 3)
           const lead = port(card, horizontal, sign, lane, pad)
-          const at = ys.index(lead.y) * width + xs.index(lead.x)
-          if (!Number.isInteger(at) || wall[at] || !clear(cards, tip, lead, a, b)) continue
-          if (card === b) {
-            const start = starts.get(at)
-            if (start && Math.abs(start.x - tip.x) + Math.abs(start.y - tip.y) <= 3) continue
-            goals.set(at, tip)
-            flags[at] |= 8
-          }
-          else {
-            starts.set(at, tip)
-            previous[at] = -2
-            queue[count++] = at
-          }
+          seed(tip, lead, card === b)
         }
       }
     }
@@ -292,6 +301,11 @@ function channels(cards: Card[], lane: number, pad: number): Search {
 
 /** Snapshot a card set for repeated routing. Recreate after a card moves or resizes. */
 export function createWorkspaceRouter(boxes: ReadonlyMap<string, WorkspaceBox>): WorkspaceRouter {
+  return workspaceRoutes(boxes)
+}
+
+// Internal variant accepts a first pass with fixed sockets from workspacePortRoute.
+export function workspaceRoutes(boxes: ReadonlyMap<string, WorkspaceBox>) {
   const index = new Map<string, Card>()
   for (const [id, box] of boxes) {
     if (typeof id !== 'string' || !box) throw new TypeError('Invalid workspace card')
@@ -314,10 +328,19 @@ export function createWorkspaceRouter(boxes: ReadonlyMap<string, WorkspaceBox>):
     }
     return pair[0](a, b) ?? (pair[1] ??= channels(cards, lane, 4))(a, b)
   }
-  return (source, target, lane = 0) => {
+  return (source: string, target: string, lane = 0, fixed?: WorkspaceRoute) => {
     const a = index.get(source), b = index.get(target)
     if (!a || !b) throw new RangeError('Unknown workspace route endpoint')
     if (!Number.isFinite(lane)) throw new RangeError('Invalid workspace route lane')
+    if (fixed) {
+      if (!fixed.blocked) return describe(simplify(fixed.points), cards, false)
+      const sockets = { start: fixed.points[0], end: fixed.end, target: b }
+      for (const pad of [17 + offset(lane, 16), 4]) {
+        const path = channels(cards, lane, pad, sockets)(a, b)
+        if (path) return describe(simplify(path), cards, false)
+      }
+      return fixed
+    }
     // A contained endpoint has no exposed port. A shared lead would otherwise
     // produce a zero-length turn with an arrow pointing away from the target.
     if (a !== b && (contains(a, b) || contains(b, a))) {

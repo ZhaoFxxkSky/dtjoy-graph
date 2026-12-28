@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createGraphWorkspace, readGraphWorkspace, relationId } from 'dtjoy-graph/headless'
-import { presets } from '../docs/.vitepress/demos/playground-data.ts'
+import { presets, routingExample } from '../docs/.vitepress/demos/playground-data.ts'
 import { editGraph } from '../docs/.vitepress/demos/playground-edit.ts'
 import { decodeDocument, encodeDocument, retainExtras } from '../docs/.vitepress/demos/playground-file.ts'
 
@@ -13,6 +13,16 @@ const canvas = {
   mode: 'radial', direction: 'TB', light: false, snap: false, showEdges: false, showLabels: false,
 }
 const load = file => decodeDocument(JSON.stringify(file), defaults)
+
+test('smart routing stores the mode and port names while recomputing paths from the current positions', () => {
+  const example = routingExample()
+  const text = encodeDocument({...example,options:{...defaults,routing:'smart'}})
+  const {document} = decodeDocument(text,defaults)
+  assert.equal(document.options.routing,'smart')
+  assert.deepEqual(document.data.relations,example.data.relations)
+  assert.deepEqual(document.points,example.points)
+  assert.ok(!text.includes('obstacleIds'))
+})
 
 test('position locks survive workspace files and edits but disappear with deleted nodes', () => {
   const original = { ...sample(), lockedIds:['pay'] }

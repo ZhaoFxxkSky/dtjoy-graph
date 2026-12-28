@@ -62,7 +62,7 @@ export function align(instance: InstanceType<typeof WorkspaceCanvas>, command: W
   instance.zoom('150%')
   // @ts-expect-error Node ids are strings.
   instance.focusNode(1)
-  return { changed, shared, focused, plan }
+  return { changed, shared, focused, plan, report:instance.getRoutingReport() }
 }
 // @ts-expect-error The minimap is toggled with a boolean.
 export const badMinimap: WorkspaceCanvasProps = { data, minimap: 'yes' }

@@ -7,6 +7,7 @@ import type { WorkspaceDocument } from './playground-file'
 const props = defineProps<{ doc:WorkspaceDocument }>()
 const themes = { default:'青绿', ocean:'海蓝', sunset:'暖橙', orchid:'兰紫' }
 const modes = { layered:'分层', grid:'网格', radial:'环形' }
+const routes = { curve:'曲线', orthogonal:'正交', smart:'智能避障' }
 const map = computed(() => {
   const { data, options, points, styles } = props.doc
   const coords = layoutWorkspace(data, { mode:options.mode, direction:options.direction })
@@ -54,7 +55,7 @@ const map = computed(() => {
     <div>
       <strong>{{ doc.data.nodes.length }} 个节点 · {{ doc.data.relations.length }} 条关系</strong>
       <span>{{ modes[doc.options.mode] }}布局 · {{ doc.options.direction === 'LR' ? '横向' : '纵向' }}</span>
-      <span>{{ themes[doc.options.theme] }} · {{ doc.options.light ? '浅色' : '深色' }} · {{ doc.options.routing === 'curve' ? '曲线' : '正交' }}</span>
+      <span>{{ themes[doc.options.theme] }} · {{ doc.options.light ? '浅色' : '深色' }} · {{ routes[doc.options.routing] }}</span>
       <span v-if="map.frames.length || map.moving">{{ map.frames.length }} 个分组框 · {{ map.moving }} 条流动连线</span>
     </div>
   </div>

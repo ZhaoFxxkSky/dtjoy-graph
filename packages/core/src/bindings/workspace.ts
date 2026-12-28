@@ -10,6 +10,7 @@ export { alignWorkspace, snapWorkspace, type WorkspaceAlignment, type WorkspaceG
 export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult } from '../workspace-overlap.js'
 export { layoutWorkspace, type WorkspaceLayoutOptions } from '../workspace-layout.js'
 export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute } from '../workspace-routing.js'
+export { createSmartWorkspaceRouter, type WorkspaceSmartRouter, type WorkspaceSmartRoute } from '../workspace-smart.js'
 export { workspaceTokens, workspaceVariables, type WorkspaceTokens } from '../workspace-theme.js'
 export { workspaceBusinessCard, workspaceBusinessText, type WorkspaceBusinessCard } from '../workspace-business.js'
 export type { NodeSpec, RelationSpec, StrataData } from '../types.js'

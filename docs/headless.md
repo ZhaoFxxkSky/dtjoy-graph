@@ -11,7 +11,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 `dtjoy-graph/headless` does not import three.js or kgdiff and touches no browser globals. Its only runtime dependency is `d3-force`. Install just the package:
 
 ```sh
-npm install ./dtjoy-graph-0.29.0-alpha.0.tgz
+npm install ./dtjoy-graph-0.30.0-alpha.0.tgz
 ```
 
 `three` is declared as a peer dependency, so your package manager may install it anyway. Nothing reachable from `dtjoy-graph/headless` imports it.
@@ -425,7 +425,7 @@ Older v1 files still open. Omitted `theme`, `routing`, `canvas`, `frames` and `e
 | `edgeStyles` | Use `relationId` on the original relation. All `WorkspaceEdgeStyle` fields are optional. Set `color`, `pattern` (`solid`, `dashed`, `dotted`), `width` (1 through 6, including fractions) or `flow` (`off`, `slow`, `normal`, `fast`). |
 | `frames` | Each `WorkspaceFrame` needs a nonblank map key and `title`, a `color` and at least one node id in `members`. A node may appear only once across all frames. Frames leave graph groups and parent relationships unchanged. |
 | `theme` | `WorkspaceTheme` accepts `default`, `ocean`, `sunset` or `orchid`. |
-| `routing` | `WorkspaceRouting` accepts `curve` or `orthogonal`. |
+| `routing` | `WorkspaceRouting` accepts `curve`, `orthogonal` or `smart` (0.30+). |
 | `canvas` | Optional `WorkspaceCanvasSettings` on both `WorkspaceView` and `GraphWorkspace`. Each setting is optional. |
 
 - Invalid workspaces throw `TypeError`. Keep ids unique within each array and use existing node and relation ids from the full graph. After deletions, remove stale entries, frame members and any frames left empty. Extra fields on view entries are ignored.

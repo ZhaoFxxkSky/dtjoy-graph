@@ -1,4 +1,4 @@
-import type { StrataData, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle } from 'dtjoy-graph/headless'
+import type { StrataData, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle, WorkspaceRouting } from 'dtjoy-graph/headless'
 
 export type ConnectionMode = 'free' | 'simple' | 'dag'
 
@@ -14,7 +14,7 @@ export type PlayOptions = {
   connectionMode?: ConnectionMode
   mode: 'layered' | 'radial' | 'grid'
   direction: 'LR' | 'TB'
-  routing: 'curve' | 'orthogonal'
+  routing: WorkspaceRouting
   editable: boolean
   snap: boolean
   showLabels: boolean

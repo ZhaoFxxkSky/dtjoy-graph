@@ -1,6 +1,6 @@
 import { useImperativeHandle, type Ref, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
-  alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps,
+  alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
   type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeStyle,
@@ -61,6 +61,8 @@ export interface WorkspaceCanvasHandle {
    * Applying positions outside ±100,000 canvas units throws RangeError before moving any node. */
   resolveOverlaps(options?: WorkspaceOverlapOptions & { preview?: boolean }): WorkspaceOverlapResult
   nudge(dx: number, dy: number): boolean
+  /** Copy the last rendered smart routes in visible relation order. Other routing modes return an empty list. */
+  getRoutingReport(): { id: string; blocked: boolean; obstacleIds: string[] }[]
   getPositions(): Map<string, WorkspacePosition>
   fit(): void
 }
@@ -173,6 +175,7 @@ function Scene(props: WorkspaceCanvasProps) {
     if (!props.view) setManual(next ? copyPositions(next) : empty)
     props.onPositions?.(next && copyPositions(next))
   }
+  const routing = props.routing ?? props.view?.routing ?? 'curve'
   const canConnect = !readOnly && !!props.onConnect
   const [selection, setSelection] = useState<{ selectedIds?: readonly string[], edgeId?: string }>({})
   const controlled = props.selectedIds !== undefined || props.edgeId !== undefined
@@ -217,15 +220,16 @@ function Scene(props: WorkspaceCanvasProps) {
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
   const groups = useMemo(() => frameLayout(frames, points, heights, card), [frames, points, heights, card])
   const boxes = useMemo(() => cardBoxes(points,card.w,heights), [points,card,heights])
-  const orthogonal = (props.routing ?? props.view?.routing) === 'orthogonal'
-  const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,orthogonal), [data,points,small,zh,heights,groups,boxes,orthogonal])
+  const smart = useMemo(() => routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [routing, data, boxes])
+  const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart),
+    [data,points,small,zh,heights,groups,boxes,routing,smart])
   const selected = paths.find(path => path.id === edgeId)
   const activeIds = new Set(edgeId !== undefined ? [] : selectedIds)
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
   const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) ?? n.id]))
-  const camera = useMemo(() => view ?? fit(points, size, small, orthogonal ? [] : paths.filter(p => p.source === p.target).map(p => p.source), groups,
-    data.nodes.some(n => !!n.ports), orthogonal ? paths.flatMap(p=>p.routePoints) : undefined),
-  [view,points,size,small,paths,groups,orthogonal,data.nodes])
+  const camera = useMemo(() => view ?? fit(points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
+    data.nodes.some(n => !!n.ports), routing === 'curve' ? undefined : paths.flatMap(p=>p.routePoints)),
+  [view,points,size,small,paths,groups,routing,data.nodes])
   const cancel = useCallback(() => {
     window.clearTimeout(hold.current)
     fingers.current.clear()
@@ -527,6 +531,7 @@ function Scene(props: WorkspaceCanvasProps) {
       return result
     },
     nudge,
+    getRoutingReport: () => smart ? paths.map(({ id, blocked, obstacleIds }) => ({ id, blocked, obstacleIds: [...obstacleIds] })) : [],
     getPositions:()=>copyPositions(points),
     fit:()=>{cancel();setView(undefined)},
   }))
@@ -553,14 +558,24 @@ function Scene(props: WorkspaceCanvasProps) {
     setRejection(undefined)
     action()
   }
+  const smartPreview = useMemo(() => {
+    if (!smart || !canConnect || sourceId === undefined || targetId === undefined) return
+    // A host may remove an endpoint or rename a port before the pointer is released.
+    if (previewIssue?.code.endsWith('-port') || previewIssue?.code.startsWith('missing-')) return
+    // The new edge is last in the unordered bundle, with 12 units between lanes.
+    const count = paths.filter(p => (p.source === sourceId && p.target === targetId) ||
+      (p.source === targetId && p.target === sourceId)).length
+    return smart({ source: sourceId, target: targetId, sourcePort, targetPort }, count * 6).d
+  }, [smart, paths, sourceId, targetId, sourcePort, targetPort, canConnect, previewIssue])
   function previewLine() {
     if (!link?.end) return
+    if (smartPreview) return smartPreview
     const point = points.get(link.from)
     if (!point) return
     if (link.to !== undefined && (link.sourcePort !== undefined || link.targetPort !== undefined)) {
       const route = workspacePortRoute(data, {
         source: link.from, target: link.to, sourcePort: link.sourcePort, targetPort: link.targetPort,
-      }, boxes, 0, orthogonal)
+      }, boxes, 0, routing === 'orthogonal')
       if (route) return route.d
     }
     const names = nodesById.get(link.from)?.ports?.outputs
@@ -622,6 +637,7 @@ function Scene(props: WorkspaceCanvasProps) {
             const near = activeIds.has(path.source) || activeIds.has(path.target)
             const caption = pickText(path.label, locale) || path.type || path.text
             const label = [names.get(path.source), caption, names.get(path.target)].filter(Boolean).join(' → ')
+              + (smart && path.blocked ? (zh ? ' · 路线受阻' : ' · Route blocked') : '')
             const { x, y, w, h } = path.box
             const style = edgeStyles.get(path.id)
             const pattern = style?.pattern ?? 'solid', flow = style?.flow
@@ -633,7 +649,7 @@ function Scene(props: WorkspaceCanvasProps) {
             const dash = pattern === 'dotted' ? '0.1 ' + (width + 4) : pattern === 'dashed' ? (6 + width) + ' ' + (3 + width) : undefined
             return (
               <g key={path.id} className="ec-edge" data-edge-id={path.id} data-near={near} role="button" tabIndex={0}
-                data-routing={orthogonal ? 'orthogonal':'curve'} data-blocked={path.blocked || undefined}
+                data-routing={routing} data-blocked={path.blocked || undefined}
                 data-pattern={pattern} data-flow={flow ?? 'off'} data-color={style?.color} data-width={width} data-base-width={style?.width ?? 1.65}
                 style={{ '--ec-custom-line': style?.color } as CSSProperties}
                 aria-pressed={active} aria-label={label} onKeyDown={e => activate(e, () => onEdge(path.id))}>

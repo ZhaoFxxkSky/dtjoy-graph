@@ -706,6 +706,7 @@ try {
     export const changed: boolean | undefined = handleRef.current?.align('distributeY')
     export const anchored: boolean | undefined = handleRef.current?.align('left','pay')
     export const remaining = handleRef.current?.resolveOverlaps({ preview:true, gap:24 }).remaining
+    export const report = handleRef.current?.getRoutingReport()
     export const moved: boolean | undefined = handleRef.current?.nudge(1,0)
     export const positions = handleRef.current?.getPositions()
     handleRef.current?.fit()
@@ -841,6 +842,7 @@ try {
     }
     const align = (handle: WorkspaceCanvasHandle) => handle.align('middle','pay')
     export const moved = (handle: WorkspaceCanvasHandle) => handle.resolveOverlaps({ ids:['pay'] }).movedIds
+    export const report = (handle: WorkspaceCanvasHandle) => handle.getRoutingReport()
     export const alignInstance = (instance: InstanceType<typeof WorkspaceCanvas>): boolean => align(instance)
     export const local = h(WorkspaceCanvas, { ...props, lockedIds:['pay'] })
     export const overview = h(WorkspaceOverview, { data })

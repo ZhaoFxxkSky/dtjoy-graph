@@ -36,6 +36,7 @@ interface Props {
 const symbols = {
   library: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14v7M14 17.5h7',
   route: 'M2 3h5v5H2zM17 16h5v5h-5zM7 5.5h6v13h4',
+  smart: 'M2 12h4V5h12v7h4m-3-3 3 3-3 3M9 10h6v8H9z',
   snap: 'M5 3v18M19 3v18M2 12h20M8 9l-3 3 3 3m8-6 3 3-3 3',
   separate: 'M3 3h8v6H3zM13 15h8v6h-8zM15 9l6-6m-5 0h5v5M9 15l-6 6m0-5v5h5',
   keys: 'M2 5h20v14H2zM6 9h.5M10 9h.5M14 9h.5M18 9h.5M6 12h.5M10 12h.5M14 12h.5M18 12h.5M8 15h8',
@@ -94,9 +95,12 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   const locale = zh ? 'zh-CN' : 'en'
   const t = (cn: string, en: string) => zh ? cn : en
   const canvas = useRef<WorkspaceCanvasHandle>(null)
+  const stage = useRef<HTMLDivElement>(null)
   const [snap,setSnap] = useState(true)
   const [preset,setPreset] = useState<WorkspaceNodeTemplate>()
   const orthogonal = workspace.routing==='orthogonal'
+  const smart = workspace.routing === 'smart'
+  const [routeSummary, setRouteSummary] = useState('')
   const titles = {
     library: t('节点库','Node library'), keys:t('快捷键','Keyboard shortcuts'),
     node: t('添加节点', 'Add node'), link: t('添加关系', 'Add edge'), create: t('新建图谱', 'New graph'),
@@ -118,6 +122,25 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   const edges = data.relations.filter(r => r.source === root || r.target === root)
   const edge = edgeId === undefined ? undefined : data.relations.find(r => relationId(r) === edgeId)
   const graph = useMemo(() => editView(data, index, root, edge), [data, index, root, edge])
+  useEffect(() => {
+    if (!smart || !stage.current) return
+    const summarize = () => {
+      const routes = canvas.current?.getRoutingReport() ?? []
+      const blocked = routes.filter(r => r.blocked).length
+      const detours = routes.filter(r => !r.blocked && r.obstacleIds.length).length
+      setRouteSummary(zh ? `绕行 ${detours} 条 · 受阻 ${blocked} 条` : `Rerouted ${detours} · Blocked ${blocked}`)
+    }
+    summarize()
+    // The canvas can switch card sizes when its parent resizes without a graph edit.
+    if (typeof ResizeObserver === 'undefined') return
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(summarize)
+    })
+    observer.observe(stage.current)
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+  }, [smart, graph, workspace.positions, workspace.nodeStyles, zh])
   const selectedIds = edge ? [] : group.length ? group : [root]
   const multi = selectedIds.length > 1
   const blockDelete = !edge && selectedIds.length === data.nodes.length
@@ -129,7 +152,7 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
   const partial = data.nodes.length > graph.nodes.length || data.relations.length > graph.relations.length
   const hint = partial
     ? t('局部画布', 'Local canvas') + ' · ' + graph.nodes.length + '/' + data.nodes.length + t(' 个节点', ' nodes') + ' · ' + graph.relations.length + '/' + data.relations.length + t(' 条关系', ' edges')
-    : status ? '' : t('按住 Shift 多选，右键打开菜单。', 'Shift-click to select several nodes. Right-click for actions.')
+    : status || smart ? '' : t('按住 Shift 多选，右键打开菜单。', 'Shift-click to select several nodes. Right-click for actions.')
   const layerName = (id: string) => pickText(data.layers.find(l => l.id === id)?.name, locale) ?? id
   const sizeWarning = useMemo(() => {
     try { fullJSON(data, zh) } catch (error) { return (error as Error).message }
@@ -378,7 +401,7 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
         <ThemePicker view={workspace} commit={commit} zh={zh} />
       </div>
       {sizeWarning && <p className="ex-warning" role="alert">{sizeWarning} {t('请精简原始文件后重新导入。', 'Reduce the source file and import again.')}</p>}
-      <div className="ex-stage">
+      <div className="ex-stage" ref={stage}>
         <EditCanvas handleRef={canvas} snap={snap} data={graph} zh={zh} light={light} onNode={select} onConnect={connect}
           nodeId={edge ? undefined : root} edgeId={edge && edgeId} onEdge={chooseEdge}
           selectedIds={selectedIds} onSelect={chooseNodes} onMenu={context}
@@ -393,12 +416,24 @@ export function EditSpace({ data, index, root, zh, light, dirty, autoSaved, work
       <div className="ex-status">
         <div className="ed-feedback" role="status">
           <strong>{autoSaved ? t('草稿已保存', 'Draft saved') : dirty ? t('未保存', 'Unsaved') : t('无待保存修改', 'No pending edits')}</strong>
-          <span className={!status && !partial ? 'ed-hint' : undefined}>{[status, hint].filter(Boolean).join(' · ')}</span>
+          <span className={!status && !partial && !smart ? 'ed-hint' : undefined}>
+            {[status, smart && routeSummary, hint].filter(Boolean).join(' · ')}
+          </span>
         </div>
-        <button type="button" className="ed-separate" onClick={resolveOverlaps}
-          title={t('整理当前画布中的重叠节点，保留锁定位置', 'Separate overlapping visible nodes, keeping locked positions')}>
-          <Icon name="separate" />{t('整理重叠节点', 'Resolve overlaps')}
-        </button>
+        <div className="ed-layout-tools">
+          <button type="button" aria-pressed={smart}
+            title={smart ? t('切换为曲线', 'Switch to curves') : t('自动绕开卡片并报告受阻连线', 'Route around cards and report blocked edges')}
+            onClick={() => {
+              commit({ kind: 'routing', value: smart ? 'curve' : 'smart' })
+              setStatus(smart ? t('已切换为曲线', 'Curved edges') : '')
+            }}>
+            <Icon name="smart" />{t('智能避障', 'Smart routing')}
+          </button>
+          <button type="button" className="ed-separate" onClick={resolveOverlaps}
+            title={t('整理当前画布中的重叠节点，保留锁定位置', 'Separate overlapping visible nodes, keeping locked positions')}>
+            <Icon name="separate" />{t('整理重叠节点', 'Resolve overlaps')}
+          </button>
+        </div>
       </div>
     </section>
     <aside className="ex-side ed-side">

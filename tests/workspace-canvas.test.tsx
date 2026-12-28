@@ -16,6 +16,37 @@ const data: StrataData = {
 }
 
 describe('WorkspaceCanvas', () => {
+  it('routes smart lanes around a third card and uses the same geometry for hit testing', () => {
+    const graph: StrataData = {
+      ...data, nodes: [...data.nodes, { id: 'cache', layer: 'api', label: 'Cache' }],
+      relations: [...data.relations, { ...data.relations[0], id: 'retry' }],
+    }
+    const view: WorkspaceView = {
+      positions: new Map([['a', { x: 0, y: 0 }], ['cache', { x: 240, y: 0 }], ['b', { x: 480, y: 0 }]]),
+      nodeStyles: new Map([['cache', { template: 'detail' }]]), routing: 'smart',
+    }
+    const html = renderToStaticMarkup(<WorkspaceCanvas data={graph} view={view} />)
+    const paths = (name: string) => [...html.matchAll(new RegExp('class="ec-' + name + '" d="([^"]+)"', 'g'))].map(m => m[1])
+    const edges = paths('link')
+    expect(new Set(edges).size).toBe(2)
+    expect(edges.every(d => d.includes('Q'))).toBe(true)
+    expect(paths('hit')).toEqual(edges)
+    expect(html.match(/data-routing="smart"/g)).toHaveLength(2)
+    expect(html).not.toMatch(/data-blocked="true"|Route blocked/)
+  })
+
+  it.each([['en', 'Route blocked'], ['zh-CN', '路线受阻']] as const)('announces blocked smart routes in %s', (locale, text) => {
+    const view: WorkspaceView = {
+      positions: new Map([['a', { x: 20, y: 20 }], ['b', { x: 20, y: 20 }]]),
+      nodeStyles: new Map(), routing: 'orthogonal',
+    }
+    const html = renderToStaticMarkup(<WorkspaceCanvas data={data} view={view} locale={locale} routing="smart" />)
+    expect(html).toContain('data-routing="smart" data-blocked="true"')
+    expect(html).toContain(' → Pay · ' + text + '"')
+    expect(html).toContain(' → Pay · ' + text + '</title>')
+    expect(renderToStaticMarkup(<WorkspaceCanvas data={data} view={view} locale={locale} />)).not.toContain(text)
+  })
+
   it('keeps intentionally stacked cards in place until the host requests overlap resolution', () => {
     const onPositions = vi.fn()
     const view: WorkspaceView = {

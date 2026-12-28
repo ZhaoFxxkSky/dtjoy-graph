@@ -30,7 +30,7 @@ createApp({
     ]))
     const readOnly = ref(false)
     const moves = ref(0)
-    const lock = ref(false), hit = ref('')
+    const lock = ref(false), hit = ref(''), smart = ref(false)
     const canvas = shallowRef<WorkspaceCanvasHandle>()
     const minimap = ref(false), hide = ref(false), narrow = ref(false)
     return () => h('main', [
@@ -46,12 +46,19 @@ createApp({
       h('button', { onClick: () => canvas.value?.align('top', 'pay') }, '顶对齐 pay'),
       ...['order', 'report'].map(id => h('button', { onClick: () => canvas.value?.align('top', id) }, '顶对齐 ' + id)),
       h('button', { onClick: () => canvas.value?.align('distributeX', 'outside') }, '水平等距'),
+      h('button', { onClick() {
+        smart.value = !smart.value
+        positions.value = new Map([
+          ['order', { x: 0, y: 0 }], ['pay', { x: 500, y: 0 }], ['report', { x: 250, y: 0 }],
+        ])
+      } }, '切换智能避障'),
+      h('button', { onClick: () => { hit.value = JSON.stringify(canvas.value?.getRoutingReport()) } }, '读取路线'),
       h('output', { id: 'moves' }, String(moves.value)),
       h('output', { id: 'saved' }, [...positions.value.keys()].join(',')),
       h('output', { id: 'hit' }, hit.value),
       h(WorkspaceCanvas, {
         ref: canvas, minimap: minimap.value, hideControls: hide.value,
-        data, frames, edgeStyles, locale: 'zh-CN', routing: 'orthogonal',
+        data, frames, edgeStyles, locale: 'zh-CN', routing: smart.value ? 'smart' : 'orthogonal',
         style: narrow.value ? 'height:600px;width:360px' : 'height:540px;width:900px',
         selectedIds: selectedIds.value, edgeId: edgeId.value, positions: positions.value, readOnly: readOnly.value,
         lockedIds: lock.value ? ['pay', 'outside', 'pay'] : undefined,

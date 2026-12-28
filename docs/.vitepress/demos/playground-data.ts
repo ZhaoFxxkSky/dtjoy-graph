@@ -132,6 +132,33 @@ export function overlapExample() {
   }
 }
 
+/** Two bypasses, one with fixed port names and one with automatic endpoints. */
+export function routingExample() {
+  const data = structuredClone(presets[0].data)
+  const { styles, edgeStyles } = paymentDesign()
+  const byId = new Map(data.nodes.map(n => [n.id,n]))
+  byId.get('cashier')!.ports = { outputs:['核账','支付'] }
+  byId.get('payments')!.ports = { inputs:['查询','入账'] }
+  data.relations = [
+    { id:'charge', source:'cashier', target:'pay', sourcePort:'支付', label:'发起支付' },
+    { id:'record', source:'pay', target:'payments', targetPort:'入账', label:'写入' },
+    { id:'audit', source:'cashier', target:'payments', sourcePort:'核账', targetPort:'查询', label:'核对流水' },
+    { id:'reserve', source:'order', target:'stock', label:'预占' },
+    { id:'deduct', source:'stock', target:'inventory', label:'扣减' },
+    { id:'lookup', source:'order', target:'inventory', label:'核对库存' },
+  ]
+  edgeStyles.set('audit',{ color:'#8651cf', width:3, flow:'normal' })
+  edgeStyles.set('lookup',{ color:'#bb5a14', width:3, flow:'normal' })
+  return {
+    id:'routing', name:'支付与库存核对', data, styles, edgeStyles,
+    points:new Map([
+      ['cashier',{ x:-268, y:-96 }], ['pay',{ x:0, y:-96 }], ['payments',{ x:268, y:-96 }],
+      ['order',{ x:-268, y:96 }], ['stock',{ x:0, y:96 }], ['inventory',{ x:268, y:96 }],
+    ]),
+    ids:[] as string[], lockedIds:['cashier'],
+  }
+}
+
 export function portExample(): StrataData {
   const graph = structuredClone(presets[0].data)
   const sockets:Record<string,NonNullable<StrataData['nodes'][number]['ports']>> = {

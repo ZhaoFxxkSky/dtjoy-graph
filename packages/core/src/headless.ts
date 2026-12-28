@@ -96,6 +96,7 @@ export {
 } from './workspace.js'
 export { workspaceBusinessCard, type WorkspaceBusinessCard } from './workspace-business.js'
 export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute, type WorkspaceRouter } from './workspace-routing.js'
+export { createSmartWorkspaceRouter, type WorkspaceSmartRouter, type WorkspaceSmartRoute } from './workspace-smart.js'
 export { snapWorkspace, alignWorkspace, type WorkspaceGuide, type WorkspaceSnapResult, type WorkspaceAlignment } from './workspace-align.js'
 export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult } from './workspace-overlap.js'
 export { copyWorkspaceSelection, type WorkspaceCopy } from './workspace-copy.js'

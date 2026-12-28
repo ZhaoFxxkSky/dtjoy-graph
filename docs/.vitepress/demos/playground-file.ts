@@ -55,7 +55,7 @@ function workspace<T>(action: () => T): T {
     if (field.startsWith('node style')) throw new Error('节点样式无效，请检查外形、模板、图标和业务字段。')
     if (field.startsWith('edge style')) throw new Error('连线样式无效，请检查线型、流动速度和宽度（1 到 6）。')
     if (field === 'theme') throw new Error('工作区主题 theme 无效，请使用 default、ocean、sunset 或 orchid。')
-    if (field === 'routing') throw new Error('路由 routing 无效，请使用 curve 或 orthogonal。')
+    if (field === 'routing') throw new Error('路由 routing 无效，请使用 curve、orthogonal 或 smart。')
     if (field === 'canvas') throw new Error('画布选项 canvas 应为对象。')
     if (field === 'canvas.mode') throw new Error('布局 canvas.mode 无效，请使用 layered、grid 或 radial。')
     if (field === 'canvas.direction') throw new Error('方向 canvas.direction 无效，请使用 LR 或 TB。')

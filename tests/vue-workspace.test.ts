@@ -5,11 +5,12 @@ import type { StrataData } from '../packages/core/src/types'
 import type { WorkspaceEdgeStyle, WorkspaceNodeStyle } from '../packages/core/src/workspace'
 import { attachOverview } from '../packages/core/src/bindings/overview-camera'
 import { workspacePortRoute } from '../packages/core/src/workspace-port-route'
+import { createSmartWorkspaceRouter } from '../packages/core/src/workspace-smart'
 import {
   WorkspaceCanvas, WorkspaceOverview, workspaceTokens,
   type WorkspaceCanvasHandle, type WorkspaceCanvasProps, type WorkspaceNodeRenderProps, type WorkspaceOverviewProps,
   type WorkspaceNodeRenderer, type WorkspaceNodePorts, type WorkspacePortSelection,
-  type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
+  type WorkspaceOverlapOptions, type WorkspaceOverlapResult, type WorkspaceRouting,
 } from '../packages/vue/src/workspace'
 
 const data: StrataData = {
@@ -142,6 +143,57 @@ describe('native Vue workspaces', () => {
       fire('ec-canvas', 'onPointerup', pointer(187, 60))
       expect(onConnect).toHaveBeenCalledExactlyOnceWith('shop', 'order', { sourcePort: 'cancel', targetPort: 'retry' })
       expect(onConnectRejected).not.toHaveBeenCalled()
+    } finally { app.unmount() }
+  })
+
+  it('routes named port hits and previews the new parallel edge in its own smart lane', async () => {
+    const graph = { ...named, nodes: [...named.nodes, { id: 'wall', label: 'Wall', layer: 'service' }] }
+    const positions = new Map([['shop', { x: 0, y: 0 }], ['wall', { x: 240, y: 0 }], ['order', { x: 480, y: 0 }]])
+    const onConnect = vi.fn()
+    const route = createSmartWorkspaceRouter(graph,
+      new Map([...positions].map(([id, p]) => [id, { ...p, w: 146, h: 60 }])))
+    const line = route(graph.relations[0])
+    const { app, handle, get, fire } = mountCanvas(() => ({ data: graph, positions, routing: 'smart', readOnly: false, onConnect }))
+    const svg = get('ec-canvas')
+    svg.setPointerCapture = vi.fn()
+    svg.getScreenCTM = () => ({ a: 1, b: 0, inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) })
+    const pointer = (clientX: number) => ({ clientX, clientY: 0, button: 0, pointerId: 3 })
+    try {
+      expect(get('ec-edge')['data-routing']).toBe('smart')
+      expect(get('ec-link').d).toBe(line.d)
+      expect(get('ec-hit').d).toBe(line.d)
+      expect(handle.value!.getRoutingReport()).toEqual([{ id: 'manual', blocked: false, obstacleIds: ['wall'] }])
+      fire('ec-port', 'onPointerdown', pointer(73), 'shop', 'cancel')
+      fire('ec-canvas', 'onPointermove', pointer(407))
+      await nextTick()
+      expect(get('ec-preview').d).toBe(route(graph.relations[0], 6).d)
+      fire('ec-canvas', 'onPointerup', pointer(407))
+      expect(onConnect).toHaveBeenCalledExactlyOnceWith('shop', 'order', { sourcePort: 'cancel', targetPort: 'review' })
+    } finally { app.unmount() }
+  })
+
+  it('keeps rejection feedback when a connected port disappears during a smart preview', async () => {
+    const graph = shallowRef<StrataData>({ ...named, relations: [] })
+    const onConnect = vi.fn(), onConnectRejected = vi.fn()
+    const { app, get, fire } = mountCanvas(() => ({
+      data: graph.value, positions: namedPositions, routing: 'smart', readOnly: false, onConnect, onConnectRejected,
+    }))
+    const svg = get('ec-canvas')
+    svg.setPointerCapture = vi.fn()
+    svg.getScreenCTM = () => ({ a: 1, b: 0, inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) })
+    const end = { clientX: 187, clientY: 40, pointerId: 1 }
+    try {
+      fire('ec-port', 'onPointerdown', { clientX: 73, clientY: 0, button: 0, pointerId: 1 }, 'shop', 'cancel')
+      fire('ec-canvas', 'onPointermove', end)
+      await nextTick()
+      expect(get('ec-preview')).toBeDefined()
+      graph.value = { ...graph.value, nodes: [{ ...named.nodes[0], ports: { outputs: ['success'] } }, named.nodes[1]] }
+      await nextTick()
+      expect(get('ec-preview')).toBeUndefined()
+      expect(get('ec-connection-issue')['data-code']).toBe('source-port')
+      fire('ec-canvas', 'onPointerup', end)
+      expect(onConnectRejected).toHaveBeenCalledWith(expect.objectContaining({ code: 'source-port' }))
+      expect(onConnect).not.toHaveBeenCalled()
     } finally { app.unmount() }
   })
 
@@ -786,6 +838,61 @@ describe('native Vue workspaces', () => {
     const links = [...html.matchAll(/class="ec-link" d="([^"]+)"/g)].map(m => m[1])
     expect(new Set(links).size).toBe(2)
     expect(links.every(d => d.includes('L') && !d.includes('Q'))).toBe(true)
+  })
+
+  it('reports only visible smart edges in order, isolates returned values and follows the current drag', async () => {
+    const graph = shallowRef<StrataData>({
+      ...data, nodes: [...data.nodes, { id: 'wall', label: 'Wall', layer: 'service' }],
+      relations: [...data.relations, { id: 'back', source: 'order', target: 'shop' }],
+    })
+    const positions = new Map([['shop', { x: 0, y: 0 }], ['wall', { x: 240, y: 0 }], ['order', { x: 480, y: 0 }]])
+    const routing = shallowRef<WorkspaceRouting>('smart'), showEdges = shallowRef(true)
+    const { app, handle, get, fire } = mountCanvas(() => ({
+      data: graph.value, routing: routing.value, showEdges: showEdges.value, positions, readOnly: false,
+    }))
+    const svg = get('ec-canvas')
+    svg.setPointerCapture = vi.fn()
+    svg.getScreenCTM = () => ({ a: 1, b: 0 })
+    const expected = ['shop||order', 'back'].map(id => ({ id, blocked: false, obstacleIds: ['wall'] }))
+    try {
+      const report = handle.value!.getRoutingReport()
+      expect(report).toEqual(expected)
+      report[0].blocked = true
+      report[0].obstacleIds.pop()
+      report.pop()
+      expect(handle.value!.getRoutingReport()).toEqual(expected)
+      fire('ec-node', 'onPointerdown', { button: 0, pointerId: 1, clientX: 240, clientY: 0 }, 'wall')
+      fire('ec-canvas', 'onPointermove', { pointerId: 1, clientX: 240, clientY: 100 })
+      expect(handle.value!.getRoutingReport().map(row => row.obstacleIds)).toEqual([[], []])
+      fire('ec-canvas', 'onPointercancel', { pointerId: 1 })
+      expect(handle.value!.getRoutingReport()).toEqual(expected)
+      for (const mode of ['curve', 'orthogonal'] as const) {
+        routing.value = mode
+        await nextTick()
+        expect(handle.value!.getRoutingReport()).toEqual([])
+      }
+      routing.value = 'smart'
+      showEdges.value = false
+      await nextTick()
+      expect(handle.value!.getRoutingReport()).toEqual([])
+      showEdges.value = true
+      graph.value = { ...data, nodes: [], relations: [] }
+      await nextTick()
+      expect(handle.value!.getRoutingReport()).toEqual([])
+    } finally { app.unmount() }
+  })
+
+  it('adds localized blocked-route descriptions only to smart edges, preserving the visible label', async () => {
+    const positions = new Map(data.nodes.map(n => [n.id, { x: 0, y: 0 }]))
+    for (const [locale, suffix] of [['en', 'Route blocked'], ['zh-CN', '路线受阻']] as const) {
+      const html = await render(() => h(WorkspaceCanvas, { data, positions, routing: 'smart', locale }))
+      expect(html).toContain('data-routing="smart" data-blocked="true"')
+      expect(html).toContain(' · ' + suffix + '"')
+      expect(html).toContain(' · ' + suffix + '</title>')
+      expect(html).toContain(locale === 'en' ? '>calls</text>' : '>调用</text>')
+      const orthogonal = await render(() => h(WorkspaceCanvas, { data, positions, routing: 'orthogonal', locale }))
+      expect(orthogonal).not.toContain(suffix)
+    }
   })
 
   it('exposes alignment and distribution without mutating input or permitting read-only changes', async () => {

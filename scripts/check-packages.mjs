@@ -174,12 +174,16 @@ try {
   verify('headless', ['core'], [], graph + `
     import { layoutWorkspace, shortestPath, validate, validateWorkspaceConnection, createWorkspaceNodeCatalog, reconnectWorkspaceRelation, workspaceBusinessCard } from '@dtjoy-graph/core/headless'
     import { createGraphWorkspace, readGraphWorkspace } from '@dtjoy-graph/core/headless'
-    import { layoutWorkspace as shared, alignWorkspace, resolveWorkspaceOverlaps } from '@dtjoy-graph/core/workspace'
+    import { layoutWorkspace as shared, alignWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter } from '@dtjoy-graph/core/workspace'
     const locked = createGraphWorkspace(data, { lockedIds:['pay'] })
     assert.deepEqual(readGraphWorkspace(locked).view.lockedIds, ['pay'])
     const boxes = new Map([['a',{x:5,y:2,w:20,h:8}],['b',{x:35,y:1,w:30,h:6}]])
     assert.deepEqual(alignWorkspace(boxes,['a','b'],'right','a').get('b'),{x:0,y:1})
     assert.equal(resolveWorkspaceOverlaps(boxes).overlaps, 0)
+    const smart = createSmartWorkspaceRouter(data,new Map([
+      ['order',{x:0,y:0,w:140,h:60}], ['middle',{x:240,y:0,w:140,h:60}], ['pay',{x:480,y:0,w:140,h:60}],
+    ]))
+    assert.deepEqual(smart({source:'order',target:'pay'}).obstacleIds,['middle'])
     assert.deepEqual(resolveWorkspaceOverlaps(new Map([['a', boxes.get('a')], ['b', boxes.get('a')]]), {ids:['a']}).movedIds, ['a'])
     absent('vue', 'react', 'three', '@kgdiff/core')
     assert.deepEqual(validate(data), [])

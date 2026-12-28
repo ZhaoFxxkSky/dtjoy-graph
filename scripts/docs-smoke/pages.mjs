@@ -30,6 +30,8 @@ export async function canvas(page) {
   await demo.getByRole('button', { name: '正交' }).click()
   await expect(demo.locator('.ec-surface')).toHaveAttribute('data-routing', 'orthogonal')
   await expect(link).not.toHaveAttribute('d', curve)
+  await demo.getByRole('button', { name:'智能', exact:true }).click()
+  await expect(demo.locator('.ec-surface')).toHaveAttribute('data-routing','smart')
   const stock = demo.locator('[data-node-id="stock"]')
   await stock.click()
   await expect(demo.locator('[role="status"]')).toContainText('库存服务 · stock')

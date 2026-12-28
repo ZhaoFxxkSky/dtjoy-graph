@@ -333,7 +333,7 @@ import {
 import 'dtjoy-graph/react/workspace.css'
 
 import {
-  alignWorkspace, snapWorkspace, createWorkspaceRouter, copyWorkspaceSelection, workspaceNodeTemplates, resolveWorkspaceOverlaps,
+  alignWorkspace, snapWorkspace, createWorkspaceRouter, createSmartWorkspaceRouter, copyWorkspaceSelection, workspaceNodeTemplates, resolveWorkspaceOverlaps,
   type WorkspaceBox, type WorkspaceGuide, type WorkspaceAlignment, type WorkspaceSnapResult,
   type WorkspaceRouter, type WorkspaceRouting, type WorkspaceRoute, type WorkspaceCopy, type WorkspaceNodeTemplate,
 } from 'dtjoy-graph/headless'
@@ -347,7 +347,9 @@ export function workspaceTools(graph: StrataData, boxes: ReadonlyMap<string, Wor
   // @ts-expect-error Clearance uses canvas units.
   core.resolveWorkspaceOverlaps(boxes, { gap:'12px' })
   const positions: Map<string, WorkspacePosition> = core.alignWorkspace(sameBoxes, ids, align)
-  const routing: WorkspaceRouting = 'orthogonal'
+  const routing: WorkspaceRouting = 'smart'
+  const routeSmart: core.WorkspaceSmartRouter = createSmartWorkspaceRouter(graph, boxes)
+  const smart: core.WorkspaceSmartRoute = routeSmart(graph.relations[0])
   const view: WorkspaceView = { positions, routing, nodeStyles: new Map() }
   const saved: GraphWorkspace = createGraphWorkspace(graph, view)
   const mode: core.WorkspaceRouting | undefined = saved.routing
@@ -367,13 +369,13 @@ export function workspaceTools(graph: StrataData, boxes: ReadonlyMap<string, Wor
   const templates: WorkspaceNodeTemplate[] = core.workspaceNodeTemplates()
   const first: core.WorkspaceNodeTemplate = workspaceNodeTemplates('zh-CN')[0]
   view.nodeStyles.set('a', first.style)
-  // @ts-expect-error Orthogonal and curve are the only supported routing modes.
+  // @ts-expect-error Unsupported routing mode.
   core.createGraphWorkspace(graph, { routing: 'straight' })
   // @ts-expect-error A map of points has no dimensions for edge routing.
   createWorkspaceRouter(positions)
   // @ts-expect-error Command names are checked in the headless entry too.
   alignWorkspace(boxes, ids, 'justify')
-  return { mode, path, points, second, guides: guides.map(line), another, edits, templates,
+  return { mode, smart, path, points, second, guides: guides.map(line), another, edits, templates,
     resolved, aligned: alignWorkspace(boxes, copy.ids, align), copied: createGraphWorkspace(createGraphEditor(graph).apply(edits), copy.view) }
 }
 
@@ -433,7 +435,7 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
     handle.fit()
     // @ts-expect-error A canvas handle accepts only the alignment commands.
     handle.align('justify')
-    return { moved, aligned, visible, plan }
+    return { moved, aligned, visible, plan, report:handle.getRoutingReport() }
   }
   const tokens: WorkspaceTokens = {
     background: '#ffffff', grid: '#eeeefe', card: '#f4faff', border: '#aaccee', text: '#001122',

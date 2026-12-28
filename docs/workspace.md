@@ -7,7 +7,7 @@ Both frameworks expose one output port per card by default when editing with `on
 Use React 18 or 19. The SVG entry supports SSR and loads no WebGL, Three.js, Vue or diff code. Three.js is still a package-level peer. For 3D, see [React](react.md) and [Vue](vue.md).
 
 ```sh
-npm install ./dtjoy-graph-0.29.0-alpha.0.tgz react react-dom three
+npm install ./dtjoy-graph-0.30.0-alpha.0.tgz react react-dom three
 ```
 
 ## Large graphs
