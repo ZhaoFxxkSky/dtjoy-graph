@@ -348,6 +348,42 @@ describe('增量布局', () => {
     expect(s.layoutInfo).toMatchObject({ strategy: 'full', reason: 'batch' })
   })
 
+  it('空委托允许沿用内置布局，小批量新增节点沿用原中心并播放过渡', () => {
+    const s = new Strata(host, { layout: () => null })
+    s.setData(small(2))
+    const center = coreOf(s).model!.layout.nodes.get('c:customer')!
+    s.setData(added(), { reuseFallback: true })
+    expect(s.layoutInfo?.strategy).toBe('insert')
+    expect(coreOf(s).model!.layout.nodes.get('c:customer')).toMatchObject({ x: center.x, z: center.z })
+    expect(s.transitioning).toBe(true)
+    s.setData(added(), { reuseFallback: true })
+    expect(s.layoutInfo?.strategy).toBe('reuse')
+    s.setData(added())
+    expect(s.layoutInfo).toMatchObject({ strategy: 'full', reason: 'provider' })
+  })
+
+  it('未提交的请求不会让内置规划器误用外部坐标', () => {
+    const provide = vi.fn((data: Resolved): StrataLayout | null => layoutStrata(data))
+    const s = new Strata(host, { layout: provide })
+    s.setData(small(2), { reuseFallback: true })
+    expect(s.layoutInfo?.strategy).toBe('injected')
+    provide.mockReturnValue(null)
+    s.setData(added(), { cooperative: true, reuseFallback: true })
+    expect(s.layoutInfo?.pending).toBe(true)
+    s.setData(added(), { reuseFallback: true })
+    expect(s.layoutInfo).toMatchObject({ strategy: 'full', reason: 'provider' })
+  })
+
+  it('切换算法时采用的外部布局也不能作为后续增量更新的基准', () => {
+    const provide = vi.fn((_data: Resolved): StrataLayout | null => null)
+    const s = new Strata(host, { layout: provide })
+    s.setData(small(2))
+    provide.mockImplementationOnce(data => layoutStrata(data))
+    s.setLayoutMode('grid')
+    s.setData(small(2), { reuseFallback: true })
+    expect(s.layoutInfo).toMatchObject({ strategy: 'full', reason: 'provider' })
+  })
+
   it('外部布局提供方优先，即使相同输入和临时无返回值也不复用旧坐标', () => {
     const provide = vi.fn((data: Resolved): StrataLayout | null => layoutStrata(data))
     const s = new Strata(host, { layout: provide })

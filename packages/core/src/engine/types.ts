@@ -180,6 +180,9 @@ export interface StrataView {
 
 /** Per-call settings for a graph revision. */
 export interface SetDataOptions {
+  /** When a layout provider returns no layout, try the built-in incremental planner.
+   * Ignored after an injected layout. A provider requests a fresh layout by default. */
+  reuseFallback?: boolean
   /** Yield to the browser before building the model and before committing it. Validation stays synchronous. */
   cooperative?: boolean
   /** Apply this snapshot only to this input. Pass {} to isolate subsequent setView calls for a pending revision. */

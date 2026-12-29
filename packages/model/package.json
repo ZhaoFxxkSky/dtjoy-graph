@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/model",
-  "version": "0.50.0-alpha.0",
+  "version": "0.51.0-alpha.0",
   "private": true,
   "description": "Portable graph schema, validation, normalization and localization.",
   "license": "MIT",

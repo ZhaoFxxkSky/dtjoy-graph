@@ -408,6 +408,8 @@ strata.setData(data)
 - `injected` uses a validated external layout.
 - `full` computes a complete layout. Check `reason` for details such as `mappings` for changes across layers or `no-space` when no placement fits. Group layouts, side-by-side views, folded groups and pinned additions also require a full layout for insertions.
 
+If your layout provider sometimes returns no layout, `setData(data, { reuseFallback: true })` lets the built-in planner try `reuse` or `insert` on those updates. The provider still runs first. A previously committed external layout always requires a fresh built-in layout before reuse. The option defaults to `false`.
+
 By default, reuse and insertion complete synchronously with `worker: false`. The engine still validates and normalizes the data and updates the model and renderer. The usual `setData` resets for selection and plugin modes still apply. Keep node, group and relation ids stable.
 
 ### Cooperative updates and cancellation

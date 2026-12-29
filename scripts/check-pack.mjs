@@ -42,11 +42,13 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // v0.30 adds the smart routing export and validates its saved mode.
 // 0.32 adds two canvas modes, mirrored directions, pin snapshots and their worker bindings.
 // 0.37 baseline after accounting for the separately measured modules below.
-const BASE_BYTES = 425_280
+// 0.51 tracks whether the committed 3D layout was injected by a provider.
+const BASE_BYTES = 425_280 + 192
 const PLACEMENT_BYTES = 4_096
 // Includes the framework-specific props and event forwarding for both renderers.
 // v0.45 forwards motion settings through both GraphCanvas adapters.
-const GRAPH_ADAPTER_BYTES = 23_296 + 256
+// 0.51 forwards the incremental flag and gates native spatial transitions.
+const GRAPH_ADAPTER_BYTES = 23_296 + 256 + 256
 // Plugin host forwarding and the empty command container in both adapters.
 const COMMAND_ADAPTER_BYTES = 384
 // Opt-in palette prop and forwarding menu events in both viewers.
@@ -69,6 +71,8 @@ const WORKSPACE_SYNC_BYTES = 12_500
 const WORKSPACE_BYTES = 66_432
 // 0.44 allows each SVG adapter to dispatch hooks and isolate custom content.
 const EXTENSION_ADAPTER_BYTES = 512
+// Per-framework committed positions, layout invalidation and camera binding.
+const INCREMENTAL_ADAPTER_BYTES = 576
 // 0.45 binds the Vue camera and frame bounds to the painted positions.
 const VUE_MOTION_CANVAS_BYTES = 384
 const VUE_BYTES = 12_000
@@ -393,6 +397,9 @@ const metricBytes = sourceBytes(['workspace-metrics/store', 'workspace-metrics/c
 const reactMotionBytes = sourceBytes(['react/workspace-motion'])
 const vueMotionBytes = sourceBytes(['vue/workspace-motion'])
 const motionBytes = sourceBytes(['bindings/workspace-motion'])
+const incrementalSources = ['bindings/workspace-incremental', 'bindings/workspace-entrance']
+const incrementalBytes = sourceBytes(incrementalSources)
+if (incrementalSources.some(name => !sourceBytes([name]))) fail('Missing incremental layout or entrance motion')
 if (!motionBytes || !vueMotionBytes || !reactMotionBytes) fail('Missing workspace motion')
 const extensionBytes = sourceBytes(['bindings/workspace-extensions'])
 if (!extensionBytes) fail('Missing workspace extensions')
@@ -437,7 +444,7 @@ const overviewBytes = overviewModules.reduce((total, name) => {
 }, 0)
 const previousOverviewBytes = 11_634
 const sharedCanvasBytes = foldMotionBytes + focusBytes + selectionBindingBytes + handleBytes +
-  nodeActionBytes + gestureBytes + extensionBytes + motionBytes + Math.max(0, overviewBytes - previousOverviewBytes)
+  nodeActionBytes + gestureBytes + extensionBytes + motionBytes + incrementalBytes + Math.max(0, overviewBytes - previousOverviewBytes)
 if (!foldBytes || !foldMotionBytes) fail('Missing containment projection or motion in build report')
 if (!placementBytes) fail('Missing workspace placement in build report')
 if (!smartBytes) fail('Missing smart routing in build report')
@@ -451,7 +458,8 @@ const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
   ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
-  ['Workspace motion', motionBytes, 4_096],
+  ['Workspace motion', motionBytes, 4_096 + 128],
+  ['Incremental layout and entrance', incrementalBytes, 1_792],
   ['React motion', reactMotionBytes, 1_024],
   ['Vue motion', vueMotionBytes, 1_024],
   ['Workspace extensions', extensionBytes, 1_536],
@@ -493,10 +501,10 @@ for (const [name, size, limit] of [
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
-  [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes, WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES],
+  [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes, WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + INCREMENTAL_ADAPTER_BYTES],
   ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - commandBytes - commandInputBytes - spatialMenuBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES + MENU_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
-  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes, VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES],
+  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes, VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES + INCREMENTAL_ADAPTER_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
   ['Vue 小地图和镜头', minimapBytes, VUE_MINIMAP_BYTES],
@@ -567,6 +575,7 @@ const PUBLIC_DTS = [
   EXPANSION, 'interaction/expansion/types', 'interaction/expansion/session', 'interaction/expansion/merge',
   'bindings/graph/commands', 'bindings/graph/command-input', 'bindings/graph/command-panel', 'bindings/graph/spatial-menu',
   'bindings/workspace-node', 'bindings/workspace-extensions', 'bindings/workspace-motion',
+  ...incrementalSources,
   'interaction/gestures', 'interaction/index', 'interaction/graph-view/library', 'editor/index', 'editor/editor', 'editor/history-error',
   'editor/bound-editor', 'bindings/overview', 'vue/overview', 'ripple/index', 'workspace', 'workspace-history', 'layout/workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'editor/workspace-patch', 'workspace-theme', 'overview-types',

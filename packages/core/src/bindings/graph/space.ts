@@ -80,14 +80,18 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
       },
     })
     const { rig } = renderer
-    function bindData() {
-      engine.setMotion(false)
+    function bindData(previous?: GraphFrame) {
+      // Opening, filtering and custom layouts own their own framing.
+      const reuseFallback = !!frame.incremental && !frame.spatialLayout && !previous?.spatialLayout &&
+        !frame.filter && !previous?.filter && !renderer.projectFrame && previous?.mode === '3d' && frame.mode === '3d'
+      const duration = typeof frame.motion === 'object' ? frame.motion.layout ?? 320 : 320
+      engine.setMotion(reuseFallback && !!frame.motion && Number.isFinite(duration) && duration > 0)
       let data = frame.data
       if (projectBranches(frame)) {
         const visible = foldWorkspace(data,frame.collapsedIds ?? []).data
         data = { ...visible, nodes:visible.nodes.map(({parent,...node}) => node) }
       }
-      const issue = engine.setData(data).find(isFatal)
+      const issue = engine.setData(data, { reuseFallback }).find(isFatal)
       if (issue || engine.layoutInfo?.error) throw issue ?? engine.layoutInfo?.error
       engine.setMotion(frame.motion !== false)
       rig.idleRotate = false
@@ -188,7 +192,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
         const closed = JSON.stringify(next.collapsedIds)
         if (rebound || closed !== folds) {
           folds = closed
-          if (rebound || projectBranches(next)) bindData()
+          if (rebound || projectBranches(next)) bindData(prev)
           engine.setExpanded(expanded())
           if (restore) engine.setView({ ...restore, expanded:expanded() })
           else if (rebound && (prev.filter || next.filter)) engine.shot('overview',{duration:0})

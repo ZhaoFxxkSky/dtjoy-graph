@@ -59,8 +59,8 @@ function insertionOrder(count: number, parents: Map<string, string[]>, peers: Ma
 }
 
 /** 旧图中按 id 可重用的坐标，只依赖已提交的规范化投影，不依赖调用方是否原地改过原始数据。 */
-export function planLayout(c: Core, data: Resolved): Plan {
-  if (c.options.layout) return full('provider')
+export function planLayout(c: Core, data: Resolved, reuseFallback = false): Plan {
+  if (c.options.layout && !reuseFallback) return full('provider')
   const { collapsed, baseLayout: previous, layoutSpec } = c.expansion
   if (!collapsed || !previous) return full('initial')
   const spec = layoutSpecFromOptions({ mode: c.options.layoutMode, spec: c.options.layoutSpec })

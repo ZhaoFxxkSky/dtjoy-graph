@@ -39,6 +39,7 @@ export const GraphCanvas = defineComponent({
     commandPalette: Boolean,
     transition: Object as PropType<GraphOptions['transition']>,
     motion: { type: [Boolean, Object] as PropType<WorkspaceCanvasProps['motion']>, default: undefined },
+    incremental: Boolean,
     pathIds: Array as PropType<readonly string[]>,
     spatialLayout: Function as PropType<GraphOptions['spatialLayout']>,
     hideModeControls: Boolean,
@@ -124,7 +125,7 @@ export const GraphCanvas = defineComponent({
           ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
         filterable:props.filterable, filter:filter.value, onFilterChange: next => binding.value.request({filter:next}),
         bookmarks:props.bookmarks, collapsedIds:binding.value.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
-        light: props.light, locale: props.locale, tokens: props.tokens, motion: props.motion,
+        light: props.light, locale: props.locale, tokens: props.tokens, motion: props.motion, incremental: props.incremental,
         readOnly: props.readOnly || !!filter.value, extensions: props.extensions, nodeStyles: props.nodeStyles,
         transition: workspaceTransition(props.motion, props.transition), pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
@@ -192,7 +193,7 @@ export const GraphCanvas = defineComponent({
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
-          motion: phase.value === '2d' ? props.motion : false,
+          motion: phase.value === '2d' ? props.motion : false, incremental: props.incremental,
           extensions: props.extensions, nodeStyles: props.nodeStyles,
           edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':binding.value.onCollapse,

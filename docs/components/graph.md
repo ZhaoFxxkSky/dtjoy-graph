@@ -74,6 +74,7 @@ export function Diagram({ data }: { data: StrataData }) {
 | `onMenu` | 自定义右键回调 `(x, y, hit)`，优先于插件菜单。`x`、`y` 为视口坐标，`hit` 为 `{ node }`、`{ edge }` 或 `{}`。3D 支持节点和空白处。 |
 | `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |
 | `transition.duration` | 单程毫秒数，默认 600。传 0 立即切换。系统开启减少动态效果时自动跳过动画。 |
+| `incremental` | 默认关闭。[保留已有位置](/guide/layout.md#保留已有位置)和手动二维视角。三维视图会尝试局部插入同层新节点。 |
 | `motion` | [统一控制画布动画](/guide/layout.md#控制画布动画)。`false` 关闭过渡，`true` 开启二维布局与增删动画。`motion.transition` 用于设置未指定 `transition.duration` 时的切换时长。 |
 | `pathIds` | 按顺序传入节点 ID，同时标出路径节点与相邻节点间的正向连线。平行边会一起高亮。 |
 | `search` | 默认关闭。传 `true` 启用[搜索与定位](/guide/search.md)，或传 `{ from?: string, fuzzy?: boolean }` 指定路径起点和是否接受间隔匹配。 |

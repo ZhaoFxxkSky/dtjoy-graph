@@ -11,7 +11,7 @@ import GraphExpansionDemo from '../.vitepress/demos/GraphExpansionDemo.vue'
 
 图很大时，可以先显示入口节点。用户展开某个节点时，`graphExpansionPlugin` 才向应用请求它的邻居。已有数据只需控制显隐时，使用[折叠与展开](./folding.md)或[筛选](./filtering.md)即可。
 
-示例默认选中支付服务。点「展开邻居」，再右键点库存服务并选择「展开邻居」。两个服务共用风控服务。收起其中一个后，另一个仍能访问风控服务。
+示例默认选中支付服务。点「展开邻居」，看新节点从支付服务移向空位。再右键点库存服务，选择「展开邻居」。两个服务共用风控服务，收起其中一个后，另一个仍能访问风控服务。
 
 <ClientOnly>
   <GraphExpansionDemo />
@@ -76,7 +76,8 @@ watch(() => props.data, (data, _, onCleanup) => {
 
 <template>
   <GraphCanvas v-if="session" :instance="session.graph" :plugins="session.plugins"
-    command-palette locale="zh-CN" style="height: 420px" @graph-error="console.error" />
+    command-palette incremental :motion="true"
+    locale="zh-CN" style="height: 420px" @graph-error="console.error" />
 </template>
 ```
 
@@ -96,11 +97,18 @@ export function Explorer({ data }: { data: StrataData }) {
   }, [data])
   if (!session) return null
   return <GraphCanvas instance={session.graph} plugins={session.plugins}
-    commandPalette locale="zh-CN" style={{ height: 420 }} onGraphError={console.error} />
+    commandPalette incremental motion
+    locale="zh-CN" style={{ height: 420 }} onGraphError={console.error} />
 }
 ```
 
 :::
+
+## 保持展开前的位置
+
+`incremental` 让画布记住已有节点的二维中心。配合 `motion`，新节点从最近的已有邻居出发，连线随节点移动。收起时，移除的节点立刻退出选区与命中检测。动画结束前调用 `getPositions()` 也能拿到最终坐标。
+
+自动取景会随分支大小调整。手动平移或缩放后，画布会保留你的视角。如果新节点在屏幕外，点「适应画布」或调用 `fit()` 查看全图。布局参数、显式坐标和三维视图的处理见[保留已有位置](./layout.md#保留已有位置)。
 
 ## 控制加载和回收
 

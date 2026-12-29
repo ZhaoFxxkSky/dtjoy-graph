@@ -1,13 +1,14 @@
 import { computed, shallowRef, watchPostEffect, type Ref } from 'vue'
 import {
   attachWorkspaceMotion, watchWorkspaceMotion, workspaceFlow,
-  type WorkspaceMotion, type WorkspaceMotionFrame, type WorkspacePosition,
+  type StrataData, type WorkspaceMotion, type WorkspaceMotionFrame, type WorkspacePosition,
 } from '@dtjoy-graph/core/workspace'
 
 type Positions = Map<string, WorkspacePosition>
 
 export function useWorkspaceMotion(svg: Ref<SVGSVGElement | null>, config: () => WorkspaceMotion | undefined,
-  target: () => Positions, editing: () => boolean, preview: () => boolean, collapsed: () => readonly string[] | undefined) {
+  target: () => Positions, editing: () => boolean, preview: () => boolean, collapsed: () => readonly string[] | undefined,
+  incremental: () => StrataData | undefined) {
   const allowed = shallowRef(false)
   const frame = shallowRef<WorkspaceMotionFrame>()
   const timeline = shallowRef<ReturnType<typeof attachWorkspaceMotion>>()
@@ -30,11 +31,13 @@ export function useWorkspaceMotion(svg: Ref<SVGSVGElement | null>, config: () =>
   })
   watchPostEffect(() => {
     const options = config()
-    timeline.value?.update(target(), typeof options === 'object' ? options : {}, JSON.stringify(collapsed()) ?? '', editing())
+    timeline.value?.update(target(), typeof options === 'object' ? options : {}, JSON.stringify(collapsed()) ?? '', editing(), incremental())
   })
 
+  const active = computed(() => enabled.value && frame.value?.target === target() ? frame.value : undefined)
   return {
-    displayed: computed(() => enabled.value && frame.value?.target === target() ? frame.value.points : target()),
+    displayed: computed(() => active.value?.points ?? target()),
+    fit: computed(() => active.value?.fit),
     flowEnabled, particles: computed(() => allowed.value && flowEnabled.value),
   }
 }

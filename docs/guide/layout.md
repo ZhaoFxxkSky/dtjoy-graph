@@ -47,9 +47,30 @@ import LayoutDemo from '../.vitepress/demos/LayoutDemo.vue'
 
 各时长单位均为毫秒，设置为 0 可单独跳过相应动画。系统开启「减少动态效果」时自动跳过动画。鼠标按下、滚轮操作或键盘输入会结束当前布局过渡。拖动与筛选预览期间不补播重排。`getPositions()` 在过渡中返回目标位置，便于保存和下一次增量布局。
 
+## 保留已有位置
+
+持续加载邻居时，在 `WorkspaceCanvas` 或 `GraphCanvas` 上开启 `incremental`。两套组件都以分层布局起步，后续按节点 ID 保留二维中心，为新增节点找空位。默认关闭。直接更新 `data` 或使用[按需加载插件](./graph-expansion.md)都可以。
+
+::: code-group
+
+```vue [Vue]
+<WorkspaceCanvas :data="data" incremental :motion="{ layout: 480, enter: 260, exit: 180 }" />
+```
+
+```tsx [React]
+<WorkspaceCanvas data={data} incremental motion={{ layout: 480, enter: 260, exit: 180 }} />
+```
+
+:::
+
+- **位置优先级**　手动坐标（Vue 的 `positions`、React 的 `view.positions`）优先，其次是 `layout.previous`，最后是画布保留的坐标。移除某个 ID 后，画布不再记住它的位置。
+- **重新布局**　切换算法、方向、间距或根节点时，画布会重新计算自动坐标。需要从头排布时，也可清空显式坐标并关闭 `incremental`。换到另一张复用相同 ID 的图时，可用不同的 `key` 重新挂载画布。
+- **取景和动画**　自动取景随节点增减调整，已平移或缩放的二维视图保持不动。开启 `motion` 后，新节点沿关系或父子连接从最近的已有节点移入，无连接的节点原地淡入。关闭动画仍保留位置。
+- **三维视图**　`GraphCanvas` 在 3D 中对满足条件的同层小批量新增尝试局部插入。删除节点、改变层或跨层映射时可能整图重排。开启 `motion` 后采用三维引擎自身的过渡时长，`motion.layout` 设为 0 可跳过这段过渡。自定义 `spatialLayout` 和筛选预览沿用各自的布局。
+
 ## 接入新增节点
 
-让父组件把更新后的整张图传给 `data`，把更新**之前**通过画布实例 `getPositions()` 得到的坐标传给 `previous`。首次渲染时可省略 `previous`。下例的入口节点 ID 为 `gateway`。
+如果父组件需要自行保存和恢复位置，可以只用 `layout.previous`。把更新后的整张图传给 `data`，把更新**之前**通过画布实例 `getPositions()` 得到的坐标传给 `previous`。首次渲染时可省略 `previous`。下例的入口节点 ID 为 `gateway`。
 
 ::: code-group
 ```vue [Vue]

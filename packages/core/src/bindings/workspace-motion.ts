@@ -1,4 +1,6 @@
 import type { WorkspacePosition } from '../workspace.js'
+import type { StrataData } from '@dtjoy-graph/model'
+import { departingBounds, workspaceEntrance } from './workspace-entrance.js'
 import { cancelWorkspaceFocus } from './workspace-focus.js'
 
 /** Durations in milliseconds. Zero skips that effect. */
@@ -21,6 +23,7 @@ type Positions = Map<string, WorkspacePosition>
 export interface WorkspaceMotionFrame {
   target: Positions
   points: Positions
+  fit?: Positions
 }
 
 const duration = (value: number | undefined, fallback: number) =>
@@ -93,7 +96,7 @@ function outline(layer: SVGGElement, element: SVGGElement, point?: WorkspacePosi
 export function attachWorkspaceMotion(svg: SVGSVGElement, paint: (frame?: WorkspaceMotionFrame) => void) {
   const win = svg.ownerDocument.defaultView!
   const layer = svg.querySelector<SVGGElement>('.ec-exits')!
-  let target: Positions | undefined, current: Positions | undefined
+  let target: Positions | undefined, current: Positions | undefined, fit: Positions | undefined
   let previous = new Map<string, SVGGElement>()
   let frame: number | undefined
   let group: string | undefined
@@ -139,6 +142,7 @@ export function attachWorkspaceMotion(svg: SVGSVGElement, paint: (frame?: Worksp
     win.cancelAnimationFrame(frame)
     frame = undefined
     current = target
+    fit = undefined
     svg.removeAttribute('data-moving')
     if (render) paint()
   }
@@ -148,11 +152,13 @@ export function attachWorkspaceMotion(svg: SVGSVGElement, paint: (frame?: Worksp
     for (const cancel of effects.values()) cancel()
   }
 
-  function update(to: Positions, options: WorkspaceMotionOptions, context: string, editing: boolean) {
+  function update(to: Positions, options: WorkspaceMotionOptions, context: string, editing: boolean, incremental?: StrataData) {
     const skip = !target || editing || group !== context
     group = context
     if (skip) finish()
-    membership(skip ? 0 : duration(options.enter, 180), skip ? 0 : duration(options.exit, 160))
+    const enter = skip ? 0 : duration(options.enter, 180)
+    const exit = skip ? 0 : duration(options.exit, 160)
+    membership(enter, exit)
     const ms = skip ? 0 : duration(options.layout, 320)
     if (target === to && ms === lastDuration) return
     // Hosts often recreate the map when a metric changes. Rebind the frame
@@ -160,14 +166,16 @@ export function attachWorkspaceMotion(svg: SVGSVGElement, paint: (frame?: Worksp
     if (target && !skip && ms === lastDuration && target.size === to.size &&
         !changed(target, to) && [...to.keys()].every(id => target!.has(id))) {
       target = to
-      if (frame !== undefined && current) paint({ target, points: current })
+      if (frame !== undefined && current) paint({ target, points: current, fit })
       return
     }
     lastDuration = ms
-    const from = current
+    const from = ms && incremental && current && enter
+      ? workspaceEntrance(current, to, incremental) : current
+    const bounds = ms && incremental && current && exit ? departingBounds(fit ?? current, to) : undefined
     stop(false)
     target = to
-    if (!ms || !from || !changed(from, to)) {
+    if (!ms || !from || (!bounds && !changed(from, to))) {
       current = to
       paint()
       return
@@ -176,9 +184,11 @@ export function attachWorkspaceMotion(svg: SVGSVGElement, paint: (frame?: Worksp
     const tick = (now: number) => {
       const t = Math.max(0, Math.min(1, (now - start) / ms))
       if (t === 1 || !svg.isConnected) return stop()
-      current = interpolate(from, to, t * t * (3 - 2 * t))
+      const eased = t * t * (3 - 2 * t)
+      current = interpolate(from, to, eased)
+      fit = bounds?.(current, eased)
       frame = win.requestAnimationFrame(tick)
-      paint({ target: target!, points: current })
+      paint({ target: target!, points: current, fit })
     }
     svg.setAttribute('data-moving', '')
     tick(start)

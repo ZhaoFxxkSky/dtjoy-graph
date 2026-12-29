@@ -102,7 +102,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
     controller.current?.update({
       mode: requested, data, source, selectedIds, edgeId, plugins, commandPalette, onMenu: props.onMenu,
       onGraphError, light: props.light ?? false,
-      extensions: props.extensions, nodeStyles: props.view?.nodeStyles, motion: props.motion,
+      extensions: props.extensions, nodeStyles: props.view?.nodeStyles, motion: props.motion, incremental: props.incremental,
       readOnly: props.readOnly !== false || !!filter, theme: props.view?.theme, tokens: props.tokens,
       selectionTools, frames: props.view?.frames, metrics: props.metrics,
       edgeTools, edgeStyles: props.view?.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit,

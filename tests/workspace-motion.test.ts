@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { StrataData } from '@dtjoy-graph/model'
 import {
   attachWorkspaceMotion, watchWorkspaceMotion, workspaceFlow, workspaceTransition, type WorkspaceMotionFrame,
 } from '../packages/core/src/bindings/workspace-motion'
@@ -29,8 +30,48 @@ function scene() {
 }
 
 const at = (x: number) => new Map([['a', {x, y:10}]])
+const chain: StrataData = {
+  version: 2, layers: [{ id: 'app', name: 'App' }],
+  nodes: ['c', 'b', 'a', 'alone'].map(id => ({ id, label: id, layer: 'app', parent: id === 'c' ? 'b' : undefined })),
+  relations: [{ source: 'b', target: 'a' }],
+}
 
 describe('canvas motion', () => {
+  it('starts a new chain at its nearest surviving neighbor, leaving disconnected additions in place', () => {
+    const { driver, current, tick } = scene()
+    const to = at(10).set('c', { x: 210, y: 210 }).set('b', { x: 110, y: 10 }).set('alone', { x: -80, y: 5 })
+    driver.update(at(10), {}, '', false, chain)
+    driver.update(to, {}, '', false, chain)
+    expect(current()?.points.get('c')).toEqual({ x: 10, y: 10 })
+    expect(current()?.points.get('alone')).toEqual(to.get('alone'))
+    tick(160)
+    expect(current()?.points.get('a')).toEqual({ x: 10, y: 10 })
+    expect(current()?.points.get('b')).toEqual({ x: 60, y: 10 })
+    expect(current()?.points.get('c')).toEqual({ x: 110, y: 110 })
+    // Remove mid-flight. Keep only camera bounds, never a stale live node.
+    driver.update(at(10), {}, '', false, chain)
+    expect(current()?.points).toEqual(at(10))
+    expect(current()?.fit?.get('c')).toEqual({ x: 110, y: 110 })
+    tick(320)
+    expect(current()?.fit?.get('c')).toEqual({ x: 60, y: 60 })
+    tick(480)
+    expect(current()).toBeUndefined()
+  })
+
+  it('retargets a second batch from the visible neighbor and honors disabled membership effects', () => {
+    const { driver, current, tick, jobs } = scene()
+    const first = at(0).set('b', { x: 200, y: 10 })
+    driver.update(at(0), {}, '', false, chain)
+    driver.update(first, {}, '', false, chain)
+    tick(160)
+    driver.update(new Map(first).set('c', { x: 300, y: 10 }), {}, '', false, chain)
+    expect(current()?.points.get('c')).toEqual({ x: 100, y: 10 })
+    driver.update(at(0), { exit: 0 }, '', false, chain)
+    driver.update(first, { enter: 0 }, '', false, chain)
+    expect(jobs.size).toBe(0)
+    expect(current()).toBeUndefined()
+  })
+
   it('skips initial paint and interpolates only shared nodes without mutating the destination', () => {
     const {driver, current, tick, jobs} = scene()
     const from = at(-100)

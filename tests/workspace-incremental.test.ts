@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import type { StrataData } from '@dtjoy-graph/model'
+import { layoutWorkspace } from '@dtjoy-graph/layout/workspace'
+import { incrementalWorkspaceLayout as plan } from '../packages/core/src/bindings/workspace-incremental'
+
+function graph(...ids: string[]): StrataData {
+  return {
+    version: 2, layers: [{ id: 'app', name: 'App' }],
+    nodes: ids.map(id => ({ id, label: id, layer: 'app' })),
+    relations: ids.includes('a') ? ids.filter(id => id !== 'a').map(target => ({ source: 'a', target })) : [],
+  }
+}
+
+describe('incremental workspace placement', () => {
+  it('keeps committed centers across expansions, reordering and collapse without freezing removed ids', () => {
+    const base = plan(graph('a', 'b'), undefined, undefined, undefined, 0)
+    const more = plan(graph('c', 'a', 'b', 'd'), {}, undefined, base, 0)
+    expect(base.retained).toBe(false)
+    expect(more.retained).toBe(true)
+    for (const [id, point] of base.positions) expect(more.positions.get(id)).toEqual(point)
+    const points = [...more.positions.values()]
+    for (const [i, p] of points.entries()) for (const q of points.slice(i + 1)) {
+      expect(Math.abs(p.x - q.x) >= 166 || Math.abs(p.y - q.y) >= 86).toBe(true)
+    }
+    const less = plan(graph('d', 'a'), undefined, undefined, more, 0)
+    expect([...less.positions.keys()]).toEqual(['d', 'a'])
+    expect(less.positions.get('d')).toEqual(more.positions.get('d'))
+    expect(base.positions.size).toBe(2)
+    expect(plan(graph('x'), undefined, undefined, less, 0).retained).toBe(false)
+  })
+
+  it('prioritizes edits and explicit seeds, releasing each when cleared', () => {
+    const data = graph('a', 'b')
+    const seed = { x: 456, y: 789 }, edit = { x: -560, y: 840 }
+    const layout = { previous: new Map([['b', seed]]) }
+    const original = plan(data, undefined, undefined, undefined, 0)
+    const saved = new Map([['a', { x: NaN, y: 0 }], ['b', edit]])
+    const moved = plan(data, layout, saved, original, 0)
+    expect(moved.positions.get('b')).toEqual(edit)
+    expect(moved.positions.get('a')).toEqual(original.positions.get('a'))
+    const seeded = plan(data, layout, undefined, moved, 0)
+    expect(seeded.positions.get('b')).toEqual(seed)
+    expect(plan(data, undefined, undefined, seeded, 0).positions).toEqual(original.positions)
+    expect(saved.get('b')).toEqual(edit)
+    expect(layout.previous.get('b')).toEqual(seed)
+  })
+
+  it('discards history after a layout change or explicit relayout', () => {
+    const data = graph('a', 'b', 'c')
+    const base = plan(graph('a', 'b'), undefined, undefined, undefined, 0)
+    const next = plan(data, { direction: 'TB' }, undefined, base, 0)
+    expect(next.retained).toBe(false)
+    expect(next.positions).toEqual(layoutWorkspace(data, { direction: 'TB' }))
+    const reset = plan(data, {}, undefined, base, 1)
+    expect(reset.retained).toBe(false)
+    expect(reset.positions).toEqual(layoutWorkspace(data))
+  })
+})

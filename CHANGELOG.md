@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.51.0-alpha.0 · local preview
+
+- Add opt-in `incremental` placement to Vue and React `WorkspaceCanvas` and `GraphCanvas`. Retain existing centers and manual 2D cameras when nodes arrive or disappear. Explicit positions and `layout.previous` take priority.
+- With `motion` enabled, connected additions travel from their closest visible neighbor. Automatic bounds contract on removal while selection, routing and `getPositions()` immediately exclude deleted nodes.
+- Allow compatible spatial updates to use the built-in incremental planner and native transitions. `setData(data, { reuseFallback: true })` opts layout providers into reuse when they return no layout. Committed external layouts remain isolated.
+
 ## 0.50.0-alpha.0 · local preview
 
 - Add `graphExpansionPlugin` through `@dtjoy-graph/interaction/expansion` and `dtjoy-graph/expansion`. Load neighbors per node, share in-flight requests, cancel and retry in either framework.

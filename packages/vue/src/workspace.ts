@@ -3,7 +3,7 @@ import {
   type ComponentPublicInstance, type PropType, type PublicProps, type VNode,
 } from 'vue'
 import {
-  pickText, arrowStep, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, type WorkspaceCamera,
+  pickText, arrowStep, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, incrementalWorkspaceLayout, type WorkspaceCamera,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard, workspaceMetricCard, type WorkspaceMetricStore,
@@ -64,6 +64,8 @@ export interface WorkspaceCanvasProps {
   /** A graph or neighborhood of up to 60 nodes and 200 relations. */
   data: StrataData
   layout?: WorkspaceLayoutOptions
+  /** Keep committed centers and manual camera position when updating a neighborhood. */
+  incremental?: boolean
   /** Controlled containment folds. Pass [] to show all branches with their toggles. */
   collapsedIds?: readonly string[]
   'onUpdate:collapsedIds'?: (ids: string[]) => void
@@ -307,6 +309,7 @@ export const WorkspaceCanvas = defineComponent({
     nodeRenderers: Object as PropType<WorkspaceCanvasProps['nodeRenderers']>,
     extensions: Object as PropType<WorkspaceExtensions>,
     motion: { type: [Boolean, Object] as PropType<WorkspaceMotion>, default: undefined },
+    incremental: Boolean,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
     onEdgeEdit: Function as PropType<WorkspaceCanvasProps['onEdgeEdit']>,
     frames: Object as PropType<WorkspaceCanvasProps['frames']>,
@@ -345,9 +348,16 @@ export const WorkspaceCanvas = defineComponent({
     const fold = computed(() => !oversized.value && !props.projection && props.collapsedIds !== undefined
       ? foldWorkspace(toRaw(props.data), props.collapsedIds) : undefined)
     const visible = computed(() => props.projection?.data ?? fold.value?.data ?? props.data)
+    const generation = shallowRef(0)
+    let committed: ReturnType<typeof incrementalWorkspaceLayout> | undefined
+    const placement = computed(() => props.incremental && !oversized.value && props.data.nodes.length
+      ? incrementalWorkspaceLayout(toRaw(props.data), props.layout, props.positions ?? local.value, committed, generation.value)
+      : undefined)
+    watchPostEffect(() => { committed = placement.value })
     const automatic = computed(() => oversized.value || !props.data.nodes.length
       ? new Map<string, Point>() : layoutWorkspace(toRaw(props.data), props.layout))
     const allPositions = computed(() => {
+      if (placement.value) return placement.value.positions
       const result: Positions = new Map()
       const saved = props.positions ?? local.value ?? held.value
       for (const [id, point] of automatic.value) {
@@ -357,9 +367,9 @@ export const WorkspaceCanvas = defineComponent({
       return result
     })
     const positions = computed(() => visiblePositions(allPositions.value, fold.value, props.projection))
-    const { displayed, flowEnabled, particles } = useWorkspaceMotion(svg, () => props.motion,
+    const { displayed, fit: animatedFit, flowEnabled, particles } = useWorkspaceMotion(svg, () => props.motion,
       () => draft.value ?? positions.value, () => !!draft.value || !!gesture,
-      () => !!props.projection, () => fold.value?.collapsedIds)
+      () => !!props.projection, () => fold.value?.collapsedIds, () => placement.value ? visible.value : undefined)
     watchPostEffect(() => {
       if (svg.value) animateWorkspaceFold(svg.value, fold.value, positions.value)
     })
@@ -393,7 +403,7 @@ export const WorkspaceCanvas = defineComponent({
         ({ id: edges.value[i].id, blocked, obstacleIds: [...obstacleIds] })) ?? []
     }
     const initial = computed(() => fitFrames(
-      fit(fitted.value, props.showEdges && props.data.nodes.some(node => !!node.ports),
+      fit(animatedFit.value ?? fitted.value, props.showEdges && props.data.nodes.some(node => !!node.ports),
         smart.value?.lines ?? manual.value.filter((line): line is WorkspaceSmartRoute => !!line)), frames.value))
     const handles = shallowRef<SVGGElement | null>(null)
     watchPostEffect(cleanup => {
@@ -456,8 +466,9 @@ export const WorkspaceCanvas = defineComponent({
     watch(() => JSON.stringify([...locked.value].sort()), () => {
       if (gesture?.id !== undefined && !connections.active) cancel()
     })
-    watch(() => oversized.value ? '' : JSON.stringify([props.data.nodes.map(n => n.id), props.layout]), () => {
+    watch(() => oversized.value ? '' : JSON.stringify([props.data.nodes.map(n => n.id), props.layout, props.incremental]), () => {
       held.value = undefined
+      if (placement.value?.retained && !props.projection) return cancel()
       savedCamera = undefined
       reset()
     })
@@ -497,6 +508,7 @@ export const WorkspaceCanvas = defineComponent({
     function autoLayout() {
       reset()
       if (locked.value.size === positions.value.size) return
+      if (props.incremental) generation.value++
       commit(locked.value.size ? new Map(Array.from(locked.value, id => [id, positions.value.get(id)!])) : null)
     }
     function align(command: WorkspaceAlignment, anchorId?: string) {

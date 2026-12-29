@@ -69,6 +69,7 @@ export interface GraphFrame extends GraphOptions {
   nodeStyles?: ReadonlyMap<string, WorkspaceNodeStyle>
   extensions?: WorkspaceExtensions<unknown>
   motion?: WorkspaceMotion
+  incremental?: boolean
   readOnly?: boolean
   theme?: WorkspaceTheme
   tokens?: WorkspaceTokens

@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.51 | Vue 和 React 画布可用 `incremental` 保留已有节点位置和手动二维视角。开启 `motion` 后，新节点从邻居移入，收起分支时自动取景平滑调整。 | [保留已有位置](/guide/layout.md#保留已有位置) · [展开示例](/guide/graph-expansion.md) |
 | 0.50 | Vue 和 React 可共享远程邻居加载。支持并行展开、取消、失败重试和收起分支，保留共用节点与连线。 | [按需加载子图](/guide/graph-expansion.md) |
 | 0.49 | 同一插件命令可接入右键菜单、快捷键和可搜索的命令面板。支持 2D 节点、连线、空白处和 3D 节点、空白处。 | [命令入口](/guide/graph-plugins.md#命令入口) |
 | 0.48 | Vue 和 React 画布可共享插件命令。内置后退、前进，支持运行时装卸和异步命令防重复执行。 | [插件命令与浏览历史](/guide/graph-plugins.md) |

@@ -14,10 +14,10 @@ const serviceIds = new Set(['pay', 'stock', 'risk'])
 // Limit each row to two cards so new neighbors stay readable on phones.
 const mobile = new Map([
   ['gateway', { x: 0, y: 0 }],
-  ['pay', { x: -91, y: 98 }], ['stock', { x: 91, y: 98 }],
-  ['risk', { x: 0, y: 196 }],
-  ['payments', { x: -91, y: 294 }], ['inventory', { x: 91, y: 294 }],
-  ['rules', { x: 0, y: 392 }],
+  ['pay', { x: -96, y: 86 }], ['stock', { x: 96, y: 86 }],
+  ['risk', { x: 0, y: 172 }],
+  ['payments', { x: -96, y: 258 }], ['inventory', { x: 96, y: 258 }],
+  ['rules', { x: 0, y: 344 }],
 ])
 const graph = createGraphInstance({
   ...orders,
@@ -53,6 +53,7 @@ onBeforeUnmount(() => {
       <span role="status">{{ status }}</span>
     </header>
     <GraphCanvas :instance="graph" :plugins="plugins" command-palette locale="zh-CN" :light="!isDark"
+      incremental :motion="{ layout: 480, enter: 260, exit: 180 }"
       :positions="narrow ? mobile : undefined" :show-labels="false"
       :style="{ height: narrow ? '530px' : '412px' }" @graph-error="status = '加载失败，请重新展开'" />
   </section>

@@ -1,6 +1,6 @@
 import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
-  alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
+  alignWorkspace, snapWorkspace, pickText, layoutWorkspace, incrementalWorkspaceLayout, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, readWorkspaceCamera, type WorkspaceCamera,
   cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
@@ -86,6 +86,8 @@ export interface WorkspaceCanvasProps {
   lockedIds?: readonly string[]
   /** Automatic positions for unplaced nodes. Omit for the original compact layout. */
   layout?: WorkspaceLayoutOptions
+  /** Keep committed centers and manual camera position when updating a neighborhood. */
+  incremental?: boolean
   /** Controlled containment folds. Pass [] to show all branches with their toggles. */
   collapsedIds?: readonly string[]
   onCollapsedChange?: (ids: string[]) => void
@@ -242,19 +244,26 @@ function Scene(props: WorkspaceCanvasProps) {
   const hold = useRef(0)
   const { mode, direction, root, gapX, gapY, previous } = props.layout ?? {}
   const customLayout = props.layout !== undefined
-  const initial = useMemo(() => customLayout
-    ? layoutWorkspace(source, { mode, direction, root, gapX, gapY, previous })
-    : arrange(source, small), [source, small, customLayout, mode, direction, root, gapX, gapY, previous])
+  const [generation, relayout] = useState(0)
+  const committed = useRef<ReturnType<typeof incrementalWorkspaceLayout> | undefined>(undefined)
+  const placement = useMemo(() => props.incremental ? incrementalWorkspaceLayout(
+    source, { mode, direction, root, gapX, gapY, previous }, positions, committed.current, generation,
+  ) : undefined, [source, props.incremental, mode, direction, root, gapX, gapY, previous, positions, generation])
+  useIsomorphicLayoutEffect(() => { committed.current = placement }, [placement])
   const membership = JSON.stringify((baseFold?.data ?? source).nodes.map(n => n.id).sort())
   const nodesById = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data])
   const locked = new Set((props.lockedIds ?? props.view?.lockedIds)?.filter(id => nodesById.has(id)))
   const lockKey = JSON.stringify([...locked].sort())
-  const allPositions = useMemo(() => placeNew(initial, positions.size ? positions : held ?? positions, card), [initial, held, positions, card])
+  const initial = useMemo(() => placement?.positions ?? (customLayout
+    ? layoutWorkspace(source, { mode, direction, root, gapX, gapY, previous })
+    : arrange(source, small)), [source, small, customLayout, mode, direction, root, gapX, gapY, previous, placement])
+  const allPositions = useMemo(() => placement?.positions ?? placeNew(initial, positions.size ? positions : held ?? positions, card),
+    [initial, held, positions, card, placement])
   const layout = useMemo(() => visiblePositions(allPositions, fold, projection), [allPositions, fold, projection])
   useEffect(() => animateWorkspaceFold(svg.current, fold, layout), [fold, layout])
   const destination = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
-  const { points, flowEnabled, particles } = useWorkspaceMotion(svg, props.motion, destination,
-    !!draft || !!gesture.current, !!projection, fold?.collapsedIds)
+  const { points, fit: animatedFit, flowEnabled, particles } = useWorkspaceMotion(svg, props.motion, destination,
+    !!draft || !!gesture.current, !!projection, fold?.collapsedIds, placement ? data : undefined)
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
   const groups = useMemo(() => frameLayout(frames, points, heights, card), [frames, points, heights, card])
   const boxes = useMemo(() => cardBoxes(points,card.w,heights), [points,card,heights])
@@ -269,9 +278,9 @@ function Scene(props: WorkspaceCanvasProps) {
   const activeIds = new Set(edgeId !== undefined ? [] : selectedIds.filter(id => layout.has(id)))
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
   const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) ?? n.id]))
-  const camera = useMemo(() => view ?? fit(points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
+  const camera = useMemo(() => view ?? fit(animatedFit ?? points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
     data.nodes.some(n => !!n.ports), paths.flatMap(p => routing !== 'curve' || edgeStyles.get(p.id)?.waypoints ? p.routePoints : [])),
-  [view,points,size,small,paths,groups,routing,data.nodes,edgeStyles])
+  [view,points,animatedFit,size,small,paths,groups,routing,data.nodes,edgeStyles])
   const cancel = useCallback(() => {
     cancelWorkspaceFocus(svg.current)
     window.clearTimeout(hold.current)
@@ -287,6 +296,7 @@ function Scene(props: WorkspaceCanvasProps) {
     cancel()
     setView(undefined)
     if (locked.size === layout.size) return
+    if (props.incremental) relayout(value => value + 1)
     setHeld(undefined)
     onPositions(locked.size ? new Map([...layout].filter(([id]) => locked.has(id))) : null)
   }
@@ -326,10 +336,10 @@ function Scene(props: WorkspaceCanvasProps) {
   }, [lockKey, cancel])
   useEffect(() => {
     cancel()
-    setBaseView(undefined)
+    if (!placement?.retained) setBaseView(undefined)
     setPreview(undefined)
     setHeld(undefined)
-  }, [membership, small, cancel, customLayout, mode, direction, root, gapX, gapY])
+  }, [membership, small, cancel, customLayout, mode, direction, root, gapX, gapY, props.incremental])
 
   const zoom = useCallback((factor: number, center = { x: size.x / 2, y: size.y / 2 - 24 }, base = camera, target = center) => {
     const k = clamp(base.zoom * factor, 0.001, 3)

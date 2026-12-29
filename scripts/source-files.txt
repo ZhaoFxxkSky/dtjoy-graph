@@ -386,9 +386,11 @@ packages/core/src/bindings/overview-labels.ts
 packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/overview.ts
 packages/core/src/bindings/store.ts
+packages/core/src/bindings/workspace-entrance.ts
 packages/core/src/bindings/workspace-extensions.ts
 packages/core/src/bindings/workspace-focus.ts
 packages/core/src/bindings/workspace-fold.ts
+packages/core/src/bindings/workspace-incremental.ts
 packages/core/src/bindings/workspace-motion.ts
 packages/core/src/bindings/workspace-node.ts
 packages/core/src/bindings/workspace-selection.ts
@@ -705,6 +707,7 @@ tests/workspace-fold.test.ts
 tests/workspace-history.test.ts
 tests/workspace-http.test.ts
 tests/workspace-image.test.ts
+tests/workspace-incremental.test.ts
 tests/workspace-layout.test.ts
 tests/workspace-merge.test.ts
 tests/workspace-metrics.test.ts

@@ -56,6 +56,7 @@ interface PendingUpdate {
   groups: Set<string>
   started: number
   cooperative: boolean
+  reuseFallback?: boolean
   scoped: boolean
   view?: Partial<StrataView>
 }
@@ -90,6 +91,9 @@ export class Strata {
   private job = 0
   private pending: PendingUpdate | null = null
   private lastLayout: LayoutInfo | null = null
+  // Only a committed built-in setData layout is a safe provider fallback.
+  // Pending jobs can replace lastLayout before they install a new base.
+  private reusableFallback = false
   private waiters: (() => void)[] = []
   // 面板挡住的四边（setInset）
   private _inset: Required<Inset> = { top: 0, right: 0, bottom: 0, left: 0 }
@@ -434,6 +438,7 @@ export class Strata {
     const offsetTo = new Map<number, { x: number; z: number }>()
     for (const [i, frame] of (layout.frames ?? []).entries()) if (frame.offset) offsetTo.set(i, { ...frame.offset })
     c.expansion.baseLayout = layout
+    this.reusableFallback = false
     c.expansion.layoutSpec = JSON.stringify(layoutSpecFromOptions(layoutDefaults(c, collapsed)))
     rebuildModel(c)
     this.renderer.setBase(c.model!.renderer)
@@ -570,7 +575,9 @@ export class Strata {
     // 调用方提供的布局函数可能抛错或重入。新请求准备好之后再替换旧任务。
     const given = injectedLayout(c, collapsedView, issues)
     if (c.disposed || this.job !== previousJob) return issues
-    const { layout, ...details } = given ? { strategy: 'injected' as const, layout: given } : planLayout(c, collapsedView)
+    const { reuseFallback } = options
+    const { layout, ...details } = given ? { strategy: 'injected' as const, layout: given }
+      : planLayout(c, collapsedView, reuseFallback && this.reusableFallback)
     const job = ++this.job
     const current = () => !c.disposed && this.job === job
     if (previous && this.lastLayout?.worker) this.background.cancel()
@@ -578,7 +585,7 @@ export class Strata {
     const stable = details.strategy === 'reuse' || details.strategy === 'insert'
     const base = c.expansion.baseLayout
     const cooperative = !!options.cooperative
-    const request = { input, collapsed, groups, started, cooperative, scoped, view }
+    const request = { input, collapsed, groups, started, cooperative, scoped, view, reuseFallback }
     const timings: LayoutTimings = { normalize: normalized - started, project: projected - normalized, layout: 0, model: 0, render: 0 }
     const local = () => layoutStrata(collapsedView, layoutDefaults(c, collapsedView))
     let worker = !layout && wantsWorker(c, collapsed) && this.background.available
@@ -601,6 +608,7 @@ export class Strata {
       this.plugins.dropMode(() => {
         const begin = performance.now()
         stage.install()
+        this.reusableFallback = !given
         this.source = input
         this.installModel(stage.layout, stable)
         c.morph = null
@@ -676,7 +684,8 @@ export class Strata {
 
   // 只在同一请求更换布局方式或收起分组时继承它的视图及调度方式。
   private restart(request: PendingUpdate) {
-    this.setData(request.input, { cooperative: request.cooperative, view: request.scoped ? request.view : undefined })
+    this.setData(request.input, { cooperative: request.cooperative, view: request.scoped ? request.view : undefined,
+      reuseFallback: request.reuseFallback })
   }
 
   private installModel(layout: StrataLayout, stable: boolean) {
@@ -938,6 +947,7 @@ export class Strata {
     finishMorph(c)
     c.looks = null
     c.expansion.baseLayout = recompute ? layoutOf(c, collapsed) : applyPins(c, baseLayout)
+    if (recompute) this.reusableFallback = false
     rebuildModel(c)
     if (c.model && !c.active) {
       this.renderer.setBase(c.model.renderer)
@@ -1012,6 +1022,7 @@ export class Strata {
     if (c.disposed) return
     c.collapsedGroups = c.expansion.collapsedGroups = groups
     c.expansion.baseLayout = layout
+    this.reusableFallback = false
     const offsetTo = new Map<number, { x: number; z: number }>()
     for (const [i, frame] of (c.expansion.baseLayout.frames ?? []).entries()) if (frame.offset) offsetTo.set(i, { ...frame.offset })
     this.keepSelected(() => rebuildModel(c))

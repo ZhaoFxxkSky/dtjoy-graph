@@ -162,8 +162,8 @@ export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const revision: number = plugins.use(plugin).revision()
   const target: GraphCommandTarget = { kind: 'canvas' }
   if (plugins.menu(target)[0]?.enabled) void plugins.run('clear', target)
-  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance, plugins, commandPalette: true}
-  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, plugins, commandPalette: true, mode:'2d'}
+  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance, plugins, commandPalette: true, incremental: true, motion: true}
+  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, plugins, commandPalette: true, incremental: true, motion: true, mode:'2d'}
   // @ts-expect-error Graph plugins require a shared graph instance.
   const invalid: import('dtjoy-graph/react/graph').GraphCanvasProps = {data, plugins}
   return {react,vue,events,state,stop,navigation,plugins,revision,invalid}

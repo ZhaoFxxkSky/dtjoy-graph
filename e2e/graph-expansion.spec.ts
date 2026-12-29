@@ -1,8 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { openFixture } from './fixtures/open-graph'
 
-async function open(page: Page) {
-  const { errors, requests } = await openFixture(page, 'expansion', 'graph-expansion')
+async function open(page: Page, animate = false) {
+  const { errors, requests } = await openFixture(page, animate ? 'expansion&animate' : 'expansion', 'graph-expansion')
   const pending: Route[] = []
   await page.route('**/api/neighbors/*', route => { pending.push(route) })
   const react = page.locator('#react .dg-graph')
@@ -79,8 +79,54 @@ test('cancellation, failure and retry leave the other viewer usable', async ({ p
   expect(errors).toEqual([])
 })
 
+test('new neighbors travel from the expanded node without moving existing centers or a manual camera', async ({ page }) => {
+  const { react, vue, request, errors, snapshot } = await open(page, true)
+  const frames = () => page.evaluate(() => window.expansionTest.frames())
+  await page.evaluate(() => window.expansionTest.move())
+  await expect.poll(async () => (await frames()).every(frame => !!frame.camera)).toBe(true)
+  const before = await frames()
+  expect(before[0].positions).toEqual(before[1].positions)
+  await react.getByRole('button', { name: 'Load neighbors' }).click()
+  await (await request(0, 'pay')).fulfill(neighbors('pay', 'shared'))
+  await expect(page.locator('.ec-canvas[data-moving]')).toHaveCount(2)
+  const targets = await frames()
+  for (const [i, graph] of [react, vue].entries()) {
+    expect(targets[i]).toMatchObject(before[i])
+    const { pay, shared } = targets[i].positions
+    const length = Math.hypot(shared.x - pay.x, shared.y - pay.y)
+    const card = graph.locator('.ec-node[data-node-id="shared"]')
+    await expect.poll(() => card.evaluate((el, { pay, length }) => {
+      const group = (el.hasAttribute('transform') ? el : el.parentElement) as SVGGElement
+      const { e, f } = group.transform.baseVal.getItem(0).matrix
+      const distance = Math.hypot(e - pay.x, f - pay.y)
+      return distance > 0 && distance < length
+    }, { pay, length })).toBe(true)
+  }
+  expect(targets[0].positions).toEqual(targets[1].positions)
+  await vue.getByRole('button', { name: '收起邻居' }).click()
+  await expect(page.locator('[data-node-id="shared"]')).toHaveCount(0)
+  await expect(page.locator('.ec-canvas[data-moving]')).toHaveCount(0)
+  await expect(page.locator('.ec-exits > *')).toHaveCount(0)
+  expect(await frames()).toEqual(before)
+  expect((await snapshot()).selected).toEqual(['pay'])
+  expect(errors).toEqual([])
+})
+
+test('reduced motion leaves incremental placement enabled without running the expansion timeline', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { vue, request, errors } = await open(page, true)
+  const before = await page.evaluate(() => window.expansionTest.frames())
+  await vue.getByRole('button', { name: '展开邻居' }).click()
+  await (await request(0, 'pay')).fulfill(neighbors('pay', 'shared'))
+  await expect(page.locator('.ec-node[data-node-id="shared"]')).toHaveCount(2)
+  await expect(page.locator('.ec-canvas[data-moving]')).toHaveCount(0)
+  expect(await page.evaluate(() => window.expansionTest.frames())).toMatchObject(before)
+  expect(errors).toEqual([])
+})
+
 test('in-flight expansion survives a switch to 3D and can be collapsed before returning to 2D', async ({ page }) => {
-  const { react, vue, request, snapshot, errors } = await open(page)
+  const { react, vue, request, snapshot, errors } = await open(page, true)
+  const initial = await page.evaluate(() => window.expansionTest.frames())
   await react.getByRole('button', { name: 'Load neighbors' }).click()
   const pay = await request(0, 'pay')
   await react.getByRole('button', { name: '3D layers' }).click()
@@ -95,5 +141,6 @@ test('in-flight expansion survives a switch to 3D and can be collapsed before re
     await expect(graph.locator('.ec-node')).toHaveCount(2)
   }
   expect(await snapshot()).toEqual({ revision: 4, selected: ['pay'], expanded: [], loading: [] })
+  expect(await page.evaluate(() => window.expansionTest.frames())).toEqual(initial)
   expect(errors).toEqual([])
 })

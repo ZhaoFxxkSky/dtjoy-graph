@@ -19,8 +19,12 @@ export async function expansionGuide(page) {
   await expect(nodes).toHaveCount(6)
   await expand('risk')
   await expect(nodes).toHaveCount(7)
+  await expect(demo.locator('.ec-canvas[data-moving]')).toHaveCount(0)
   const card = await node('risk').boundingBox()
   assert.ok(card && card.width >= 90, 'expanded cards should remain readable')
+  const last = await node('rules').boundingBox()
+  const controls = await demo.locator('.ec-controls').boundingBox()
+  assert.ok(last && controls && last.y + last.height <= controls.y, 'zoom controls should not cover the last card')
   expect(await demo.locator('.dg-commands').evaluate(bar => bar.scrollWidth <= bar.clientWidth)).toBe(true)
   await expect(node('pay')).toHaveAttribute('aria-pressed', 'true')
   await button('收起邻居').click()
@@ -29,6 +33,7 @@ export async function expansionGuide(page) {
   await button('命令').click()
   await demo.getByRole('option', { name: '收起全部邻居' }).click()
   await expect(nodes).toHaveCount(3)
+  await expect(demo.locator('.ec-canvas[data-moving]')).toHaveCount(0)
   await expect(demo.locator('header [role=status]')).toHaveText('3 个节点 · 2 条连线')
 }
 
