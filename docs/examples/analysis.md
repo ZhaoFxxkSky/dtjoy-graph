@@ -52,64 +52,48 @@ export function inspect(data: StrataData, source: string, target: string) {
 
 ## 在两个视图间共享选择
 
-把选中的节点 ID 存在父组件中，二维画布用 `selectedId` 读取，三维画布在引擎准备好时调用 `select`。下面是最小示例，切换时只挂载一个视图。传入与上方同格式的 `data`，或者使用文末的订单数据。
+用 [GraphCanvas](/components/graph.md) 显示同一份数据，父组件保留起点和查询结果。下面的例子固定终点为库存表，点选任意节点即可重算路径。可直接传入文末的 `commerce` 数据。
 
 ::: code-group
 
 ```vue [Vue]
 <script setup lang="ts">
-import { ref } from 'vue'
-import { StrataCanvas } from 'dtjoy-graph/vue'
-import { WorkspaceCanvas } from 'dtjoy-graph/vue/workspace'
+import { computed, ref } from 'vue'
+import { createAnalysisIndex, type StrataData } from 'dtjoy-graph/headless'
+import { GraphCanvas } from 'dtjoy-graph/vue/graph'
 import 'dtjoy-graph/vue/workspace.css'
-import type { StrataData } from 'dtjoy-graph'
 
 const props = defineProps<{ data: StrataData }>()
-const selected = ref(props.data.nodes[0]?.id)
-const spatial = ref(false)
+const source = ref('shop')
+const index = computed(() => createAnalysisIndex(props.data))
+const path = computed(() => index.value.shortestPath({
+  source: source.value, target: 'items', direction: 'outgoing',
+}))
 </script>
 
 <template>
-  <button @click="spatial = !spatial">{{ spatial ? '返回 2D' : '切到 3D' }}</button>
-  <StrataCanvas v-if="spatial" :data="data" style="height: 420px"
-    @ready="engine => engine.select(selected ?? null)"
-    @select="event => selected = event.node?.id"
-    @error="spatial = false" />
-  <WorkspaceCanvas v-else :data="data" :selected-id="selected"
-    @select="selected = $event" style="height: 420px" />
+  <GraphCanvas :data="data" :selected-id="source" :path-ids="path?.nodes"
+    @select="source = $event" light locale="zh-CN" style="height: 420px" />
 </template>
 ```
 
 ```tsx [React]
-import { useState } from 'react'
-import { StrataCanvas } from 'dtjoy-graph/react'
-import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
+import { useMemo, useState } from 'react'
+import { createAnalysisIndex, type StrataData } from 'dtjoy-graph/headless'
+import { GraphCanvas } from 'dtjoy-graph/react/graph'
 import 'dtjoy-graph/react/workspace.css'
-import 'dtjoy-graph/react/styles.css'
-import type { StrataData } from 'dtjoy-graph'
 
 export function Graph({ data }: { data: StrataData }) {
-  const [selected, select] = useState<string | undefined>(data.nodes[0]?.id)
-  const [spatial, setSpatial] = useState(false)
-  return <>
-    <button onClick={() => setSpatial(!spatial)}>
-      {spatial ? '返回 2D' : '切到 3D'}
-    </button>
-    {spatial
-      ? <StrataCanvas data={data} style={{ height: 420 }}
-          onReady={engine => { engine.select(selected ?? null) }}
-          onSelect={({ node }) => select(node?.id)}
-          onError={() => setSpatial(false)} />
-      : <WorkspaceCanvas data={data} style={{ height: 420 }}
-          selectedIds={selected ? [selected] : []}
-          onSelect={ids => select(ids[0])} />}
-  </>
+  const [source, setSource] = useState('shop')
+  const index = useMemo(() => createAnalysisIndex(data), [data])
+  const path = index.shortestPath({ source, target: 'items', direction: 'outgoing' })
+  return <GraphCanvas data={data} selectedIds={[source]} pathIds={path?.nodes}
+    onSelect={ids => { if (ids.length) setSource(ids[0]) }}
+    light locale="zh-CN" style={{ height: 420 }} />
 }
 ```
 
 :::
-
-在线示例额外保留了二维画布的平移与缩放，在三维首帧就绪后过渡。回到二维时缓存 `strata.view`，再次进入同一张图时用 `setView` 恢复镜头。浏览器不支持 WebGL 2 时可以继续使用二维视图。
 
 ::: details 订单数据和分层布局 · commerce.ts
 <<< @/.vitepress/demos/commerce.ts

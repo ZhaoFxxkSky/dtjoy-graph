@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.31 | GraphCanvas 支持在二维编辑和三维浏览之间切换，保留选区、路径和排版。 | [试用视图切换](/components/graph.md) |
 | 0.30 | 智能连线绕开卡片，保留指定端口，受阻时可以定位连线、检查节点重叠。 | [模拟端口遮挡](/playground.md?panel=routing) |
 | 0.29 | 自动移开重叠卡片，保留已锁定的位置。可对比整理前后、限制移动范围、定位仍重叠的节点并一步撤销。 | [试用重叠整理](/playground.md?panel=overlap) |
 | 0.28 | 锁定节点位置后仍可改名、连线和对齐其他卡片。工作区和导出源码保留锁定状态。 | [试用位置锁定](/playground.md?panel=lock) |

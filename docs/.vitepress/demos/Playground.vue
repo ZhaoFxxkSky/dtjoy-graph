@@ -5,12 +5,12 @@ import type { LayoutProvider } from 'dtjoy-graph'
 import { layoutStrata, type WorkspacePortSelection } from 'dtjoy-graph/headless'
 import { connectionRulesFor, type ConnectionMode } from './playground-code'
 import { withBase } from 'vitepress'
-import { WorkspaceCanvas, workspaceTokens } from 'dtjoy-graph/vue/workspace'
+import { workspaceTokens } from 'dtjoy-graph/vue/workspace'
 import 'dtjoy-graph/vue/workspace.css'
 import { presets } from './playground-data'
 import { usePlayground } from './playground-state'
 import { useEditorView } from './playground-view'
-import SceneSwitch from './SceneSwitch.vue'
+import { GraphCanvas, type GraphMode } from 'dtjoy-graph/vue/graph'
 import PlayImage from './PlayImage.vue'
 import PlayShow from './PlayShow.vue'
 import PlayFrames from './PlayFrames.vue'
@@ -65,8 +65,8 @@ const inspector = ref<InstanceType<typeof PlayInspector>>()
 const arrange = ref<InstanceType<typeof PlayArrange>>()
 const overlap = ref<InstanceType<typeof PlayOverlap>>()
 const stage = ref<HTMLElement>()
-const spatial = ref(false)
-const scene = ref<InstanceType<typeof SceneSwitch>>()
+const mode = ref<GraphMode>('2d')
+const spatial = computed(() => mode.value === '3d')
 // Preserve each layer's ordering in the 2D workspace. A vertical column opens into a horizontal row.
 const spatialLayout: LayoutProvider = (data, defaults) => {
   const positions = canvas.value?.getPositions()
@@ -91,7 +91,7 @@ const spatialLayout: LayoutProvider = (data, defaults) => {
   return layout
 }
 function openFlat(tool:'image'|'show') {
-  scene.value?.exit()
+  mode.value = '2d'
   nextTick(() => tool==='image' ? image.value?.open(stage.value) : show.value?.open())
 }
 const emptyPoints = new Map()
@@ -152,7 +152,7 @@ function shortcut(e: KeyboardEvent) {
     e.target.closest('dialog,input,textarea,select,[contenteditable]') ||
     (e.currentTarget as HTMLElement).querySelector('dialog[open]')) return
   if (spatial.value && stage.value?.contains(e.target)) {
-    if (e.key==='Escape' && !expanded.value) scene.value?.exit()
+    if (e.key==='Escape' && !expanded.value) mode.value = '2d'
     return
   }
   const key = e.key.toLowerCase()
@@ -231,15 +231,13 @@ function shortcut(e: KeyboardEvent) {
         </div>
         <div ref="stage" class="pg-stage" tabindex="-1" @pointerdown.self="message=''"
           :class="{ 'pg-receiving': palette?.dragging && !spatial, spatial }" @dragover="!spatial && palette?.drag($event)" @drop="!spatial && palette?.drag($event)">
-          <WorkspaceCanvas ref="canvas" :inert="spatial" :minimap="minimap" locale="zh-CN" :data="graph" :positions="current.points ?? emptyPoints" :node-styles="current.styles"
+          <GraphCanvas ref="canvas" :spatial-layout="spatialLayout" v-model:mode="mode" :minimap="minimap" locale="zh-CN" :data="graph" :positions="current.points ?? emptyPoints" :node-styles="current.styles"
             :on-connect="options.editable && options.showEdges ? connect : undefined" :connection-rules="rules"
             :frames="current.frames" :edge-styles="current.edgeStyles" :locked-ids="current.lockedIds"
             :layout="{ mode:options.mode, direction:options.direction }" :routing="options.routing"
             :tokens="tokens" :light="options.light" :read-only="!options.editable" :snap="options.snap"
             :show-edges="options.showEdges" :show-labels="options.showLabels" :selected-ids="current.ids" :edge-id="current.edge"
             @selection-change="select" @edge="select([], $event)" @positions="setPositions" @menu="menu" />
-          <SceneSwitch ref="scene" :data="graph" :layout="spatialLayout" :selected="current.ids[0]" :light="options.light"
-            @active="spatial=$event" @select="select([$event])" />
         </div>
         <div v-if="message" class="pg-alert" role="alert">{{ message }}<button aria-label="收起提示" @click="message=''"><PlayIcon name="close" /></button></div>
         <div class="pg-status">
@@ -360,9 +358,6 @@ function shortcut(e: KeyboardEvent) {
 .dt-play .pg-config .pg-panel-tabs { gap:12px }
 .dt-play .pg-config-head > button svg { display:none }
 .pg-stage { isolation:isolate }
-.pg-stage>.ec-surface { transition:opacity .34s ease,transform .44s cubic-bezier(.22,.65,.25,1) }
-.pg-stage.spatial>.ec-surface { opacity:0; transform:perspective(900px) rotateX(14deg) scale(.93); pointer-events:none }
-@media(prefers-reduced-motion:reduce) { .pg-stage>.ec-surface { transition:none } }
 .pg-stage.pg-receiving::after {
   content:''; position:absolute; inset:5px; border-radius:10px;
   border:2px dashed var(--pg-accent); pointer-events:none;

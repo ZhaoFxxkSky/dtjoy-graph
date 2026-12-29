@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 
 export async function home(page) {
   await expect(page.locator('.dt-hero h1')).toHaveText('多层关系图组件')
-  await expect(page.locator('.dt-sample')).toHaveCount(3)
+  await expect(page.locator('.dt-sample')).toHaveCount(4)
   await page.getByRole('button', { name: '搜索文档' }).click()
   const modal = page.locator('.VPLocalSearchBox')
   await modal.locator('input[type=search]').fill('吸附')
@@ -12,7 +12,7 @@ export async function home(page) {
 }
 
 export async function choosing(page) {
-  await expect(page.locator('.dt-choices a')).toHaveCount(3)
+  await expect(page.locator('.dt-choices a')).toHaveCount(4)
   await expect(page.locator('.VPSidebar')).toContainText('WorkspaceOverview')
   await expect(page.locator('.VPSidebar')).not.toContainText('分包安装与迁移')
   await page.locator('.dt-choices a').filter({ hasText:'WorkspaceCanvas' }).click()
@@ -21,13 +21,26 @@ export async function choosing(page) {
   await expect(code.locator('pre:visible')).toContainText('dtjoy-graph/react/workspace')
 }
 
+export async function graph(page) {
+  const demo = page.locator('.graph-demo')
+  await demo.getByRole('combobox').selectOption('1800')
+  await demo.locator('[data-node-id="stock"]').click()
+  await expect(demo.locator('.settings b')).toHaveText('库存服务')
+  await switchScene(demo)
+  await expect(demo.locator('.ec-node[data-path]')).toHaveCount(4)
+  await expect(demo.locator('.settings b')).toHaveText('库存服务')
+  const code = page.locator('.vp-code-group').filter({hasText:'dtjoy-graph/react/graph'})
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onModeChange')
+}
+
 export async function switchScene(demo, in3D) {
-  const stage = demo.locator('.scene-switch')
+  const stage = demo.locator('.dg-graph')
   const flat = demo.locator('.ec-surface')
   await expect(stage.locator('canvas')).toHaveCount(0)
   await stage.getByRole('button', {name:'3D 分层'}).click()
-  await expect(stage.locator('.scene-orbit, .scene-note[role="alert"]')).toBeVisible({timeout:12000})
-  if (await stage.locator('.scene-orbit').isVisible()) {
+  await expect(stage.locator('.dg-reset, .dg-note[role="alert"]')).toBeVisible({timeout:12000})
+  if (await stage.locator('.dg-reset').isVisible()) {
     await expect(stage.locator('canvas').first()).toBeVisible()
     await expect(flat).toHaveAttribute('inert','')
     await in3D?.()

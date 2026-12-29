@@ -102,6 +102,8 @@ export class StrataRenderer {
   private base: RendererBase | null = null
   /** 节点世界坐标，每帧更新 */
   world: Float32Array = new Float32Array(0)
+  /** Optional workspace projection. Takes over the camera and final geometry for one transition. */
+  projectFrame?: (base: RendererBase, world: Float32Array, ends: Float32Array) => void
   private ends = new Float32Array(0)
   private items: LabelItem[] = []
   /** 展开聚焦的层及当前偏移倍率（场景变换，不改布局坐标） */
@@ -364,27 +366,30 @@ export class StrataRenderer {
     for (const e of looks.extra.path) drawn.push(e)
     for (const e of looks.extra.marks) drawn.push(e)
     if (this.ends.length < drawn.length * 6) this.ends = new Float32Array(drawn.length * 6 + 600)
+    const ends = this.ends
     for (let i = 0; i < drawn.length; i++) {
+      const offset = i * 6
       const e = drawn[i]
       const sa = S[e.a.layer] ?? 1
       const sb = S[e.b.layer] ?? 1
       const fa = base.frames?.[e.a.layer]
       const fb = base.frames?.[e.b.layer]
-      this.ends[i * 6] = e.a.x * sa + (fa?.offset?.x ?? 0) * this.offsetScale
-      this.ends[i * 6 + 1] = this.layerY(e.a.layer) + e.a.lift + FLOAT
-      this.ends[i * 6 + 2] = e.a.z * sa + (fa?.offset?.z ?? 0) * this.offsetScale
-      this.ends[i * 6 + 3] = e.b.x * sb + (fb?.offset?.x ?? 0) * this.offsetScale
-      this.ends[i * 6 + 4] = this.layerY(e.b.layer) + e.b.lift + FLOAT
-      this.ends[i * 6 + 5] = e.b.z * sb + (fb?.offset?.z ?? 0) * this.offsetScale
+      ends[offset] = e.a.x * sa + (fa?.offset?.x ?? 0) * this.offsetScale
+      ends[offset + 1] = this.layerY(e.a.layer) + e.a.lift + FLOAT
+      ends[offset + 2] = e.a.z * sa + (fa?.offset?.z ?? 0) * this.offsetScale
+      ends[offset + 3] = e.b.x * sb + (fb?.offset?.x ?? 0) * this.offsetScale
+      ends[offset + 4] = this.layerY(e.b.layer) + e.b.lift + FLOAT
+      ends[offset + 5] = e.b.z * sb + (fb?.offset?.z ?? 0) * this.offsetScale
     }
-    this.rig.update(dt)
+    if (this.projectFrame) this.projectFrame(base, W, ends)
+    else this.rig.update(dt)
     // 标签避让要用这一帧的相机矩阵（OrbitControls 只改了朝向，矩阵要到渲染时才更新）
     this.rig.camera.updateMatrixWorld()
     const focusDist = this.rig.camera.position.distanceTo(this.rig.controls.target)
     placeFog(this.fog, focusDist, this._theme.fog)
     this.plates.update(looks, this.rig.camera, dt, this.reducedMotion)
     this.nodes.update(base.nodes, looks.nodes, W, this.height, S)
-    this.edges.update(drawn, this.ends, time, this.reducedMotion)
+    this.edges.update(drawn, ends, time, this.reducedMotion)
     // 标记：光晕、外环、幽灵、脉冲
     this.marks.begin()
     for (let i = 0; i < base.nodes.length; i++) {

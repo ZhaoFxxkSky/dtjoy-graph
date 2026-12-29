@@ -4,6 +4,7 @@
 
 | 组件 | 组件接口 | Vue | React |
 | --- | --- | --- | --- |
+| [GraphCanvas](/components/graph.md) | [参数与事件](/components/graph.md#参数与事件) | [v-model:mode](/components/graph.md#快速接入) | [onModeChange](/components/graph.md#快速接入) |
 | [WorkspaceCanvas](/components/canvas.md) | [Props](/components/canvas.md#props) · [事件](/components/canvas.md#事件) | [局部编辑](/vue-workspace.zh-CN.md#局部编辑) | [拓扑编辑](/workspace.zh-CN.md#拓扑编辑) |
 | [WorkspaceOverview](/components/overview.md) | [Props](/components/overview.md#props) · [事件](/components/overview.md#事件) | [全图浏览](/vue-workspace.zh-CN.md#全图浏览) | [大图总览](/workspace.zh-CN.md#大图总览) |
 | [StrataCanvas](/components/strata.md) | [参数与事件](/components/strata.md#常用参数与事件) | [三维画布](/vue.zh-CN.md) | [组件与 Hooks](/react.zh-CN.md) |

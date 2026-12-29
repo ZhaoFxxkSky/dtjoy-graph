@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/core",
-  "version": "0.30.0-alpha.0",
+  "version": "0.31.0-alpha.0",
   "private": true,
   "description": "Multilayer graph engine, headless analysis, workspace layout, plugins and shared bindings.",
   "license": "MIT",
@@ -58,7 +58,11 @@
       "types": "./dist/workspace-css.d.ts",
       "default": "./dist/workspace.css"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./graph": {
+      "types": "./dist/bindings/graph.d.ts",
+      "default": "./dist/bindings/graph.js"
+    }
   },
   "files": [
     "dist"

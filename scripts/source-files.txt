@@ -63,6 +63,7 @@ docs/.vitepress/demos/AnalysisDemo.vue
 docs/.vitepress/demos/CanvasDemo.vue
 docs/.vitepress/demos/CommerceGraph.vue
 docs/.vitepress/demos/FlowDemo.vue
+docs/.vitepress/demos/GraphDemo.vue
 docs/.vitepress/demos/OverviewDemo.vue
 docs/.vitepress/demos/PlayArrange.vue
 docs/.vitepress/demos/PlayBusinessCard.vue
@@ -86,7 +87,6 @@ docs/.vitepress/demos/PlayShow.vue
 docs/.vitepress/demos/PlayTemplateDialog.vue
 docs/.vitepress/demos/Playground.vue
 docs/.vitepress/demos/QuickStart.vue
-docs/.vitepress/demos/SceneSwitch.vue
 docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
@@ -121,6 +121,7 @@ docs/api.md
 docs/api.zh-CN.md
 docs/component-spec.zh-CN.md
 docs/components/canvas.md
+docs/components/graph.md
 docs/components/overview.md
 docs/components/strata.md
 docs/data.md
@@ -190,8 +191,10 @@ e2e/demo.spec.ts
 e2e/design.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
+e2e/fixtures/graph.tsx
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
+e2e/graph.spec.ts
 e2e/impact-files.spec.ts
 e2e/impact-groups.spec.ts
 e2e/import-mapping.spec.ts
@@ -288,6 +291,9 @@ packages/core/package.json
 packages/core/src/analysis.ts
 packages/core/src/audit/compute.ts
 packages/core/src/audit/index.ts
+packages/core/src/bindings/graph-flight.ts
+packages/core/src/bindings/graph-space.ts
+packages/core/src/bindings/graph.ts
 packages/core/src/bindings/overview-camera.ts
 packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/store.ts
@@ -397,6 +403,7 @@ packages/react/src/audit.tsx
 packages/react/src/canvas.tsx
 packages/react/src/context.tsx
 packages/react/src/diff.tsx
+packages/react/src/graph.tsx
 packages/react/src/index.ts
 packages/react/src/overview.tsx
 packages/react/src/panels.tsx
@@ -412,6 +419,7 @@ packages/react/tsconfig.check.json
 packages/react/tsconfig.json
 packages/vue/README.md
 packages/vue/package.json
+packages/vue/src/graph.ts
 packages/vue/src/index.ts
 packages/vue/src/vue-workspace.css
 packages/vue/src/workspace-connections.ts
@@ -493,6 +501,7 @@ tests/engine/plugins.test.ts
 tests/engine/styling.test.ts
 tests/explorer-data.test.ts
 tests/fixtures/small.ts
+tests/graph.test.tsx
 tests/group-collapse.test.ts
 tests/groups.test.ts
 tests/hierarchy.test.ts

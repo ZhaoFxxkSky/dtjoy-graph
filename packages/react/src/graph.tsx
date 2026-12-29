@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  attachGraph, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase,
+} from '@dtjoy-graph/core/graph'
+import { WorkspaceCanvas, type WorkspaceCanvasProps } from './workspace.js'
+
+export type { GraphMode, GraphTransition, GraphPhase } from '@dtjoy-graph/core/graph'
+export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
+  /** Requests a mode change from the built-in selector or after a spatial failure. */
+  onModeChange?: (mode: GraphMode) => void
+}
+
+/** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
+export function GraphCanvas(props: GraphCanvasProps) {
+  const { mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
+    className, style, ...workspace } = props
+  const root = useRef<HTMLDivElement>(null)
+  const space = useRef<HTMLDivElement>(null)
+  const controller = useRef<ReturnType<typeof attachGraph> | undefined>(undefined)
+  const [local, setLocal] = useState<GraphMode>('2d')
+  const [phase, setPhase] = useState<GraphPhase>('2d')
+  const [failed, setFailed] = useState(false)
+  const [selection, setSelection] = useState<{ ids: string[], edge?: string }>({ ids: [] })
+  const controlled = props.selectedIds !== undefined || props.edgeId !== undefined
+  const selectedIds = controlled ? props.selectedIds ?? [] : selection.ids
+  const edgeId = controlled ? props.edgeId : selection.edge
+  const text = graphText(props.locale)
+  const available = supportsGraph(props.data)
+  const wanted = available ? mode ?? local : '2d'
+
+  function choose(next: GraphMode) {
+    setFailed(false)
+    if (mode === undefined) setLocal(next)
+    onModeChange?.(next)
+  }
+  function select(ids: string[]) {
+    if (!controlled) setSelection({ ids })
+    props.onSelect?.(ids)
+  }
+  function edge(id: string) {
+    if (!controlled) setSelection({ ids: [], edge: id })
+    props.onEdge?.(id)
+  }
+  const handlers = {
+    select: (id: string) => select([id]),
+    fail(cause: unknown) {
+      choose('2d')
+      setFailed(true)
+      onGraphError?.(cause)
+    },
+  }
+  const callbacks = useRef(handlers)
+  useEffect(() => { callbacks.current = handlers })
+  useEffect(() => {
+    const graph = attachGraph(root.current!, space.current!, {
+      phase: setPhase,
+      select: id => callbacks.current.select(id),
+      fail: cause => callbacks.current.fail(cause),
+    })
+    controller.current = graph
+    return () => {
+      controller.current = undefined
+      graph.dispose()
+    }
+  }, [])
+  useEffect(() => {
+    controller.current?.update({
+      mode: wanted, data: props.data, selectedIds, edgeId, light: props.light ?? false,
+      locale: props.locale, layerColors: props.tokens?.layerColors, transition, pathIds, spatialLayout,
+    })
+  })
+
+  return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
+    style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
+    <WorkspaceCanvas {...workspace} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
+    <div className="dg-space" ref={space} />
+    {!hideModeControls && <div className="dg-modes" role="group" aria-label={text.group}>
+      <button type="button" aria-label={text.flat} aria-pressed={wanted === '2d'} onClick={() => choose('2d')}>2D</button>
+      <button type="button" aria-label={text.space} aria-pressed={wanted === '3d'} disabled={!available} onClick={() => choose('3d')}>3D</button>
+    </div>}
+    {!hideModeControls && phase === '3d' &&
+      <button type="button" className="dg-reset" onClick={() => controller.current?.reset()}>{text.reset}</button>}
+    {phase === 'loading' && <div className="dg-note" role="status">{text.loading}</div>}
+    {failed && <div className="dg-note" role="alert">{text.error}
+      <button type="button" aria-label={text.close} onClick={() => setFailed(false)}>×</button>
+    </div>}
+  </div>
+}

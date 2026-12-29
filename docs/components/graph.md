@@ -1,0 +1,86 @@
+---
+title: 二维与三维 · GraphCanvas
+description: 同一张图在可编辑的二维拓扑和三维分层间切换。支持 Vue 和 React、受控选区、路径高亮和可反向播放的过渡。
+---
+
+<script setup>
+import GraphDemo from '../.vitepress/demos/GraphDemo.vue'
+</script>
+
+# 二维与三维 GraphCanvas
+
+拖动「订单服务」，再点 **3D**，观察节点如何从卡片中心移动到各自的图层。点选一个三维节点后回到 **2D**，检查选区和刚才的排版。选「慢放」可以在过渡途中切换方向。
+
+<ClientOnly>
+  <GraphDemo />
+</ClientOnly>
+
+## 快速接入
+
+先[安装依赖](/guide/installation.md)，包括 `three`。组件默认以二维启动，首次进入三维才加载引擎。下例接收一份 [StrataData](/data.zh-CN.md)，可以直接传入下方的 `commerce`。无需自己控制模式时，省略模式绑定即可使用内置按钮。
+
+::: code-group
+
+```vue [Vue]
+<script setup lang="ts">
+import { ref } from 'vue'
+import { GraphCanvas, type GraphMode } from 'dtjoy-graph/vue/graph'
+import type { StrataData } from 'dtjoy-graph/headless'
+import 'dtjoy-graph/vue/workspace.css'
+
+defineProps<{ data: StrataData }>()
+const mode = ref<GraphMode>('2d')
+const ids = ref<string[]>([])
+</script>
+
+<template>
+  <GraphCanvas v-model:mode="mode" :data="data" :transition="{ duration: 600 }"
+    :selected-ids="ids" @selection-change="ids = $event"
+    :read-only="false" light locale="zh-CN" style="height: 420px" />
+</template>
+```
+
+```tsx [React]
+import { useState } from 'react'
+import { GraphCanvas, type GraphMode } from 'dtjoy-graph/react/graph'
+import type { StrataData } from 'dtjoy-graph/headless'
+import 'dtjoy-graph/react/workspace.css'
+
+export function Diagram({ data }: { data: StrataData }) {
+  const [mode, setMode] = useState<GraphMode>('2d')
+  const [ids, setIds] = useState<string[]>([])
+  return <GraphCanvas mode={mode} onModeChange={setMode}
+    data={data} transition={{ duration: 600 }}
+    selectedIds={ids} onSelect={setIds}
+    readOnly={false} light locale="zh-CN" style={{ height: 420 }} />
+}
+```
+
+:::
+
+::: details 两个框架共用的订单数据与分层布局
+<<< @/.vitepress/demos/commerce.ts
+:::
+
+分包项目从 `@dtjoy-graph/vue/graph` 或 `@dtjoy-graph/react/graph` 导入，样式也换成对应分包的 `workspace.css`。详见[分包安装](/guide/packages.md)。
+
+## 参数与事件
+
+| 参数 | 用法 |
+| --- | --- |
+| `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |
+| `transition.duration` | 单程毫秒数，默认 600。传 0 立即切换。系统开启减少动态效果时自动跳过动画。 |
+| `pathIds` | 按顺序传入节点 ID，同时标出路径节点与相邻节点间的正向连线。平行边会一起高亮。 |
+| `spatialLayout` | 可选的三维布局函数，类型为 `LayoutProvider`。上例的 `serviceLayout` 用它指定各层上的落点。 |
+| `hideModeControls` | 隐藏内置切换和重置视角按钮，适合由外部工具栏控制模式。 |
+| `@graph-error` / `onGraphError` | 加载失败、数据无法渲染或 WebGL 上下文丢失时收到原因。组件保留二维工作区并请求切回 `'2d'`。 |
+
+二维编辑沿用 [WorkspaceCanvas 的参数和事件](/components/canvas.md#props)。两种视图共享数据、选区和路径，三维点选会通过同一套选择事件返回节点 ID。筛选和分析结果由应用保存，传入筛选后的图和路径即可，[变更影响分析](/examples/analysis.md)展示了完整流程。
+
+## 切换时保留什么
+
+- **二维布局**保留拖动位置、缩放和平移。组件按当前屏幕坐标计算起点。连线端点跟随节点，二维自定义卡片和端口在三维中由节点标记和空间连线替代。
+- **三维相机**在回到二维时缓存。同一份数据再次进入三维会恢复视角。回到二维后释放 WebGL 实例。
+- **图规模**沿用局部画布限制，最多 60 个节点、200 条关系。更大的图可先用 [WorkspaceOverview](/components/overview.md) 选取局部。
+
+位置编辑在二维进行，三维用于旋转、缩放和选点。仅需二维编辑时可以直接用 [WorkspaceCanvas](/components/canvas.md)，仅需三维引擎与插件时可用 [StrataCanvas](/components/strata.md)。

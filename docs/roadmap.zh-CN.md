@@ -1,12 +1,14 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.30.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.31.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
 [实测、缺陷和首批任务](research/release-audit.zh-CN.md) · [可运行的验收样例](research/verify-roadmap.mjs) · [原布局规格](component-spec.zh-CN.md)
 
 ## 预览进度
+
+- 0.31 新增 [GraphCanvas](components/graph.md)。Vue 和 React 共用逐节点空间过渡，支持中途反向、路径高亮和 WebGL 失败回退。局部图最多 60 个节点、200 条关系。
 
 - 0.30 增加[智能避障](playground.md?panel=routing)。命名端口支持多次转弯，Vue 与 React 都可读取路线报告。
 

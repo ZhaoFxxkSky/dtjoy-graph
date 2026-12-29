@@ -40,6 +40,7 @@ const guide = [
 const components = [
   { text:'组件', items:[
     page('选择组件','guide/choosing'),
+    page('二维与三维 · GraphCanvas','components/graph'),
     page('局部画布 · WorkspaceCanvas','components/canvas'),
     page('全图总览 · WorkspaceOverview','components/overview'),
     page('三维分层 · StrataCanvas','components/strata'),
@@ -114,6 +115,7 @@ export default defineConfig({
         {find:/^dtjoy-graph\/headless$/,replacement:built('headless.js')},
         {find:/^dtjoy-graph\/workspace-image$/,replacement:built('workspace-image.js')},
         {find:/^dtjoy-graph\/vue$/,replacement:built('vue/index.js')},
+        {find:/^dtjoy-graph\/vue\/graph$/,replacement:built('vue/graph.js')},
         {find:/^dtjoy-graph\/vue\/workspace$/,replacement:built('vue/workspace.js')},
         {find:/^dtjoy-graph\/vue\/workspace\.css$/,replacement:built('vue/workspace.css')},
       ],

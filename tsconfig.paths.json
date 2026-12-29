@@ -1,6 +1,11 @@
 {
   "compilerOptions": {
     "paths": {
+      "@dtjoy-graph/core/graph": ["./packages/core/src/bindings/graph.ts"],
+      "@dtjoy-graph/react/graph": ["./packages/react/src/graph.tsx"],
+      "@dtjoy-graph/vue/graph": ["./packages/vue/src/graph.ts"],
+      "dtjoy-graph/react/graph": ["./packages/react/src/graph.tsx"],
+      "dtjoy-graph/vue/graph": ["./packages/vue/src/graph.ts"],
       "@dtjoy-graph/core": ["./packages/core/src/index.ts"],
       "@dtjoy-graph/core/headless": ["./packages/core/src/headless.ts"],
       "@dtjoy-graph/core/internals": ["./packages/core/src/internals.ts"],

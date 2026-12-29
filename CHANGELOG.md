@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.31.0-alpha.0 · local preview
+
+- Add `GraphCanvas` in `dtjoy-graph/vue/graph` and `dtjoy-graph/react/graph`, also available through the corresponding scoped packages. Use the framework's existing workspace stylesheet.
+- Project SVG card centers into the Three.js scene and animate nodes, link endpoints and camera together. Switching direction reuses the current progress. Reduced motion skips the transition.
+- Preserve workspace edits, selection, ordered path highlights and the last orbit view. Load the spatial renderer on demand and release it after returning to 2D. A failed spatial request leaves the workspace usable.
+
 ## 0.30.0-alpha.0 · local preview
 
 - Smart routing adds rounded paths, a grid search for constrained ports and per-edge diagnostics in both React and Vue. Headless consumers can use `createSmartWorkspaceRouter`.

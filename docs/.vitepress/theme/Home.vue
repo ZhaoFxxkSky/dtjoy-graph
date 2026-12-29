@@ -4,6 +4,7 @@ import LayerDiagram from './LayerDiagram.vue'
 import ComponentArt from './ComponentArt.vue'
 import { version } from '../../../package.json'
 const items=[
+  ['graph','GraphCanvas','二维与三维','在二维排版和三维分层间切换，沿同一条路径查看依赖。'],
   ['canvas','WorkspaceCanvas','局部画布','拖动、对齐和锁定节点，让连线自动绕开卡片。'],
   ['overview','WorkspaceOverview','全图总览','在大规模关系网络中搜索、定位并查看邻域。'],
   ['strata','StrataCanvas','三维分层','把应用、服务和数据表分层展示，追踪跨层依赖。'],
@@ -36,7 +37,7 @@ const resources=[
     </section>
     <section class="dt-section">
       <div class="dt-head"><h2>核心组件</h2><a :href="withBase('/guide/choosing.html')">如何选择组件 <span>→</span></a></div>
-      <div class="dt-cards">
+      <div class="dt-cards dt-components">
         <a v-for="[id,name,title,description] in items" :key="id" :href="withBase('/components/'+id+'.html')">
           <div class="dt-sample" :class="id"><ComponentArt :id="id"/><small>{{title}}</small></div>
           <div class="dt-info"><h3>{{name}} <span aria-hidden="true">↗</span></h3><p>{{description}}</p></div>
@@ -80,6 +81,8 @@ const resources=[
 .dt-head a:hover { text-decoration:underline }
 .dt-section h2 { font-size:23px; font-weight:665; letter-spacing:-.025em; line-height:1.5; margin:0 0 19px }
 .dt-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px }
+@media(min-width:1001px) { .dt-components { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+@media(min-width:861px) and (max-width:1000px) { .dt-components { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 .dt-cards a { display:block; border:1px solid var(--line); border-radius:16px; overflow:hidden; transition:.22s ease; background:var(--vp-c-bg) }
 .dt-cards a:hover { transform:translateY(-3px); border-color:var(--vp-c-brand-2); box-shadow:0 12px 30px #102c4510 }
 .dt-info { padding:18px 22px 21px }
@@ -89,6 +92,7 @@ const resources=[
 .dt-info p { color:var(--vp-c-text-2); font-size:14px; line-height:1.7; margin:6px 0 0 }
 .dt-sample { position:relative; display:grid; place-items:center; --tile:#fff; background:var(--art); height:146px; border-bottom:1px solid var(--line) }
 .dt-sample.canvas { --art:#eef9f6; --accent:#007f6b }
+.dt-sample.graph { --art:#f1f7ff; --accent:#245994 }
 .dt-sample.overview { --art:#f1f6ff; --accent:#3165bd }
 .dt-sample.strata { --art:#f7f4ff; --accent:#7449b4 }
 .dt-sample svg { width:100%; max-height:100%; height:146px; transition:transform .25s }
@@ -98,6 +102,7 @@ const resources=[
 .dt-resources h3 { font-size:16px }
 :global(.dark .dt-sample) { --tile:#243c4b }
 :global(.dark .dt-sample.canvas) { --art:#102b2d; --accent:#54daba }
+:global(.dark .dt-sample.graph) { --art:#152b43; --accent:#94c9ff }
 :global(.dark .dt-sample.overview) { --art:#14243d; --accent:#9fbdff }
 :global(.dark .dt-sample.strata) { --art:#241f39; --accent:#cfafff }
 @media(max-width:1000px) {

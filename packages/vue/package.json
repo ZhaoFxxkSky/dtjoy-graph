@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/vue",
-  "version": "0.30.0-alpha.0",
+  "version": "0.31.0-alpha.0",
   "private": true,
   "description": "Vue 3 workspace, minimap, overview and 3D graph components.",
   "license": "MIT",
@@ -30,7 +30,11 @@
       "types": "./dist/workspace-css.d.ts",
       "default": "./dist/workspace.css"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./graph": {
+      "types": "./dist/graph.d.ts",
+      "default": "./dist/graph.js"
+    }
   },
   "files": [
     "dist"

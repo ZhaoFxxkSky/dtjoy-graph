@@ -5,12 +5,13 @@ import ComponentArt from '../.vitepress/theme/ComponentArt.vue'
 
 # 选择组件
 
-三种画布共用一份 [图数据](/data.zh-CN.md)，都提供 Vue 和 React 示例。点击组件即可试用、复制代码或查看参数。
+四种画布共用一份 [图数据](/data.zh-CN.md)，都提供 Vue 和 React 示例。点击组件即可试用、复制代码或查看参数。
 
 ## 按任务选择
 
 <div class="dt-choices">
   <a v-for="[id,task,name,description] in [
+    ['graph','在二维和三维间切换','GraphCanvas','在二维排版，到三维查看分层。切换时保留选区、路径与二维位置。'],
     ['canvas','编辑局部拓扑','WorkspaceCanvas','拖动卡片、锁定位置、设置连线避障。每张图最多 60 个节点、200 条关系。'],
     ['overview','浏览整张大图','WorkspaceOverview','用 Canvas 2D 平移、缩放、搜索定位，再把选中的节点交给局部画布编辑。'],
     ['strata','追踪跨层关系','StrataCanvas','用 Three.js 分层展示业务、服务和数据表，查看跨层映射。需要 WebGL 2。'],
@@ -30,6 +31,7 @@ import ComponentArt from '../.vitepress/theme/ComponentArt.vue'
 ::: code-group
 
 ```ts [Vue]
+import { GraphCanvas } from 'dtjoy-graph/vue/graph'
 import { WorkspaceCanvas, WorkspaceOverview } from 'dtjoy-graph/vue/workspace'
 import 'dtjoy-graph/vue/workspace.css'
 
@@ -37,6 +39,7 @@ import { StrataCanvas } from 'dtjoy-graph/vue'
 ```
 
 ```ts [React]
+import { GraphCanvas } from 'dtjoy-graph/react/graph'
 import { WorkspaceCanvas, WorkspaceOverview } from 'dtjoy-graph/react/workspace'
 import 'dtjoy-graph/react/workspace.css'
 

@@ -23,6 +23,20 @@ const nodes=clusters.flatMap(([x,y],g)=>Array.from({length:17},(_,i)=>{
       </g>
       <path d="m203 86 1 24 6-6 6 10 5-3-6-10 8-1Z" fill="#006f60" stroke="white" stroke-linejoin="round"/>
     </g>
+    <g v-else-if="id==='graph'" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M66 78H84V51H113M84 78V106H113" stroke="#1aab94"/>
+      <g v-for="([x,y]) in [[44,78],[125,51],[125,106]]" :key="y" :transform="'translate('+x+' '+y+')'">
+        <rect x="-22" y="-13" width="44" height="26" rx="7" fill="var(--tile)" stroke="#1aab94"/>
+        <path d="M-10 0H10" stroke="#1aab94" stroke-width="4"/>
+      </g>
+      <path d="M165 70h28l-7-7m7 22h-28l7 7" stroke="#5889d1" stroke-width="3"/>
+      <g v-for="i in [2,1,0]" :key="i" :transform="'translate(270 '+(44+i*34)+')'">
+        <path d="M-66 0 0-25 66 0 0 25Z" fill="#816dea" fill-opacity=".13" stroke="#957bee"/>
+        <path v-if="i<2" d="M-22 0L22 34" stroke="#547fd3" stroke-dasharray="3 4"/>
+        <circle :cx="i===0?-22:22" r="5" fill="#6552cb"/>
+        <circle v-if="i===1" cx="-22" r="5" fill="#6552cb"/>
+      </g>
+    </g>
     <g v-else-if="id==='overview'">
       <path d="M122 55 205 84 247 46 122 55 101 103 168 109 205 84 101 103M122 55 168 109 247 46" stroke="#83a4ea" opacity=".75" fill="none"/>
       <g v-for="(n,i) in nodes" :key="i">

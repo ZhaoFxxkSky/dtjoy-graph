@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runTool } from './run-tool.mjs'
 
@@ -14,9 +14,9 @@ const json = path => JSON.parse(read(path))
 const offline = process.argv.includes('--offline')
 const version = json(join(root, 'packages/core/package.json')).version
 const packages = {
-  core: ['', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css'],
-  react: ['', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff'],
-  vue: ['', 'workspace', 'workspace.css'],
+  core: ['', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
+  react: ['', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
+  vue: ['', 'workspace', 'workspace.css', 'graph'],
   'workspace-image': [''],
 }
 const scoped = id => '@dtjoy-graph/' + id
@@ -49,8 +49,18 @@ function checkInstalled(cwd, id) {
   }
   if (id === 'core') {
     const entry = read(join(location, 'dist/index.js'))
-    assert.match(entry, /new Worker\(new URL\(["']\.\/layout\/worker\.js["'],\s*import\.meta\.url\)/)
-    assert.ok(read(join(location, 'dist/layout/worker.js')).trim(), 'Missing packed engine worker')
+    // The graph adapter and the main entry share the engine in a common chunk.
+    const sources = ['index.js', ...Array.from(entry.matchAll(/from ["'](\.\/chunks\/[^"']+\.js)["']/g), m => m[1])]
+    const workers = new Set()
+    for (const path of new Set(sources)) {
+      const file = join(location, 'dist', path)
+      for (const m of read(file).matchAll(/new Worker\(new URL\(["']([^"']+)["'],\s*import\.meta\.url\)/g)) {
+        workers.add(resolve(dirname(file), m[1]))
+      }
+    }
+    const worker = join(location, 'dist/layout/worker.js')
+    assert.deepEqual([...workers], [worker])
+    assert.ok(read(worker).trim(), 'Missing packed engine worker')
   }
   for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
     for (const [name, spec] of Object.entries(manifest[field] ?? {})) {
@@ -254,19 +264,23 @@ try {
     import { createStateStore } from '@dtjoy-graph/core/bindings'
     import { StrataCanvas as ReactCanvas } from '@dtjoy-graph/react'
     import { StrataCanvas as VueCanvas } from '@dtjoy-graph/vue'
+    import { GraphCanvas as ReactGraph } from '@dtjoy-graph/react/graph'
+    import { GraphCanvas as VueGraph } from '@dtjoy-graph/vue/graph'
     import { PathList } from '@dtjoy-graph/react/path'
     import { DiffPanel } from '@dtjoy-graph/react/diff'
     import { AuditPanel } from '@dtjoy-graph/react/audit'
     for (const fn of [Strata, buildModel, createStateStore, PathList, DiffPanel, AuditPanel]) {
       assert.equal(typeof fn, 'function')
     }
-    assert.ok(ReactCanvas && VueCanvas)
+    assert.ok(ReactCanvas && VueCanvas && ReactGraph && VueGraph)
     assert.deepEqual([pathPlugin().name,auditPlugin().name,diffPlugin().name], ['path','audit','diff'])
     assert.ok(css('@dtjoy-graph/react/styles.css').includes('.kgs-panel'))
   `, { 'check.ts': fixture('check.ts'), 'check-vue.ts': fixture('check-vue.ts'), 'shared.ts': `
     import '@dtjoy-graph/core/workspace.css'
     export { workspaceTokens } from '@dtjoy-graph/core/workspace'
     export { createStateStore } from '@dtjoy-graph/core/bindings'
+    export { GraphCanvas as ReactGraph } from '@dtjoy-graph/react/graph'
+    export { GraphCanvas as VueGraph } from '@dtjoy-graph/vue/graph'
   ` })
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 3 })

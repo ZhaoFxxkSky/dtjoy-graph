@@ -1,6 +1,6 @@
 {
   "name": "dtjoy-graph",
-  "version": "0.30.0-alpha.0",
+  "version": "0.31.0-alpha.0",
   "description": "Multilayer graphs, dependency analysis and editable SVG workspaces with Three.js, React and Vue.",
   "keywords": [
     "knowledge-graph",
@@ -100,6 +100,14 @@
     "./vue/workspace.css": {
       "types": "./dist/vue/workspace-css.d.ts",
       "default": "./dist/vue/workspace.css"
+    },
+    "./react/graph": {
+      "types": "./dist/react/graph.d.ts",
+      "default": "./dist/react/graph.js"
+    },
+    "./vue/graph": {
+      "types": "./dist/vue/graph.d.ts",
+      "default": "./dist/vue/graph.js"
     }
   },
   "files": [

@@ -1,0 +1,136 @@
+import {
+  computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef,
+  type ComponentPublicInstance, type PropType, type PublicProps, type VNode,
+} from 'vue'
+import {
+  attachGraph, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase,
+} from '@dtjoy-graph/core/graph'
+import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceNodeRenderProps } from './workspace.js'
+
+export type { GraphMode, GraphTransition, GraphPhase } from '@dtjoy-graph/core/graph'
+export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
+  'onUpdate:mode'?: (mode: GraphMode) => void
+}
+
+/** Editable workspace with a lazy spatial view. Import the Vue workspace CSS once. */
+export const GraphCanvas = defineComponent({
+  name: 'GraphCanvas',
+  inheritAttrs: false,
+  props: {
+    mode: String as PropType<GraphMode>,
+    data: { type: Object as PropType<WorkspaceCanvasProps['data']>, required: true },
+    transition: Object as PropType<GraphOptions['transition']>,
+    pathIds: Array as PropType<readonly string[]>,
+    spatialLayout: Function as PropType<GraphOptions['spatialLayout']>,
+    hideModeControls: Boolean,
+    selectedId: String,
+    selectedIds: Array as PropType<readonly string[]>,
+    edgeId: String,
+    light: { type: Boolean, default: true },
+    showEdges: { type: Boolean, default: true },
+    locale: String as PropType<WorkspaceCanvasProps['locale']>,
+    tokens: Object as PropType<WorkspaceCanvasProps['tokens']>,
+  },
+  emits: ['update:mode', 'select', 'selectionChange', 'edge', 'graphError'],
+  setup(props, { attrs, emit, expose, slots }) {
+    const root = shallowRef<HTMLElement>()
+    const space = shallowRef<HTMLElement>()
+    const canvas = shallowRef<WorkspaceCanvasHandle>()
+    const local = shallowRef<GraphMode>('2d')
+    const phase = shallowRef<GraphPhase>('2d')
+    const failed = shallowRef(false)
+    const available = computed(() => supportsGraph(props.data))
+    const wanted = computed(() => available.value ? props.mode ?? local.value : '2d')
+    const controlled = computed(() => props.selectedIds !== undefined || props.selectedId !== undefined || props.edgeId !== undefined)
+    const selection = shallowRef<{ ids: string[]; edge?: string }>({ ids: [] })
+    const ids = computed(() => controlled.value
+      ? props.selectedIds ?? (props.selectedId === undefined ? [] : [props.selectedId])
+      : selection.value.ids)
+    const edgeId = computed(() => controlled.value ? props.edgeId : selection.value.edge)
+    let controller: ReturnType<typeof attachGraph> | undefined
+
+    function choose(mode: GraphMode) {
+      failed.value = false
+      if (props.mode === undefined) local.value = mode
+      emit('update:mode', mode)
+    }
+    function select(next: string[]) {
+      if (!controlled.value) selection.value = { ids: next }
+      emit('selectionChange', next)
+    }
+    function edge(id: string) {
+      if (!controlled.value) selection.value = { ids: [], edge: id }
+      emit('edge', id)
+    }
+    function update() {
+      controller?.update({
+        mode: wanted.value, data: props.data, selectedIds: ids.value, edgeId: edgeId.value,
+        light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
+        transition: props.transition, pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
+      })
+    }
+    function mount() {
+      if (controller) return
+      controller = attachGraph(root.value!, space.value!, {
+        phase: value => { phase.value = value },
+        select(id) {
+          select([id])
+          emit('select', id)
+        },
+        fail(cause) {
+          choose('2d')
+          failed.value = true
+          emit('graphError', cause)
+        },
+      })
+      update()
+    }
+    function unmount() {
+      controller?.dispose()
+      controller = undefined
+    }
+    onMounted(mount)
+    onUpdated(update)
+    onActivated(mount)
+    onDeactivated(unmount)
+    onBeforeUnmount(unmount)
+    expose({
+      getPositions: () => canvas.value!.getPositions(),
+      getRoutingReport: () => canvas.value!.getRoutingReport(),
+      fit: () => canvas.value!.fit(),
+      zoom: factor => canvas.value!.zoom(factor),
+      focusNode: id => canvas.value!.focusNode(id),
+      align: (command, anchor) => canvas.value!.align(command, anchor),
+      resolveOverlaps: options => canvas.value!.resolveOverlaps(options),
+    } satisfies WorkspaceCanvasHandle)
+
+    return () => {
+      const { class: cls, style, ...workspace } = attrs
+      const text = graphText(props.locale)
+      const button = (mode: GraphMode, label: string) => h('button', {
+        type: 'button', 'aria-label': label, 'aria-pressed': wanted.value === mode,
+        disabled: mode === '3d' && !available.value, onClick: () => choose(mode),
+      }, mode.toUpperCase())
+      return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
+        'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
+        h(WorkspaceCanvas, {
+          ...workspace, ref: canvas, data: props.data, light: props.light, locale: props.locale, tokens: props.tokens,
+          selectedIds: ids.value, edgeId: edgeId.value, showEdges: props.showEdges, onSelectionChange: select,
+          onSelect: (id: string) => emit('select', id), onEdge: edge,
+        }, slots),
+        h('div', { ref: space, class: 'dg-space' }),
+        !props.hideModeControls && h('div', { class: 'dg-modes', role: 'group', 'aria-label': text.group }, [
+          button('2d', text.flat), button('3d', text.space),
+        ]),
+        !props.hideModeControls && phase.value === '3d' &&
+          h('button', { type: 'button', class: 'dg-reset', onClick: () => controller?.reset() }, text.reset),
+        phase.value === 'loading' && h('div', { class: 'dg-note', role: 'status' }, text.loading),
+        failed.value && h('div', { class: 'dg-note', role: 'alert' }, [
+          text.error, h('button', { type: 'button', 'aria-label': text.close, onClick: () => { failed.value = false } }, '×'),
+        ]),
+      ])
+    }
+  },
+}) as unknown as new () => ComponentPublicInstance<GraphCanvasProps & PublicProps> & WorkspaceCanvasHandle & {
+  $slots: { node?: (props: WorkspaceNodeRenderProps) => VNode[] }
+}

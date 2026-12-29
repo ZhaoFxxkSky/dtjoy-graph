@@ -21,9 +21,7 @@
 .case-compare,.case-graph { display:flex; flex-direction:column; min-width:0 }
 .case-graph { flex:1 }
 .case-stage { flex:1; min-height:356px; position:relative; isolation:isolate; overflow:hidden; background:var(--soft) }
-.case-stage>.ec-surface { position:absolute; inset:0; width:100%; height:100%; min-height:0 }
-.case-stage>.ec-surface { transition:opacity .34s ease,transform .44s cubic-bezier(.22,.65,.25,1) }
-.case-stage.spatial>.ec-surface { opacity:0; transform:perspective(900px) rotateX(14deg) scale(.93); pointer-events:none }
+.case-stage>.dg-graph { position:absolute; inset:0; width:100%; height:100%; min-height:0 }
 .case-key { position:absolute; right:16px; top:23px; gap:14px; pointer-events:none }
 .case-key span { gap:5px }
 .case-key i { width:8px; height:8px; border-radius:3px }
@@ -85,7 +83,4 @@
   .case-readout { padding:10px 12px }
   .case-stats { display:grid; grid-template-columns:1fr 1fr }
   .case-stats b { font-size:14px; display:inline; margin-left:6px }
-}
-@media(prefers-reduced-motion:reduce) {
-  .case-stage>.ec-surface { transition:none }
 }

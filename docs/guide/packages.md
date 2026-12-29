@@ -30,6 +30,8 @@ npm install @dtjoy-graph/core @dtjoy-graph/react
 
 ## 引入组件和样式
 
+需要在二维和三维之间切换时，安装 `three` 并使用 [GraphCanvas](/components/graph.md)。它与同一框架的二维画布共用样式。
+
 将[第一张图](./quick-start.md)中与图谱有关的三行导入换成以下代码，保留框架导入、数据和组件写法。
 
 ::: code-group
@@ -98,9 +100,11 @@ export function exportDiagram(container: HTMLElement) {
 | `dtjoy-graph/diff` | `@dtjoy-graph/core/diff` |
 | `dtjoy-graph/internals` | `@dtjoy-graph/core/internals` |
 | `dtjoy-graph/vue` | `@dtjoy-graph/vue` |
+| `dtjoy-graph/vue/graph` | `@dtjoy-graph/vue/graph` |
 | `dtjoy-graph/vue/workspace` | `@dtjoy-graph/vue/workspace` |
 | `dtjoy-graph/vue/workspace.css` | `@dtjoy-graph/vue/workspace.css` |
 | `dtjoy-graph/react` | `@dtjoy-graph/react` |
+| `dtjoy-graph/react/graph` | `@dtjoy-graph/react/graph` |
 | `dtjoy-graph/react/workspace` | `@dtjoy-graph/react/workspace` |
 | `dtjoy-graph/react/workspace.css` | `@dtjoy-graph/react/workspace.css` |
 | `dtjoy-graph/react/styles.css` | `@dtjoy-graph/react/styles.css` |

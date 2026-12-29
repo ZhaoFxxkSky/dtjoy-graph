@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { useData } from 'vitepress'
 import { relationId, type StrataData, type WorkspaceEdgeStyle } from 'dtjoy-graph/headless'
-import { WorkspaceCanvas, workspaceTokens } from 'dtjoy-graph/vue/workspace'
+import { workspaceTokens } from 'dtjoy-graph/vue/workspace'
 import 'dtjoy-graph/vue/workspace.css'
 import { positions, serviceLayout } from './commerce'
 import { useNarrow } from './sample'
-import SceneSwitch from './SceneSwitch.vue'
+import { GraphCanvas, type GraphMode } from 'dtjoy-graph/vue/graph'
 import './cases.css'
 
 const props = defineProps<{
@@ -18,7 +18,8 @@ const props = defineProps<{
 defineEmits<{ pick:[id:string] }>()
 const { host, narrow } = useNarrow()
 const { isDark } = useData()
-const spatial = ref(false)
+const mode = ref<GraphMode>('2d')
+const spatial = computed(() => mode.value === '3d')
 const layout = computed(() => positions(narrow.value))
 const colors = computed(() => isDark.value ? ['#84acff','#4edabf','#b59cff'] : ['#447bda','#00886f','#8960d6'])
 const tokens = computed(() => workspaceTokens('default',!isDark.value,{
@@ -49,7 +50,7 @@ const icons: Record<string,string> = {
 <template>
   <div class="case-graph">
     <div ref="host" class="case-stage" :class="{ spatial }">
-      <WorkspaceCanvas :key="String(narrow)" :inert="spatial" :data="data" :positions="layout"
+      <GraphCanvas :spatial-layout="serviceLayout" :path-ids="path" v-model:mode="mode" :data="data" :positions="layout"
         :show-labels="false" :light="!isDark" :tokens="tokens" locale="zh-CN" :edge-styles="edgeStyles"
         :selected-id="selected" @select="$emit('pick',$event)">
         <template #node="{node,name,layerName,color}">
@@ -60,9 +61,7 @@ const icons: Record<string,string> = {
           <text x="-19" y="15" font-size="12" :fill="color">{{ node.attrs?.owner || layerName }}</text>
           <circle v-if="path?.includes(node.id)" cx="60" cy="-17" r="4" :fill="colors[1]" />
         </template>
-      </WorkspaceCanvas>
-      <SceneSwitch :data="data" :layout="serviceLayout" :selected="selected" :light="!isDark" :path="path"
-        @active="spatial=$event" @select="$emit('pick',$event)" />
+      </GraphCanvas>
       <div class="case-key">
         <span v-for="(layer,i) in data.layers" :key="layer.id"><i :style="{background:colors[i]}" />{{ layer.name }}</span>
       </div>

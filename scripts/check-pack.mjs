@@ -27,8 +27,9 @@ const VUE_WORKSPACE = 'vue/workspace'
 const VUE_MINIMAP = 'vue/workspace-minimap'
 const WORKER = 'workspace-layout.worker'
 const IMAGE = 'workspace-image'
-const VUE_ENTRIES = [VUE, VUE_WORKSPACE]
-const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE]
+const GRAPH_ENTRIES = ['react/graph', 'vue/graph']
+const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph']
+const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph']
 const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE]
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
@@ -219,8 +220,8 @@ for (const name of [WORKSPACE, VUE_WORKSPACE]) {
 const stripComments = (code) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1')
 
 /** 一个文件里静态和动态引入的来源 */
-function specifiersOf(code) {
-  const src = stripComments(code)
+function specifiersOf(code, eagerOnly = false) {
+  const src = eagerOnly ? stripComments(code).replace(/\bimport\s*\(/g, 'lazy(') : stripComments(code)
   const out = []
   for (const m of src.matchAll(/(?:^|[\s;}])(?:import|export)\s[^'";]*?\sfrom\s*['"]([^'"]+)['"]/g)) out.push(m[1])
   for (const m of src.matchAll(/\bimport\s*\(?\s*['"]([^'"]+)['"]/g)) out.push(m[1])
@@ -229,12 +230,12 @@ function specifiersOf(code) {
 }
 
 /** 从一个产物文件出发，顺着相对引入走到的所有文件 */
-function closure(file, ext) {
+function closure(file, ext, eagerOnly = false) {
   const seen = new Set()
   const visit = (f) => {
     if (seen.has(f)) return
     seen.add(f)
-    for (const spec of specifiersOf(read(f))) {
+    for (const spec of specifiersOf(read(f), eagerOnly)) {
       if (!spec.startsWith('.')) continue
       const base = resolve(dirname(f), spec)
       const cand = [base.replace(/\.js$/, ext), `${base}${ext}`, join(base, `index${ext}`)].find((c) => existsSync(c) && statSync(c).isFile())
@@ -250,6 +251,14 @@ function closure(file, ext) {
 const isReact = (s) => /^(?:@types\/)?(react|react-dom)(\/|$)/.test(s)
 const isVue = (s) => /^(vue|@vue)(\/|$)/.test(s)
 const isThree = (s) => /^(three|@types\/three)(\/|$)/.test(s)
+for (const name of GRAPH_ENTRIES) {
+  const entry = 'dtjoy-graph/' + name
+  const api = await import(entry)
+  if (!api.GraphCanvas) fail(entry + ' missing GraphCanvas')
+  for (const file of closure(join(DIST, name + '.js'), '.js', true)) {
+    if (specifiersOf(read(file), true).some(isThree)) fail(entry + ' eagerly imports Three.js via ' + relative(DIST, file))
+  }
+}
 const isDiff = (s) => s.startsWith('@kgdiff/')
 const runtime = new Map()
 for (const e of ENTRIES) {
@@ -297,13 +306,14 @@ const all = walk(DIST)
 const js = all.filter((f) => f.endsWith('.js'))
 const bytesOf = files => files.reduce((n, f) => n + statSync(f).size, 0)
 const jsBytes = bytesOf(js)
-const existing = new Set(ENTRIES.filter(e => e !== WORKSPACE && e !== IMAGE && !VUE_ENTRIES.includes(e)).flatMap(e => runtime.get(e) ?? []))
+const existing = new Set(ENTRIES.filter(e => e !== WORKSPACE && e !== IMAGE && !VUE_ENTRIES.includes(e) && !GRAPH_ENTRIES.includes(e)).flatMap(e => runtime.get(e) ?? []))
 const extra = e => new Set((runtime.get(e) ?? []).filter(f => !existing.has(f)))
 const workspaceFiles = extra(WORKSPACE)
 const vueFiles = extra(VUE)
 const vueWorkspaceFiles = extra(VUE_WORKSPACE)
 const imageFiles = extra(IMAGE)
-const baseFiles = js.filter(f => !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f))
+const graphFiles = new Set(GRAPH_ENTRIES.flatMap(e => [...extra(e)]).filter(f => !workspaceFiles.has(f) && !vueWorkspaceFiles.has(f) && !vueFiles.has(f)))
+const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f))
 // 算法与旧逻辑共用分块。只扣除已命名的模块，其他内容（包括导出和无标记的代码）留在原预算。
 const sourceSizes = new Map()
 for (const file of [...baseFiles, ...vueWorkspaceFiles]) {
@@ -341,6 +351,7 @@ for (const [name, size, limit] of [
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]), WORKSPACE_BYTES],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]), 16_384],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes, VUE_WORKSPACE_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
@@ -404,6 +415,7 @@ for (const f of dts) {
 
 // 4c. 公开入口的声明里没有汉字（注释也算：编辑器悬停显示的就是注释）。dtjoy-graph/internals 和只在内部用的文件不查
 const PUBLIC_DTS = [
+  ...GRAPH_ENTRIES, 'bindings/graph',
   'ripple/index', 'analysis', 'editor', 'workspace', 'workspace-history', 'workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',
   ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',

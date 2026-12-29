@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { base, dist } from './docs-smoke/paths.mjs'
-import { home, choosing, exampleIndex, reference, strata, canvas, overview, analysis, sync } from './docs-smoke/pages.mjs'
+import { home, choosing, exampleIndex, reference, strata, canvas, graph, overview, analysis, sync } from './docs-smoke/pages.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
   businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide,
@@ -42,7 +42,7 @@ const server = createServer(async (req, res) => {
 
 const checks = {
   '': home, 'playground': playground, 'components/strata': strata,
-  'components/canvas': canvas, 'components/overview': overview,
+  'components/canvas': canvas, 'components/overview': overview, 'components/graph': graph,
   'guide/choosing': choosing, 'examples/index': exampleIndex, 'reference/index': reference,
   'examples/analysis': analysis, 'examples/sync': sync,
   'guide/business-cards': businessGuide,
@@ -97,7 +97,7 @@ try {
   await source.locator('summary').click()
   await expect(source.locator('pre').first()).toBeVisible()
   await page.goto(origin + base + 'examples/analysis.html')
-  const scene = page.locator('.scene-switch')
+  const scene = page.locator('.dg-graph')
   await scene.getByRole('button', {name:'3D 分层'}).click()
   await expect(scene.getByRole('alert')).toContainText('WebGL')
   await expect(scene.getByRole('button', {name:'2D 拓扑'})).toHaveAttribute('aria-pressed','true')
