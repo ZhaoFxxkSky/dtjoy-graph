@@ -26,6 +26,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `locateWorkspaceNode(data, id, options?)` | 计算显示目标和最短路径所需展开的分支。 |
 | `editWorkspaceSelection(data, state, ids, edit)` | [批量编辑选区](guide/selection.md#一步撤销)。将分组、样式和位置锁合并为一次工作区变更。 |
 | `editWorkspaceEdges(data, styles, ids, edit, rules?)` | [编辑连线](guide/edge-editing.md)。单条改接和调整控制点，或批量设置样式。一起接收新的图数据和样式表。 |
+| `createWorkspaceMetricStore(data)` | 按节点 ID 批量接收[实时读数](guide/live-metrics.md)，过滤旧消息。用 `workspaceMetricCard(metric, locale)` 格式化卡片。 |
 | `manualWorkspaceRoute(data, edge, boxes, waypoints, original?)` | 经过 1 至 16 个画布坐标生成折线。无手动路径或端点已折叠投影时返回 `undefined`。 |
 | `readGraphView(value)` / `resolveGraphView(data, value)` | 校验并复制[视图快照](guide/bookmarks.md#快照接口)。后者会根据当前图清理失效引用，保留空的筛选起点列表。 |
 | `filterWorkspace(data, filter?)` | [组合筛选与隔离](guide/filtering.md#独立计算)。先筛选节点和关系，再按方向和跳数求多个起点的邻域并集，返回原始顺序的子图、隐藏 ID 和最短距离表。 |

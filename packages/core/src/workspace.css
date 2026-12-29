@@ -184,6 +184,23 @@
 :where(.ec-surface) .ec-business-value { fill:var(--ec-ink); font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
 :where(.ec-surface) .ec-business-status { fill:var(--ec-status-color); font-size:10px; font-weight:600; }
 :where(.ec-surface) .ec-business-dot { fill:var(--ec-status-color); }
+.ec-node[data-metric-tone="warning"] { --ec-alert:#cf7800; --ec-glow:#cf780033; --ec-signal:dtjoy-warning }
+.ec-node[data-metric-tone="danger"] { --ec-alert:#dd3958; --ec-glow:#dd395833; --ec-signal:dtjoy-danger }
+.ec-surface .ec-node:is([data-metric-tone="warning"],[data-metric-tone="danger"]) .ec-card {
+  stroke:var(--ec-alert); stroke-width:2;
+  filter:drop-shadow(0 0 3px var(--ec-glow));
+}
+@keyframes dtjoy-warning {
+  35% { filter:drop-shadow(0 0 6px #cf7800a6) }
+}
+@keyframes dtjoy-danger {
+  35% { filter:drop-shadow(0 0 8px #dd3958aa) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ec-node:is([data-metric-tone="warning"],[data-metric-tone="danger"]) .ec-card {
+    animation:var(--ec-signal) 1.5s ease-out 3;
+  }
+}
 :where(.ec-surface) .ec-node[data-color] .ec-card {
   fill: color-mix(in srgb, var(--ec-tone) 15%, var(--ec-card));
   stroke: color-mix(in srgb, var(--ec-tone) 74%, var(--ec-border));

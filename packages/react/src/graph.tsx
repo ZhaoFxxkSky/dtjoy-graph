@@ -104,7 +104,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => {
     controller.current?.update({
       mode: requested, data, source:props.data, selectedIds, edgeId, light: props.light ?? false,
-      selectionTools, frames: props.view?.frames,
+      selectionTools, frames: props.view?.frames, metrics: props.metrics,
       edgeTools, edgeStyles: props.view?.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit,
       editSelection: editable && props.onSelectionEdit
         ? (edit, options) => canvas.current?.editSelection(edit, options) ?? null : undefined,

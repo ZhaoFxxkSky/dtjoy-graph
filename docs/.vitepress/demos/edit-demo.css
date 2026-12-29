@@ -1,4 +1,4 @@
-.selection-demo,.edge-edit-demo,.node-actions-demo { margin:22px 0; border:1px solid var(--vp-c-divider); border-radius:14px; overflow:hidden; font:500 14px/1.5 var(--vp-font-family-base) }
+.selection-demo,.edge-edit-demo,.node-actions-demo,.live-metrics-demo { margin:22px 0; border:1px solid var(--vp-c-divider); border-radius:14px; overflow:hidden; font:500 14px/1.5 var(--vp-font-family-base) }
 .bar,.summary { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:12px 14px }
 .bar { border-bottom:1px solid var(--vp-c-divider) }
 .bar strong { margin-right:auto; font-size:15px }

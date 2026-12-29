@@ -5,6 +5,7 @@ import { foldWorkspace } from '../../workspace-fold.js'
 import { DARK, LIGHT } from '../../theme.js'
 import type { GraphFrame, GraphPhase } from './types.js'
 import { advance, cardCenters, flight } from './flight.js'
+import { paintMetric } from './metric.js'
 
 interface Events {
   phase(phase: GraphPhase): void
@@ -61,6 +62,8 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
             if (!model) return
             const palette = frame.layerColors?.length ? frame.layerColors : frame.light ? lightColors : darkColors
             const small = looks.nodes.length <= 16
+            const metrics = frame.metrics?.getSnapshot()
+            const now = metrics ? performance.now() : 0
             looks.ground = .6 * progress
             for (const [i, node] of looks.nodes.entries()) {
               const id = model.base.nodes[i].id
@@ -76,6 +79,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
                 node.label.size = marked ? 14 : 12
                 node.label.color = marked ? color : ctx.theme.label.primary
               }
+              if (metrics) paintMetric(node,metrics.get(id),frame.light,ctx.reducedMotion,now)
             }
             for (const [i, edge] of looks.edges.entries()) {
               const { s, t } = model.base.edges[i]

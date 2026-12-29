@@ -108,6 +108,7 @@ export function Services({ data }: { data: StrataData }) {
 | `color`、`style` | 解析后的节点颜色和可选样式。颜色可能是 CSS 变量，可直接传给 SVG 的 `fill`。 |
 | `width`、`height`、`small` | 缩放前的卡片尺寸。React 窄屏使用紧凑卡片时 `small` 为真，Vue 固定为 146 × 60。 |
 | `selected`、`collapsed` | 当前节点是否选中、是否折叠了下级。 |
+| `metric` | 可选的 `WorkspaceMetric`。读取[实时指标](/guide/live-metrics.md)的 `label`、`value`、`tone` 和 `seq`。尚无读数或已清除时为 `undefined`。 |
 | `locked`、`readOnly` | 位置是否锁定、画布是否只读。筛选预览也会设置 `readOnly`。宿主可保留详情按钮，自行禁用修改类操作。 |
 
 ## 键盘和导出

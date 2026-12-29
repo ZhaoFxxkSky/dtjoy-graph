@@ -9,6 +9,7 @@ import { base, dist } from './docs-smoke/paths.mjs'
 import {
   home, choosing, exampleIndex, reference, strata, canvas, graph, overview, analysis, sync, layout, folding,
   searchGuide, filterGuide, bookmarkGuide, selectionGuide, edgeEditingGuide, nodeActionsGuide,
+  liveMetricsGuide,
 } from './docs-smoke/pages.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
@@ -55,6 +56,7 @@ const checks = {
   'guide/selection': selectionGuide,
   'guide/edge-editing': edgeEditingGuide,
   'guide/node-actions': nodeActionsGuide,
+  'guide/live-metrics': liveMetricsGuide,
   'guide/sharing': sharingGuide,
   'guide/workspaces': workspaceGuide,
   'guide/packages': packageGuide,

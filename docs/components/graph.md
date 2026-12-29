@@ -77,6 +77,7 @@ export function Diagram({ data }: { data: StrataData }) {
 | `bookmarks` | 默认关闭。传 `true` 开启[视图收藏](/guide/bookmarks.md)，传 `{ storageKey: 'orders:v2' }` 可保留到下次访问。 |
 | `selectionTools` | 默认关闭。开启[批量编辑](/guide/selection.md)后，可在二维编辑模式下创建分组、调整样式和锁定选区，需要接收 `selectionEdit` 事件。 |
 | `edgeTools` | 默认关闭。开启[连线编辑](/guide/edge-editing.md)后可改接端口、重置路径和批量调整连线外观。提供 `@edge-edit` 或 `onEdgeEdit` 接收结果。 |
+| `metrics` | 可选的 `WorkspaceMetricStore`。在 2D 卡片和 3D 标签显示同一份[实时指标与告警](/guide/live-metrics.md)，刷新时保持镜头和选区。 |
 | `filter` | 传 `WorkspaceFilter` 进入只读预览，传 `null` 恢复。省略时由内置工具栏管理。也可以不显示工具栏，只用外部按钮控制。 |
 | `v-model:filter` / `onFilterChange` | 接收下一组条件或 `null`。Vue 也可以用 `@filter-change` 监听工具栏操作。 |
 | `spatialLayout` | 可选的三维布局函数，类型为 `LayoutProvider`。上例的 `serviceLayout` 用它指定各层上的落点。 |

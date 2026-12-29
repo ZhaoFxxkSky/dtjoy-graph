@@ -32,6 +32,7 @@ export const GraphCanvas = defineComponent({
     search: [Boolean,Object] as PropType<GraphOptions['search']>,
     bookmarks: [Boolean, Object] as PropType<GraphOptions['bookmarks']>,
     selectionTools: Boolean,
+    metrics: Object as PropType<WorkspaceCanvasProps['metrics']>,
     edgeTools: Boolean,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
     connectionRules: Object as PropType<WorkspaceCanvasProps['connectionRules']>,
@@ -90,7 +91,7 @@ export const GraphCanvas = defineComponent({
     function update() {
       controller?.update({
         mode: requested.value, data:data.value, source:props.data, selectedIds: ids.value, edgeId: edgeId.value,
-        selectionTools: props.selectionTools, frames: props.frames,
+        selectionTools: props.selectionTools, frames: props.frames, metrics:props.metrics,
         edgeTools: props.edgeTools, edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
         editSelection: editable.value && props.onSelectionEdit
           ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
@@ -175,7 +176,7 @@ export const GraphCanvas = defineComponent({
         ]),
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: props.data, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
-          frames: props.frames, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
+          frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
           edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':props['onUpdate:collapsedIds'],
           selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,

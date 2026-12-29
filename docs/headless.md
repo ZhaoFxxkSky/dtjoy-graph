@@ -26,6 +26,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `locateWorkspaceNode(data, id, options?)` | Find the ancestors to expand for a node and its shortest path. |
 | `editWorkspaceSelection(data, state, ids, edit)` | Prepare frame membership, node appearance and position locks together. Merge the returned changes into a single workspace history entry. |
 | `editWorkspaceEdges(data, styles, ids, edit, rules?)` | Reconnect one edge, change its waypoints or style multiple edges. Adopt the returned data and edgeStyles together. |
+| `createWorkspaceMetricStore(data)` | Apply batches of [live readings](guide/live-metrics.md) for a fixed set of node IDs. Ignore stale sequences and keep metrics separate from workspace data. Format a reading with `workspaceMetricCard(metric, locale)`. |
 | `manualWorkspaceRoute(data, edge, boxes, waypoints, original?)` | Route a polyline through 1–16 world points. Returns undefined for automatic routing or a projected endpoint. |
 | `readGraphView(value)` / `resolveGraphView(data, value)` | Validate and copy a versioned GraphCanvas view. The second function also removes stale references without widening an empty neighborhood. |
 | `filterWorkspace(data, filter?)` | Filter by `query`, `layers`, `types` and `relationTypes`, then traverse from optional `roots` using `direction` and `maxHops`. Returns the induced graph in source order, `hiddenIds` and minimum `distances` from the eligible roots. |

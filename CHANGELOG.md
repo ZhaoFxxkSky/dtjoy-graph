@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.40.0-alpha.0 · local preview
+
+- Stream live node readings to Vue and React with `createWorkspaceMetricStore` and the `metrics` prop. Publish one immutable snapshot per accepted batch and ignore stale sequences, including after a reading is cleared.
+- Show readings on 2D cards and 3D labels without moving the camera or rebuilding the layout. Warning and danger states pulse briefly and respect reduced motion. Custom renderers can read `metric`.
+
 ## 0.39.0-alpha.0 · local preview
 
 - Place HTML actions beside the selected 2D card with Vue `#node-actions` or React `renderNodeActions`. Use Alt+Enter to focus a control and Escape to return to the node.

@@ -97,7 +97,8 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(22)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(23)
+  await expect(doc.locator('.example-tasks a[href$="guide/live-metrics.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/node-actions.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/edge-editing.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/selection.html"]')).toHaveCount(1)
@@ -109,6 +110,28 @@ export async function exampleIndex(page) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function liveMetricsGuide(page) {
+  const demo = page.locator('.live-metrics-demo')
+  const button = name => demo.getByRole('button',{name,exact:true})
+  const card = demo.locator('.ec-node[data-node-id="pay"]')
+  await expect(card).toHaveAttribute('data-metric-tone','success')
+  if (await button('暂停更新').isVisible()) await button('暂停更新').click()
+  await button('模拟异常').click()
+  await expect(card).toHaveAttribute('data-metric-tone','danger')
+  const reading = await card.locator('.ec-business-value').textContent()
+  await button('发送旧消息').click()
+  await expect(demo.getByRole('status').filter({hasText:'旧消息已忽略'})).toBeVisible()
+  await expect(card.locator('.ec-business-value')).toHaveText(reading)
+  await button('恢复正常').click()
+  await expect(card).toHaveAttribute('data-metric-tone','success')
+  await button('继续更新').click()
+  await expect(button('暂停更新')).toBeVisible()
+  const code = page.locator('.vp-code-group').first()
+  await expect(code.locator('pre:visible')).toContainText(':metrics="metrics"')
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('metrics={metrics}')
 }
 
 export async function nodeActionsGuide(page) {

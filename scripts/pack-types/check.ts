@@ -135,6 +135,15 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function liveMetrics(data: StrataData, row: core.WorkspaceMetricUpdate) {
+  const metrics: core.WorkspaceMetricStore = core.createWorkspaceMetricStore(data)
+  const snapshot: core.WorkspaceMetricSnapshot = metrics.apply([row])
+  const reading: core.WorkspaceMetric | undefined = snapshot.get(row.id)
+  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data,metrics,renderBadge:p => p.metric?.value}
+  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data,metrics}
+  return {react,vue,card:reading && core.workspaceMetricCard(reading)}
+}
+
 export function edgeEditing(data: StrataData, view: core.WorkspaceView, id: string) {
   const edit: core.WorkspaceEdgeEdit = { style:{ pattern:'dashed', width:2 }, waypoints:[{x:80,y:120}] }
   const result = core.editWorkspaceEdges(data, view.edgeStyles, [id], edit)

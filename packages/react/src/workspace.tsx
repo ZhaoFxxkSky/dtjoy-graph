@@ -1,4 +1,4 @@
-import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
   alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, readWorkspaceCamera, type WorkspaceCamera,
@@ -10,7 +10,7 @@ import {
   type WorkspaceLayoutOptions, type WorkspaceTokens,
   validateWorkspaceConnection, type WorkspaceConnectionIssue, type WorkspaceConnectionRules,
   workspaceConnectionPorts, workspacePortOffset, workspacePortRoute, type WorkspacePortSelection,
-  workspaceBusinessCard,
+  workspaceBusinessCard, workspaceMetricCard, type WorkspaceMetricStore,
   selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
   edgeHandles, attachNodeActions, type WorkspaceEdgeResult,
 } from '@dtjoy-graph/core/workspace'
@@ -26,6 +26,8 @@ export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOvervie
 export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+const emptyMetrics = () => undefined
+const noSubscription = () => emptyMetrics
 
 export {
   workspaceTokens, type WorkspaceTokens, type WorkspaceFocusOptions, type WorkspaceConnectionRules, type WorkspaceConnectionIssue,
@@ -81,6 +83,8 @@ export interface WorkspaceCanvasProps {
   projection?: WorkspaceFilterResult
   /** Controlled positions and visual overrides. Replace changed maps on updates. */
   view?: WorkspaceView
+  /** Live readings update cards without replacing graph data or positions. */
+  metrics?: WorkspaceMetricStore
   /** Prevent position edits without disabling selection or ports. Overrides view.lockedIds, including with an empty list. */
   lockedIds?: readonly string[]
   /** Automatic positions for unplaced nodes. Omit for the original compact layout. */
@@ -182,6 +186,8 @@ function NodeActions({ label, children }: { label:string; children: ReactNode })
 function Scene(props: WorkspaceCanvasProps) {
   const { data:source, collapsedIds, locale = 'en', readOnly = true, onMenu, renderNode, renderBadge, renderEdgeLabel } = props
   const { projection } = props
+  const snapshot = props.metrics?.getSnapshot ?? emptyMetrics
+  const metrics = useSyncExternalStore(props.metrics?.subscribe ?? noSubscription, snapshot, snapshot)
   const baseFold = useMemo(() => collapsedIds === undefined ? undefined : foldWorkspace(source, collapsedIds), [source, collapsedIds])
   const fold = projection ? undefined : baseFold
   const data = projection?.data ?? fold?.data ?? source
@@ -685,7 +691,7 @@ function Scene(props: WorkspaceCanvasProps) {
     return {
       node, width:card.w, height:heights.get(node.id)!, selected:activeIds.has(node.id), small,
       name:names.get(node.id)!, layerName:layer?.name ?? node.layer, style, color,
-      locked:locked.has(node.id), readOnly, collapsed:!!fold?.collapsedIds.includes(node.id),
+      locked:locked.has(node.id), readOnly, collapsed:!!fold?.collapsedIds.includes(node.id), metric:metrics?.get(node.id),
     }
   }
   const target = activeIds.size === 1 && props.renderNodeActions ? data.nodes.find(n => activeIds.has(n.id)) : undefined
@@ -774,7 +780,8 @@ function Scene(props: WorkspaceCanvasProps) {
             const { name, selected:active, style:custom, locked:fixed, color, height } = slot
             const renderer = (n.type !== undefined ? props.nodeRenderers?.get(n.type) : undefined) ?? renderNode
             const near = selected?.source === n.id || selected?.target === n.id
-            const business = !renderer && custom?.template === 'business' ? workspaceBusinessCard(n, custom, locale) : undefined
+            const live = slot.metric && workspaceMetricCard(slot.metric,locale)
+            const business = live ?? (!renderer && custom?.template === 'business' ? workspaceBusinessCard(n, custom, locale) : undefined)
             const button = foldControl(fold, n.id, name, zh)
             const toggle = () => button && props.onCollapsedChange?.(button.next)
             const title = name + ' · ' + n.id + (business ? ' · ' + business.status + ' · ' + business.metricLabel + ' ' + business.metricValue : '')
@@ -784,6 +791,7 @@ function Scene(props: WorkspaceCanvasProps) {
             return (
               <g key={n.id} transform={`translate(${pos.x} ${pos.y})`} style={{ '--ec-tone': color } as CSSProperties}>
                 <g className="ec-node" data-node-id={n.id} data-near={near} data-drag={!!draft && layout.get(n.id) !== pos}
+                  data-metric-tone={live?.tone}
                   data-template={custom?.template ?? 'card'} data-icon={custom?.icon ?? 'auto'}
                   data-shape={shape} data-color={custom?.color} data-target={link?.to === n.id || (marquee && inBox(n.id, pos, marquee))}
                   data-invalid={previewIssue?.to === n.id || undefined} data-locked={fixed || undefined}
@@ -793,7 +801,7 @@ function Scene(props: WorkspaceCanvasProps) {
                   <rect className="ec-card" x={-card.w / 2} y={-height / 2} width={card.w} height={height} rx={radius} />
                   {renderer
                     ? <g className="ec-content" pointerEvents="none">{renderer(slot)}</g>
-                    : business ? <BusinessCard slot={slot} card={business} />
+                    : business && custom?.template !== 'compact' ? <BusinessCard slot={slot} card={business} />
                     : <CardText slot={slot} />}
                   {fixed && <g className="ec-lock" aria-hidden="true" pointerEvents="none"
                     transform={`translate(${card.w / 2 - 23} ${-height / 2})`}>

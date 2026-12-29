@@ -95,6 +95,8 @@ export {
   type WorkspaceCanvasSettings,
 } from './workspace.js'
 export { workspaceBusinessCard, type WorkspaceBusinessCard } from './workspace-business.js'
+export * from './workspace-metrics/store.js'
+export { workspaceMetricCard } from './workspace-metrics/card.js'
 export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute, type WorkspaceRouter } from './workspace-routing.js'
 export { createSmartWorkspaceRouter, type WorkspaceSmartRouter, type WorkspaceSmartRoute } from './workspace-smart.js'
 export { snapWorkspace, alignWorkspace, type WorkspaceGuide, type WorkspaceSnapResult, type WorkspaceAlignment } from './workspace-align.js'

@@ -69,6 +69,7 @@ docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
 docs/.vitepress/demos/LayoutDemo.vue
+docs/.vitepress/demos/LiveMetricsDemo.vue
 docs/.vitepress/demos/NodeActionsDemo.vue
 docs/.vitepress/demos/OverviewDemo.vue
 docs/.vitepress/demos/PlayArrange.vue
@@ -154,6 +155,7 @@ docs/guide/folding.md
 docs/guide/import-checks.md
 docs/guide/installation.md
 docs/guide/layout.md
+docs/guide/live-metrics.md
 docs/guide/node-actions.md
 docs/guide/node-palette.md
 docs/guide/packages.md
@@ -211,6 +213,7 @@ e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
 e2e/fixtures/graph.tsx
+e2e/fixtures/live-metrics.tsx
 e2e/fixtures/node-actions.tsx
 e2e/fixtures/open-graph.ts
 e2e/fixtures/react-workspace-ports.tsx
@@ -220,6 +223,7 @@ e2e/impact-files.spec.ts
 e2e/impact-groups.spec.ts
 e2e/import-mapping.spec.ts
 e2e/incremental.spec.ts
+e2e/live-metrics.spec.ts
 e2e/live.spec.ts
 e2e/motion.spec.ts
 e2e/node-actions.spec.ts
@@ -322,6 +326,7 @@ packages/core/src/bindings/graph/edge-tools.ts
 packages/core/src/bindings/graph/fields.ts
 packages/core/src/bindings/graph/filter.ts
 packages/core/src/bindings/graph/flight.ts
+packages/core/src/bindings/graph/metric.ts
 packages/core/src/bindings/graph/popover.ts
 packages/core/src/bindings/graph/search.ts
 packages/core/src/bindings/graph/selection.ts
@@ -432,6 +437,8 @@ packages/core/src/workspace-layout.ts
 packages/core/src/workspace-layout.worker.ts
 packages/core/src/workspace-locate.ts
 packages/core/src/workspace-merge.ts
+packages/core/src/workspace-metrics/card.ts
+packages/core/src/workspace-metrics/store.ts
 packages/core/src/workspace-overlap.ts
 packages/core/src/workspace-patch.ts
 packages/core/src/workspace-placement.ts
@@ -606,6 +613,7 @@ tests/workspace-http.test.ts
 tests/workspace-image.test.ts
 tests/workspace-layout.test.ts
 tests/workspace-merge.test.ts
+tests/workspace-metrics.test.ts
 tests/workspace-node-actions.test.ts
 tests/workspace-overlap.test.ts
 tests/workspace-patch.test.ts

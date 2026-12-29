@@ -1,5 +1,6 @@
 import type { NodeSpec } from '../types.js'
 import type { WorkspaceNodeStyle } from '../workspace.js'
+import type { WorkspaceMetric } from '../workspace-metrics/store.js'
 
 /** Shared context for SVG card content, SVG badges and HTML actions in the 2D canvas. */
 export interface WorkspaceNodeRenderProps {
@@ -20,6 +21,8 @@ export interface WorkspaceNodeRenderProps {
   readOnly: boolean
   /** True when this visible parent has a collapsed branch. */
   collapsed: boolean
+  /** Current live reading, independent of node attributes and saved workspace styles. */
+  metric?: WorkspaceMetric
   style?: WorkspaceNodeStyle
 }
 

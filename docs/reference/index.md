@@ -55,6 +55,7 @@ export function trace(graph: StrataData, source: string, target: string) {
 | 路由 | `createWorkspaceRouter`、`createSmartWorkspaceRouter` | [正交与智能避障](/workspace-routing.zh-CN.md) |
 | 对齐 | `snapWorkspace`、`alignWorkspace` | [参考线与分布](/workspace-align.zh-CN.md) |
 | 更新 | `createWorkspacePatchStore` | [修订与增量更新](/workspace-patch.zh-CN.md) |
+| 监控 | `createWorkspaceMetricStore`、`workspaceMetricCard` | [实时指标与告警](/guide/live-metrics.md#更新规则) |
 
 ## 工作区持久化
 

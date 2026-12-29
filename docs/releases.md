@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.40 | 按节点推送实时读数，显示预警与异常动画。切换 2D 与 3D 时继续更新，旧消息不会覆盖新数据。 | [模拟支付超时](/guide/live-metrics.md) |
 | 0.39 | 为节点绘制状态角标，在单选卡片旁放置详情、确认等 HTML 操作，支持键盘访问。 | [试用服务监控节点](/guide/node-actions.md) |
 | 0.38 | 拖动控制点绘制路径，改接命名端口，给选区内部或全部可见连线批量改色、改线型和流速。 | [试用连线编辑](/guide/edge-editing.md) |
 | 0.37 | 在二维画布中批量调整分组、节点样式和位置锁，预览影响范围，一步撤销。 | [试用批量编辑](/guide/selection.md) |

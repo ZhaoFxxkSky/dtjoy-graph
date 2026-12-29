@@ -8,6 +8,7 @@ import type { WorkspaceSelectionHandle, WorkspaceSelectionState } from '../../wo
 import type { WorkspaceEdgeStyle } from '../../workspace.js'
 import type { WorkspaceEdgeResult } from '../../workspace-edge/edit.js'
 import type { WorkspaceConnectionRules } from '../../workspace-connections.js'
+import type { WorkspaceMetricStore } from '../../workspace-metrics/store.js'
 export type { WorkspaceLocation }
 
 export interface GraphViewHandle {
@@ -60,6 +61,7 @@ export interface GraphOptions {
 }
 
 export interface GraphFrame extends GraphOptions {
+  metrics?: WorkspaceMetricStore
   edgeStyles?: ReadonlyMap<string, WorkspaceEdgeStyle>
   connectionRules?: WorkspaceConnectionRules
   onEdgeEdit?: (result: WorkspaceEdgeResult) => void

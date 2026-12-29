@@ -17,6 +17,8 @@ export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute } from '.
 export { createSmartWorkspaceRouter, type WorkspaceSmartRouter, type WorkspaceSmartRoute } from '../workspace-smart.js'
 export { workspaceTokens, workspaceVariables, type WorkspaceTokens } from '../workspace-theme.js'
 export { workspaceBusinessCard, workspaceBusinessText, type WorkspaceBusinessCard } from '../workspace-business.js'
+export { workspaceMetricCard } from '../workspace-metrics/card.js'
+export type { WorkspaceMetricStore, WorkspaceMetric } from '../workspace-metrics/store.js'
 export type { NodeSpec, RelationSpec, StrataData } from '../types.js'
 export type { WorkspaceRouting, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle, WorkspacePosition, WorkspaceView } from '../workspace.js'
 export { readWorkspaceCamera, type WorkspaceCamera } from '../graph-view/camera.js'
