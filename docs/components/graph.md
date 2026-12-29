@@ -74,6 +74,7 @@ export function Diagram({ data }: { data: StrataData }) {
 | `search` | 默认关闭。传 `true` 启用[搜索与定位](/guide/search.md)，或传 `{ from?: string, fuzzy?: boolean }` 指定路径起点和是否接受间隔匹配。 |
 | `@locate` / `onLocate` | 选中搜索结果时收到 `WorkspaceLocation`，包含 `id`、`expandedIds`、`collapsedIds` 和有向最短路径 `path`。清除搜索时收到 `null`，恢复 `pathIds`。 |
 | `filterable` | 默认关闭。开启后显示[筛选与隔离工具栏](/guide/filtering.md)，支持选区隔离和一键恢复。 |
+| `bookmarks` | 默认关闭。传 `true` 开启[视图收藏](/guide/bookmarks.md)，传 `{ storageKey: 'orders:v2' }` 可保留到下次访问。 |
 | `filter` | 传 `WorkspaceFilter` 进入只读预览，传 `null` 恢复。省略时由内置工具栏管理。也可以不显示工具栏，只用外部按钮控制。 |
 | `v-model:filter` / `onFilterChange` | 接收下一组条件或 `null`。Vue 也可以用 `@filter-change` 监听工具栏操作。 |
 | `spatialLayout` | 可选的三维布局函数，类型为 `LayoutProvider`。上例的 `serviceLayout` 用它指定各层上的落点。 |
@@ -81,6 +82,10 @@ export function Diagram({ data }: { data: StrataData }) {
 | `@graph-error` / `onGraphError` | 加载失败、数据无法渲染或 WebGL 上下文丢失时收到原因。组件保留二维工作区并请求切回 `'2d'`。 |
 
 二维编辑沿用 [WorkspaceCanvas 的参数和事件](/components/canvas.md#props)。两种视图共享数据、选区和路径，三维点选会通过同一套选择事件返回节点 ID。筛选和分析结果由应用保存，传入筛选后的图和路径即可，[变更影响分析](/examples/analysis.md)展示了完整流程。
+
+## 实例方法
+
+Vue 通过组件 `ref`、React 通过 `handleRef` 获取 `GraphCanvasHandle`。调用 `captureView()` 读取快照，调用 `await restoreView(snapshot)` 恢复。只操作二维视角时，可用 `getCamera()` 读取中心坐标和缩放，`setCamera(null)` 恢复自动适配。参见[双框架代码和返回值](/guide/bookmarks.md#快照接口)。
 
 ## 切换时保留什么
 

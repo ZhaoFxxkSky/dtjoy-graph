@@ -135,14 +135,22 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function restoreGraph(data: StrataData, handle: import('dtjoy-graph/react/graph').GraphCanvasHandle |
+  import('dtjoy-graph/vue/graph').GraphCanvasHandle): Promise<boolean> {
+  const view: core.GraphViewSnapshot | null = handle.captureView()
+  if (!view) return Promise.resolve(false)
+  const camera: core.WorkspaceCamera | null = handle.getCamera()
+  handle.setCamera(camera)
+  return handle.restoreView(core.resolveGraphView(data, core.readGraphView(view)))
+}
 export function filterGraph(data: StrataData) {
   const filter: import('dtjoy-graph/headless').WorkspaceFilter = {
     roots:['pay','order'], direction:'incoming', maxHops:2, types:['api'], relationTypes:['call'],
   }
   const projection: core.WorkspaceFilterResult = core.filterWorkspace(data,filter)
   const onFilterChange = (next:core.WorkspaceFilter | null) => next?.roots
-  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data,filterable:true,filter,onFilterChange}
-  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data,filterable:true,filter,'onUpdate:filter':onFilterChange}
+  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data,bookmarks:true,filterable:true,filter,onFilterChange}
+  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data,bookmarks:{storageKey:'orders'},filterable:true,filter,'onUpdate:filter':onFilterChange}
   const flatReact: import('dtjoy-graph/react/workspace').WorkspaceCanvasProps = {data,projection}
   const flatVue: import('dtjoy-graph/vue/workspace').WorkspaceCanvasProps = {data,projection}
   return {react,vue,flatReact,flatVue,distance:projection.distances.get('order')}

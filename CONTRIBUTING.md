@@ -58,6 +58,8 @@ git diff --cached --stat
 ## Layout of the repository
 
 - `packages/core/src/` contains the engine, layout, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
+  - `graph-view/` owns JSON validation, graph reference reconciliation and the bookmark collection. Pass storage in explicitly so these modules also work in Node.
+  - `bindings/graph.ts` is the stable adapter entry. Keep browser interactions in `bindings/graph/`, with only `space.ts` and its dependencies behind the dynamic 3D import. Vue and React map props, events and camera coordinates to this shared controller.
 - `packages/react/src/` and `packages/vue/src/` implement each framework. Both depend on core via `workspace:*` and share its camera, state adapters and base CSS. Import across package boundaries only by exported package names.
 - `packages/workspace-image/src/` contains the standalone browser image exporter. It has no runtime dependencies.
 - Each package builds its own JS and declarations in its own `dist/`. Run `pnpm --filter @dtjoy-graph/vue... build` for Vue and its dependency. The root builds a separate compatibility archive from the same sources. Its declarations use relative paths so a single tarball still works.

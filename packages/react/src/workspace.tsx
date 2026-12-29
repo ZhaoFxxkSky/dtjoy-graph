@@ -1,7 +1,7 @@
 import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
   alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
-  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold,
+  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, readWorkspaceCamera, type WorkspaceCamera,
   cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
@@ -59,6 +59,8 @@ export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNo
 
 /** Commands use visible canvas coordinates. Controlled hosts receive onPositions. */
 export interface WorkspaceCanvasHandle {
+  getCamera(): WorkspaceCamera | null
+  setCamera(camera: WorkspaceCamera | null): void
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. False if unchanged. */
   align(command: WorkspaceAlignment, anchorId?: string): boolean
   /** Separate overlapping cards across the visible graph or within ids. Preview and read-only calls never commit.
@@ -547,6 +549,14 @@ function Scene(props: WorkspaceCanvasProps) {
     return commitMove(next)
   }
   useImperativeHandle(props.handleRef,()=>({
+    getCamera: () => view ? {
+      x: (size.x / 2 - view.x) / view.zoom, y: (size.y / 2 - view.y) / view.zoom, zoom: view.zoom,
+    } : null,
+    setCamera(value) {
+      const p = readWorkspaceCamera(value)
+      cancel()
+      setView(p ? { x: size.x / 2 - p.x * p.zoom, y: size.y / 2 - p.y * p.zoom, zoom: p.zoom } : undefined)
+    },
     align(command,anchorId) {
       const distribute = command === 'distributeX' || command === 'distributeY'
       const ids = [...activeIds].filter(id => !locked.has(id) || (!distribute && id === anchorId))

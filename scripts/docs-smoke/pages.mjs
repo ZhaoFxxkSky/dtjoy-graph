@@ -97,7 +97,8 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(18)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(19)
+  await expect(doc.locator('.example-tasks a[href$="guide/bookmarks.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/filtering.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/search.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/folding.html"]')).toHaveCount(1)
@@ -105,6 +106,30 @@ export async function exampleIndex(page) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function bookmarkGuide(page) {
+  const demo = page.locator('.bookmark-demo')
+  const button = name => demo.getByRole('button', {name, exact:true})
+  const summary = demo.locator('.summary')
+  await button('退款链路').click()
+  await expect(summary).toContainText('退款处理')
+  await button('视图收藏').click()
+  const input = demo.getByLabel('视图名称')
+  await input.fill('退款复核')
+  await button('保存').click()
+  await expect(button('恢复 退款复核')).toBeVisible()
+  await button('支付概览').click()
+  await expect(summary).toContainText('支付服务')
+  await button('视图收藏').click()
+  await button('恢复 退款复核').click()
+  await expect(input).toBeHidden()
+  await expect(summary).toContainText('退款处理')
+  await expect(demo.locator('.ec-node')).toHaveCount(3)
+  const code = page.locator('.vp-code-group').first()
+  await expect(code.locator('pre:visible')).toContainText('v-model:collapsed-ids')
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onCollapsedChange')
 }
 
 export async function filterGuide(page) {

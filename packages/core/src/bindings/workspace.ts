@@ -19,3 +19,4 @@ export { workspaceTokens, workspaceVariables, type WorkspaceTokens } from '../wo
 export { workspaceBusinessCard, workspaceBusinessText, type WorkspaceBusinessCard } from '../workspace-business.js'
 export type { NodeSpec, RelationSpec, StrataData } from '../types.js'
 export type { WorkspaceRouting, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle, WorkspacePosition, WorkspaceView } from '../workspace.js'
+export { readWorkspaceCamera, type WorkspaceCamera } from '../graph-view/camera.js'

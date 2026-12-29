@@ -37,6 +37,7 @@ const groups = [
     ['分组框','panel=frames','拖动框标题，一起移动组内节点','分组与复制','/guide/canvas-design.html#把交易入口放进一个框'],
   ] },
   { name:'导出与演示', items:[
+    ['视图收藏','/guide/bookmarks.html','收藏退款链路，切回全图后恢复选区和镜头','快照接口','/guide/bookmarks.html#快照接口'],
     ['小地图与导出','panel=edge&map=1','拖动视窗，下载透明背景的 PNG','图片导出','/guide/sharing.html#下载-png-或-svg'],
     ['交易演示','panel=edge&mode=present','用方向键切换节点，或自动播放','演示模式','/guide/sharing.html#逐个节点演示'],
   ] },

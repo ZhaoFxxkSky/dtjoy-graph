@@ -6,7 +6,7 @@ import { renderToString } from 'vue/server-renderer'
 import { GraphCanvas as ReactGraph } from 'dtjoy-graph/react/graph'
 import { GraphCanvas as VueGraph } from 'dtjoy-graph/vue/graph'
 import type { BaseNode, StrataData } from '../packages/core/src/types'
-import { advance, flight } from '../packages/core/src/bindings/graph-flight'
+import { advance, flight } from '../packages/core/src/bindings/graph/flight'
 import { supportsGraph } from '../packages/core/src/bindings/graph'
 
 const data: StrataData = {

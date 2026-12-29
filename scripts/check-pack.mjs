@@ -343,9 +343,12 @@ const placementBytes = sourceBytes(['workspace-placement'])
 // and the opt-in GraphCanvas combobox as independent modules.
 const searchBytes = sourceBytes(['search','workspace-locate'])
 const focusBytes = sourceBytes(['bindings/workspace-focus'])
-const finderBytes = sourceBytes(['bindings/graph-search'])
+const finderBytes = sourceBytes(['bindings/graph/search'])
 const filterBytes = sourceBytes(['workspace-filter'])
-const panelBytes = sourceBytes(['bindings/graph-filter'])
+const panelBytes = sourceBytes(['bindings/graph/filter', 'bindings/graph/popover'])
+const snapshotBytes = sourceBytes(['graph-view/camera', 'graph-view/snapshot'])
+const bookmarkBytes = sourceBytes(['graph-view/library', 'bindings/graph/bookmarks', 'bindings/graph/toolbar', 'bindings/graph/views'])
+if (!snapshotBytes || !bookmarkBytes) fail('Missing view snapshot or browser bookmark modules')
 if (!filterBytes || !panelBytes) fail('Missing workspace filter modules')
 if (!searchBytes || !focusBytes || !finderBytes) fail('Missing search or focus modules in build report')
 const foldBytes = sourceBytes(['workspace-fold'])
@@ -362,9 +365,11 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes, BASE_BYTES - 1_152],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes, BASE_BYTES - 1_152 + 128],
+  ['视图快照与镜头校验', snapshotBytes, 3_072],
+  ['视图收藏与恢复', bookmarkBytes, 7_680],
   ['节点筛选与多起点邻域', filterBytes, 2_048],
-  ['图内筛选面板', panelBytes, 6_400],
+  ['图内筛选与通用弹层', panelBytes, 6_400],
   ['节点搜索与路径定位', searchBytes, 3_584],
   ['镜头平滑定位', focusBytes, 1_280],
   ['图内搜索框', finderBytes, 4_608],
@@ -378,12 +383,12 @@ for (const [name, size, limit] of [
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes, WORKSPACE_BYTES + FOLD_ADAPTER_BYTES + 512 + 512],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes, 16_384 + 1_536 + 2_048],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes, 16_384 + 1_536 + 2_048 + 1_536],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes, VUE_WORKSPACE_BYTES + FOLD_ADAPTER_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
-  ['Vue 小地图', minimapBytes, VUE_MINIMAP_BYTES],
+  ['Vue 小地图和镜头', minimapBytes, VUE_MINIMAP_BYTES + 384],
   [IMAGE, bytesOf(runtime.get(IMAGE) ?? []), IMAGE_BYTES],
 ]) {
   console.log(`  ${name} 预算 ${size} / ${limit} 字节`)
@@ -442,7 +447,7 @@ for (const f of dts) {
 
 // 4c. 公开入口的声明里没有汉字（注释也算：编辑器悬停显示的就是注释）。dtjoy-graph/internals 和只在内部用的文件不查
 const PUBLIC_DTS = [
-  ...GRAPH_ENTRIES, 'bindings/graph',
+  ...GRAPH_ENTRIES, 'bindings/graph', 'bindings/graph/types', 'graph-view/camera', 'graph-view/snapshot',
   'ripple/index', 'analysis', 'editor', 'workspace', 'workspace-history', 'workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',
   ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',

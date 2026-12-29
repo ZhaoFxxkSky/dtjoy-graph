@@ -1,10 +1,10 @@
-import { Strata } from '../engine/index.js'
-import type { StrataView } from '../engine/types.js'
-import { isFatal } from '../resolve.js'
-import { foldWorkspace } from '../workspace-fold.js'
-import { DARK, LIGHT } from '../theme.js'
-import type { GraphFrame, GraphPhase } from './graph.js'
-import { advance, cardCenters, flight } from './graph-flight.js'
+import { Strata } from '../../engine/index.js'
+import type { StrataView } from '../../engine/types.js'
+import { isFatal } from '../../resolve.js'
+import { foldWorkspace } from '../../workspace-fold.js'
+import { DARK, LIGHT } from '../../theme.js'
+import type { GraphFrame, GraphPhase } from './types.js'
+import { advance, cardCenters, flight } from './flight.js'
 
 interface Events {
   phase(phase: GraphPhase): void
@@ -13,7 +13,8 @@ interface Events {
   fail(error: unknown): void
 }
 export interface Space {
-  update(frame: GraphFrame, restore?: StrataView): void
+  update(frame: GraphFrame, restore?: Partial<StrataView>): void
+  setCamera(camera: StrataView['camera'] | null): void
   capture(): StrataView
   focus(id: string): void
   reset(): void
@@ -31,7 +32,7 @@ function projectBranches(frame: GraphFrame) {
 
 /** Loaded only for the first spatial request. Layout is synchronous for workspace-sized graphs. */
 export function mountSpace(root: HTMLElement, space: HTMLElement, initial: GraphFrame,
-  snapshot: StrataView | undefined, events: Events): Space {
+  snapshot: Partial<StrataView> | undefined, events: Events): Space {
   let frame = initial
   let progress = 0
   let endView: StrataView
@@ -169,6 +170,10 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     })
     return {
       capture: () => renderer.projectFrame && endView ? endView : engine.view,
+      setCamera(camera) {
+        if (camera) engine.setView({ camera })
+        else engine.shot('overview', { duration: 0 })
+      },
       reset() { if (!renderer.projectFrame) engine.shot('overview') },
       focus(id) { if (!renderer.projectFrame) engine.fitNodes([id]) },
       update(next,restore) {

@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.36.0-alpha.0 · local preview
+
+- Save and restore named GraphCanvas views across 2D and 3D in Vue and React. Bookmarks stay in memory unless a storage key is provided.
+- Capture filters, selection, folded branches and both cameras through GraphCanvasHandle. Validate snapshots and reconcile deleted references with the headless helpers.
+- Keep browser interactions under the shared graph binding and retain the existing package entry points.
+
 ## 0.35.0-alpha.0 · local preview
 
 - Enable `filterable` on GraphCanvas for a shared Vue and React toolbar. Combine node and relation filters, isolate multiple selections, and inspect their upstream or downstream neighbors in 2D and 3D.

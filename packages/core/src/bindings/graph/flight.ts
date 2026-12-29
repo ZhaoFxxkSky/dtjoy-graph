@@ -1,5 +1,5 @@
 import { Spherical, Vector3, type PerspectiveCamera } from 'three'
-import type { RendererBase } from '../renderer/index.js'
+import type { RendererBase } from '../../renderer/index.js'
 
 export type ScreenPoints = Map<string, { x: number; y: number }>
 

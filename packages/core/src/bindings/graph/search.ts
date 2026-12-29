@@ -1,7 +1,7 @@
-import { searchNodes, type SearchHit } from '../search.js'
-import { foldWorkspace } from '../workspace-fold.js'
-import { locateWorkspaceNode, type WorkspaceLocation } from '../workspace-locate.js'
-import type { GraphFrame } from './graph.js'
+import { searchNodes, type SearchHit } from '../../search.js'
+import { foldWorkspace } from '../../workspace-fold.js'
+import { locateWorkspaceNode, type WorkspaceLocation } from '../../workspace-locate.js'
+import type { GraphFrame } from './types.js'
 
 let sequence = 0
 

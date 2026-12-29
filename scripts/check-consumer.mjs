@@ -560,6 +560,9 @@ try {
     assert.equal(isolated.distances.get('a'),1)
     assert.deepEqual(isolated.hiddenIds,[])
     assert.deepEqual(core.filterWorkspace(data,{roots:['a'],maxHops:0}).hiddenIds,['b'])
+    const view = headless.readGraphView({kind:'dtjoy-graph/view',version:1,mode:'2d',selectedIds:['a','missing'],
+      collapsedIds:null,edgeId:null,filter:null,camera2d:null,camera3d:null})
+    assert.deepEqual(core.resolveGraphView(data,view).selectedIds,['a'])
     const portable = createImpactReport(data, {root:'b',direction:'incoming',types:['reads']}, 'fixture', 'a')
     assert.deepEqual(readImpactReport(JSON.parse(JSON.stringify(portable)), data, 'fixture').result, report)
     const { resolved, issues } = resolve(data)

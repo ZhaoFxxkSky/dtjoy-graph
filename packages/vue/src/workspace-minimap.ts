@@ -1,6 +1,7 @@
 import { computed, h, shallowRef, watchPostEffect, type Ref } from 'vue'
 import {
   arrowStep, animateWorkspaceFocus, type WorkspaceFocusOptions, type RelationSpec, type WorkspacePosition as Point,
+  readWorkspaceCamera, type WorkspaceCamera,
 } from '@dtjoy-graph/core/workspace'
 
 type View = Point & { w: number; h: number }
@@ -64,6 +65,23 @@ export function useWorkspaceNavigation({ svg, enabled, positions, initial, width
     if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(w) && Number.isFinite(h)) {
       camera.value = { x: p.x - w / 2, y: p.y - h / 2, w, h }
     }
+  }
+  function scale(v: View) {
+    const rect = svg.value?.getBoundingClientRect()
+    return rect ? Math.min(rect.width / v.w, rect.height / v.h) : 0
+  }
+  function getCamera(): WorkspaceCamera | null {
+    const v = camera.value
+    const zoom = v && scale(v)
+    return v && zoom ? { ...center(v), zoom } : null
+  }
+  function setCamera(value: WorkspaceCamera | null) {
+    const p = readWorkspaceCamera(value)
+    if (!p) return fit()
+    const base = initial.value, ratio = scale(base) / p.zoom
+    if (!ratio) return
+    stop()
+    locate(p, base.w * ratio, base.h * ratio)
   }
   function zoom(factor: number) {
     if (!Number.isFinite(factor) || factor <= 0 || !positions.value.size) return
@@ -184,5 +202,5 @@ export function useWorkspaceNavigation({ svg, enabled, positions, initial, width
     ])
   }
 
-  return { camera, view, fit, zoom, focusNode, minimap }
+  return { camera, view, fit, zoom, focusNode, minimap, getCamera, setCamera }
 }

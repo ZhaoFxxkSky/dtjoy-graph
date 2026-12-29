@@ -32,6 +32,7 @@ if (filterable) {
   for (const edge of data.relations) edge.type ??= 'call'
 }
 const shared = {
+  bookmarks: query.has('persist') ? { storageKey: 'fixture' } : query.has('bookmarks'),
   data, filterable, readOnly:false, light:true, pathIds:['a', 'b'],
   ...(search && {search:{from:'a'}}),
   ...(fold && {layout:{mode:'tree' as const, root:'a'},routing:'smart' as const}),

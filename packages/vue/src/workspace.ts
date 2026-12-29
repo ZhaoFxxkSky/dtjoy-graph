@@ -3,7 +3,7 @@ import {
   type ComponentPublicInstance, type PropType, type PublicProps, type VNode,
 } from 'vue'
 import {
-  pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace,
+  pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, type WorkspaceCamera,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard,
@@ -26,6 +26,8 @@ export type {
 } from '@dtjoy-graph/core/workspace'
 
 export interface WorkspaceCanvasHandle {
+  getCamera(): WorkspaceCamera | null
+  setCamera(camera: WorkspaceCamera | null): void
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. */
   align(command: WorkspaceAlignment, anchorId?: string): boolean
   /** Separate visible cards, respecting position locks. Preview and read-only calls only return a plan. */
@@ -439,7 +441,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     const initial = computed(() => fitFrames(
       fit(positions.value, props.showEdges && props.data.nodes.some(node => !!node.ports), smart.value?.lines), frames.value))
-    const { camera, view, fit: reset, zoom, focusNode, minimap } = useWorkspaceNavigation({
+    const { camera, view, fit: reset, zoom, focusNode, minimap, getCamera, setCamera } = useWorkspaceNavigation({
       svg, initial, positions, width, height, cancel, enabled: () => props.minimap,
     })
     const active = computed(() => {
@@ -566,7 +568,7 @@ export const WorkspaceCanvas = defineComponent({
       return result
     }
     expose({ align, resolveOverlaps, getRoutingReport, getPositions: () => copyPositions(draft.value ?? positions.value),
-      fit: reset, zoom, focusNode })
+      fit: reset, zoom, focusNode, getCamera, setCamera })
     // Some browsers follow the keyboard shortcut with a native contextmenu.
     // A fresh pointerdown always starts a distinct interaction.
     let keyboardMenuUntil = -Infinity

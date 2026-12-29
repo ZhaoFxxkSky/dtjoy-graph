@@ -429,30 +429,45 @@
 .dg-graph>.ec-surface, .dg-graph>.dg-space { position:absolute; inset:0; min-height:0 }
 .dg-graph>.dg-space { z-index:1; opacity:0; overflow:hidden }
 .dg-graph>.dg-space[inert] { pointer-events:none }
-.dg-graph>.dg-filter ~ :is(.ec-surface,.dg-space) { top:var(--dg-bar); height:calc(100% - var(--dg-bar)) }
-.dg-graph>.dg-filter ~ :is(.dg-modes,.dg-search) { top:calc(var(--dg-bar) + 12px) }
-.dg-graph>.dg-filter ~ .dg-note { top:calc(var(--dg-bar) + 60px) }
-.dg-filter {
+.dg-graph>.dg-toolbar ~ :is(.ec-surface,.dg-space) { top:var(--dg-bar); height:calc(100% - var(--dg-bar)) }
+.dg-graph>.dg-toolbar ~ :is(.dg-modes,.dg-search) { top:calc(var(--dg-bar) + 12px) }
+.dg-graph>.dg-toolbar ~ .dg-note { top:calc(var(--dg-bar) + 60px) }
+.dg-toolbar {
   position:absolute; z-index:4; inset:0 0 auto; height:var(--dg-bar); box-sizing:border-box; padding:0 10px;
-  display:flex; align-items:center; gap:6px; border-bottom:1px solid var(--dg-border);
+  display:flex; align-items:center; gap:6px; border-bottom:1px solid var(--dg-border); container-type:inline-size;
   background:var(--dg-paper); color:var(--dg-text); font-size:12px;
 }
-.dg-filter button, .dg-filter select, .dg-filter input[type=search] {
+.dg-filter { display:flex; align-items:center; gap:6px; flex:1; min-width:0 }
+.dg-bookmarks { margin-left:auto }
+.dg-toolbar button, .dg-filter select, .dg-filter input[type=search], .dg-bookmark-panel input {
   box-sizing:border-box; border:1px solid var(--dg-border); border-radius:7px;
   padding:5px 9px; color:inherit; background:var(--dg-paper); font:inherit; cursor:pointer; line-height:1.5;
 }
-.dg-filter button:disabled, .dg-filter select:disabled { opacity:.55; cursor:default }
-.dg-filter button:is([aria-pressed=true],[data-active],.dg-apply) { background:var(--dg-accent); color:white; border-color:transparent }
-.dg-filter button:enabled:hover { border-color:currentColor }
-.dg-filter :is(button,input,select):focus-visible { outline:2px solid var(--dg-text); outline-offset:1px }
+.dg-toolbar button:disabled, .dg-filter select:disabled { opacity:.55; cursor:default }
+.dg-toolbar button:is([aria-pressed=true],[data-active],.dg-apply) { background:var(--dg-accent); color:white; border-color:transparent }
+.dg-toolbar button:enabled:hover { border-color:currentColor }
+.dg-toolbar :is(button,input,select):focus-visible { outline:2px solid var(--dg-text); outline-offset:1px }
 .dg-filter>span { margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap }
-.dg-filter-panel {
+.dg-bookmark-panel, .dg-filter-panel {
   display:flex; flex-direction:column; position:absolute; top:calc(100% + 5px); left:8px; outline:none;
   width:min(376px,calc(100% - 16px)); box-sizing:border-box; max-height:calc(var(--dg-panel-height, 360px) - 60px);
   border:1px solid var(--dg-border); border-radius:12px; background:var(--dg-paper);
   box-shadow:0 12px 32px #0b203228; text-align:left; font-size:13px;
 }
-.dg-filter [hidden] { display:none }
+.dg-toolbar [hidden] { display:none }
+.dg-bookmark-panel { left:auto; right:8px; width:min(320px,calc(100% - 16px)); padding:12px; overflow:auto; overscroll-behavior:contain }
+.dg-bookmark-panel>div:first-child, .dg-bookmark-panel>div>div { display:flex; align-items:center; gap:8px }
+.dg-bookmark-panel>div>div { margin-top:8px }
+.dg-bookmark-panel input, .dg-bookmark-panel>div>div>button:first-child { flex:1; min-width:0 }
+.dg-bookmark-panel input { cursor:text }
+.dg-bookmark-panel>div>div>button:first-child { text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dg-bookmark-panel span, .dg-bookmark-panel>div:last-child { font-size:12px; opacity:.8 }
+.dg-bookmark-panel>div:last-child, .dg-bookmark-panel [role=status]:not(:empty) { margin-top:8px }
+@container (max-width:430px) {
+  .dg-filter:has(+.dg-bookmarks)>span { display:none }
+  .dg-toolbar button { padding-inline:5px }
+  .dg-filter { gap:3px }
+}
 .dg-filter-panel>div:first-child { padding:14px; overflow:auto; overscroll-behavior:contain }
 .dg-filter input[type=search] { width:100%; padding:7px 10px; cursor:text }
 .dg-filter input::placeholder { color:inherit; opacity:.7 }
@@ -465,8 +480,8 @@
 .dg-filter-footer { display:flex; align-items:center; gap:6px; padding:10px 12px; border-top:1px solid var(--dg-border) }
 .dg-filter-footer span { margin-right:auto; font-size:12px }
 @media(max-width:480px) {
-  .dg-filter { padding:0 6px; gap:4px }
-  .dg-filter button { padding:5px 7px }
+  .dg-toolbar { padding:0 6px; gap:4px }
+  .dg-toolbar button { padding:5px 7px }
 }
 .dg-graph .ec-node[data-path] .ec-card { stroke:var(--ec-accent); stroke-width:2 }
 .dg-graph [data-located] .ec-edge[data-path] { --ec-paint:var(--ec-accent) }

@@ -138,3 +138,5 @@ export {
   type CycleOptions,
   type AnalysisImpactQuery,
 } from './analysis.js'
+export { readGraphView, resolveGraphView, type GraphViewSnapshot } from './graph-view/snapshot.js'
+export type { WorkspaceCamera } from './graph-view/camera.js'

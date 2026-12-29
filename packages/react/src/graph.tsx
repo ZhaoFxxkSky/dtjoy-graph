@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  attachGraph, filterWorkspace, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
+  attachGraph, filterWorkspace, graphText, supportsGraph, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
 import { WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps } from './workspace.js'
 
-export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
-export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
+export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandle {}
+export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
+export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'|'handleRef'>, GraphOptions {
+  handleRef?: Ref<GraphCanvasHandle> | RefObject<WorkspaceCanvasHandle | null>
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
 }
@@ -13,16 +15,21 @@ export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps) {
   const { mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
-    className, style, handleRef, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
+    className, style, handleRef, bookmarks, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
+  const controller = useRef<ReturnType<typeof attachGraph> | undefined>(undefined)
   const bind = useCallback((value: WorkspaceCanvasHandle | null) => {
     canvas.current = value
-    if (typeof handleRef === 'function') return handleRef(value)
-    if (handleRef) handleRef.current = value
+    const handle: GraphCanvasHandle | null = value && {
+      ...value,
+      captureView: () => controller.current?.captureView() ?? null,
+      restoreView: view => controller.current?.restoreView(view) ?? Promise.resolve(false),
+    }
+    if (typeof handleRef === 'function') return handleRef(handle)
+    if (handleRef) handleRef.current = handle
   }, [handleRef])
   const root = useRef<HTMLDivElement>(null)
   const space = useRef<HTMLDivElement>(null)
-  const controller = useRef<ReturnType<typeof attachGraph> | undefined>(undefined)
   const [local, setLocal] = useState<GraphMode>('2d')
   const [phase, setPhase] = useState<GraphPhase>('2d')
   const [failed, setFailed] = useState(false)
@@ -33,12 +40,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const text = graphText(props.locale)
   const [localFilter, setFilter] = useState<WorkspaceFilter | null>(null)
   const supported = supportsGraph(props.data)
-  const filter = supported ? controlledFilter === undefined ? filterable ? localFilter : null : controlledFilter : null
+  const filter = supported ? controlledFilter === undefined ? localFilter : controlledFilter : null
   const filterKey = JSON.stringify(filter)
   const projection = useMemo(() => filter ? filterWorkspace(props.data,filter) : undefined, [props.data,filterKey])
   const data = projection?.data ?? props.data
   const available = supportsGraph(data)
-  const wanted = available ? mode ?? local : '2d'
+  const requested = mode ?? local
+  const displayed = available ? requested : '2d'
 
   function choose(next: GraphMode) {
     setFailed(false)
@@ -54,6 +62,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
     props.onEdge?.(id)
   }
   const handlers = {
+    choose,
+    selection(ids: string[], edgeId: string | null) {
+      if (edgeId === null) select(ids)
+      else edge(edgeId)
+    },
     reveal(ids: string[]) {
       props.onCollapsedChange?.(ids)
       return !!props.onCollapsedChange
@@ -69,6 +82,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => { callbacks.current = handlers })
   useEffect(() => {
     const graph = attachGraph(root.current!, space.current!, {
+      choose: mode => callbacks.current.choose(mode),
+      selection: (ids, edgeId) => callbacks.current.selection(ids, edgeId),
+      getCamera: () => canvas.current?.getCamera() ?? null,
+      setCamera: camera => canvas.current?.setCamera(camera),
       reveal: ids => callbacks.current.reveal(ids),
       focus: (id,duration) => canvas.current?.focusNode(id,{duration}) ?? false,
       phase: setPhase,
@@ -83,25 +100,28 @@ export function GraphCanvas(props: GraphCanvasProps) {
   }, [])
   useEffect(() => {
     controller.current?.update({
-      mode: wanted, data, source:props.data, selectedIds, edgeId, light: props.light ?? false,
+      mode: requested, data, source:props.data, selectedIds, edgeId, light: props.light ?? false,
       filterable, filter, onFilterChange(next) {
         if (controlledFilter === undefined) setFilter(next)
         onFilterChange?.(next)
       },
-      collapsedIds:filter ? [] : props.collapsedIds, search, onLocate,
+      bookmarks, collapsedIds:props.collapsedIds, search, onLocate,
       locale: props.locale, layerColors: props.tokens?.layerColors, transition, pathIds, spatialLayout,
     })
   })
 
   return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
     style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
-    {filterable && supported && <div className="dg-filter" />}
+    {(filterable || bookmarks) && supported && <div className="dg-toolbar">
+      {filterable && <div className="dg-filter" />}
+      {bookmarks && <div className="dg-bookmarks" />}
+    </div>}
     <WorkspaceCanvas {...workspace} projection={projection} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
     <div className="dg-space" ref={space} />
     {search && available && <div className="dg-search" />}
     {!hideModeControls && <div className="dg-modes" role="group" aria-label={text.group}>
-      <button type="button" aria-label={text.flat} aria-pressed={wanted === '2d'} onClick={() => choose('2d')}>2D</button>
-      <button type="button" aria-label={text.space} aria-pressed={wanted === '3d'} disabled={!available} onClick={() => choose('3d')}>3D</button>
+      <button type="button" aria-label={text.flat} aria-pressed={displayed === '2d'} onClick={() => choose('2d')}>2D</button>
+      <button type="button" aria-label={text.space} aria-pressed={displayed === '3d'} disabled={!available} onClick={() => choose('3d')}>3D</button>
     </div>}
     {!hideModeControls && phase === '3d' &&
       <button type="button" className="dg-reset" onClick={() => controller.current?.reset()}>{text.reset}</button>}

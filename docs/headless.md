@@ -24,6 +24,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `extractNeighborhood(data, query)` | [Find a neighborhood](#neighborhoods) and return a renderable v2 graph. |
 | `searchNodes(data, options?)` | [Search nodes](#search-nodes) by id or name and filter by layer and type. |
 | `locateWorkspaceNode(data, id, options?)` | Find the ancestors to expand for a node and its shortest path. |
+| `readGraphView(value)` / `resolveGraphView(data, value)` | Validate and copy a versioned GraphCanvas view. The second function also removes stale references without widening an empty neighborhood. |
 | `filterWorkspace(data, filter?)` | Filter by `query`, `layers`, `types` and `relationTypes`, then traverse from optional `roots` using `direction` and `maxHops`. Returns the induced graph in source order, `hiddenIds` and minimum `distances` from the eligible roots. |
 | `createGraphEditor(data, options?)` | [Edit a graph](#edit-a-graph) with validation, batch updates, undo and redo. |
 | `createGraphWorkspace(data, view?)`, `readGraphWorkspace(input)` | [Save and reopen a workspace](#save-and-reopen-a-workspace) with graph data, card positions, styles, frames and canvas settings. |

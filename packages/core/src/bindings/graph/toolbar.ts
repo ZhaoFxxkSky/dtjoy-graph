@@ -1,0 +1,32 @@
+import { attachBookmarks } from './bookmarks.js'
+import { attachGraphFilter } from './filter.js'
+import type { GraphFrame, GraphViewHandle } from './types.js'
+
+export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
+  let filter: ReturnType<typeof attachGraphFilter> | undefined
+  let bookmarks: ReturnType<typeof attachBookmarks> | undefined
+  function sync(frame: GraphFrame) {
+    const bar = frame.filterable && root.querySelector<HTMLElement>('.dg-filter')
+    if (bar) {
+      if (!filter) filter = attachGraphFilter(bar, frame)
+      else filter.sync(frame)
+    } else if (filter) {
+      filter.dispose()
+      filter = undefined
+    }
+    const host = frame.bookmarks && root.querySelector<HTMLElement>('.dg-bookmarks')
+    const key = typeof frame.bookmarks === 'object' ? frame.bookmarks?.storageKey : undefined
+    if (bookmarks && (bookmarks.host !== host || bookmarks.key !== key)) {
+      bookmarks.dispose()
+      bookmarks = undefined
+    }
+    if (host) {
+      bookmarks ??= attachBookmarks(host, key, views)
+      bookmarks.sync(frame.locale)
+    }
+  }
+  return { sync, dispose() {
+    filter?.dispose()
+    bookmarks?.dispose()
+  } }
+}

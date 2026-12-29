@@ -60,6 +60,7 @@ demo/src/workspace.css
 demo/vite.config.ts
 docs/.vitepress/config.mts
 docs/.vitepress/demos/AnalysisDemo.vue
+docs/.vitepress/demos/BookmarkDemo.vue
 docs/.vitepress/demos/CanvasDemo.vue
 docs/.vitepress/demos/CommerceGraph.vue
 docs/.vitepress/demos/FilterDemo.vue
@@ -138,6 +139,7 @@ docs/examples/sync.md
 docs/getting-started.md
 docs/getting-started.zh-CN.md
 docs/guide/arrange.md
+docs/guide/bookmarks.md
 docs/guide/business-cards.md
 docs/guide/canvas-design.md
 docs/guide/choosing.md
@@ -299,11 +301,17 @@ packages/core/package.json
 packages/core/src/analysis.ts
 packages/core/src/audit/compute.ts
 packages/core/src/audit/index.ts
-packages/core/src/bindings/graph-filter.ts
-packages/core/src/bindings/graph-flight.ts
-packages/core/src/bindings/graph-search.ts
-packages/core/src/bindings/graph-space.ts
 packages/core/src/bindings/graph.ts
+packages/core/src/bindings/graph/bookmarks.ts
+packages/core/src/bindings/graph/controller.ts
+packages/core/src/bindings/graph/filter.ts
+packages/core/src/bindings/graph/flight.ts
+packages/core/src/bindings/graph/popover.ts
+packages/core/src/bindings/graph/search.ts
+packages/core/src/bindings/graph/space.ts
+packages/core/src/bindings/graph/toolbar.ts
+packages/core/src/bindings/graph/types.ts
+packages/core/src/bindings/graph/views.ts
 packages/core/src/bindings/overview-camera.ts
 packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/store.ts
@@ -333,6 +341,9 @@ packages/core/src/engine/stage.ts
 packages/core/src/engine/transition.ts
 packages/core/src/engine/types.ts
 packages/core/src/engine/view.ts
+packages/core/src/graph-view/camera.ts
+packages/core/src/graph-view/library.ts
+packages/core/src/graph-view/snapshot.ts
 packages/core/src/headless.ts
 packages/core/src/impact-badges.ts
 packages/core/src/impact-diff.ts
@@ -517,6 +528,7 @@ tests/engine/plugins.test.ts
 tests/engine/styling.test.ts
 tests/explorer-data.test.ts
 tests/fixtures/small.ts
+tests/graph-view.test.ts
 tests/graph.test.tsx
 tests/group-collapse.test.ts
 tests/groups.test.ts

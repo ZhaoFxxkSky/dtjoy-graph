@@ -31,6 +31,7 @@ const guide = [
     page('折叠与展开节点','guide/folding'),
     page('搜索与定位','guide/search'),
     page('筛选与隔离子图','guide/filtering'),
+    page('视图收藏与快照','guide/bookmarks'),
   ]},
   { text:'连线与分组', items:[
     page('端口与连线规则','guide/connections'), page('多端口与改接','guide/ports'),

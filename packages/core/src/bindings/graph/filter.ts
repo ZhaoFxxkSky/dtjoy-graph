@@ -1,6 +1,7 @@
-import { pickText } from '../locale.js'
-import { filterWorkspace, type WorkspaceFilter } from '../workspace-filter.js'
-import type { GraphFrame } from './graph.js'
+import { toolbarPopover } from './popover.js'
+import { pickText } from '../../locale.js'
+import { filterWorkspace, type WorkspaceFilter } from '../../workspace-filter.js'
+import type { GraphFrame } from './types.js'
 
 type ListKey = 'layers' | 'types' | 'relationTypes'
 
@@ -26,8 +27,8 @@ export function attachGraphFilter(host: HTMLElement, initial: GraphFrame) {
   count.setAttribute('role','status')
   const panel = doc.createElement('div')
   panel.className = 'dg-filter-panel'
-  panel.tabIndex = -1
-  panel.setAttribute('role','group')
+  const popover = toolbarPopover(host, open, panel)
+  const { dismiss } = popover
   const fields = doc.createElement('div')
   const footer = doc.createElement('div')
   footer.className = 'dg-filter-footer'
@@ -36,14 +37,6 @@ export function attachGraphFilter(host: HTMLElement, initial: GraphFrame) {
   panel.append(fields,footer)
   host.replaceChildren(open,isolate,count,restore,panel)
 
-  function dismiss() {
-    panel.hidden = true
-    open.setAttribute('aria-expanded','false')
-    doc.removeEventListener('pointerdown',outside,true)
-  }
-  function outside(e: Event) {
-    if (!host.contains(e.target as Node)) dismiss()
-  }
   function commit(filter: WorkspaceFilter | null) {
     dismiss()
     open.focus({preventScroll:true})
@@ -134,7 +127,6 @@ export function attachGraphFilter(host: HTMLElement, initial: GraphFrame) {
   }
   function edit() {
     draft = { ...frame.filter }
-    panel.style.setProperty('--dg-panel-height',host.parentElement!.clientHeight+'px')
     const {source,locale} = frame
     fields.replaceChildren()
     const input = doc.createElement('input')
@@ -163,24 +155,8 @@ export function attachGraphFilter(host: HTMLElement, initial: GraphFrame) {
     }
     footer.replaceChildren(matches,button(text('取消','Cancel'),() => { dismiss(); open.focus() }),apply)
     preview()
-    panel.hidden = false
-    open.setAttribute('aria-expanded','true')
-    doc.addEventListener('pointerdown',outside,true)
-    const touch = doc.defaultView?.matchMedia?.('(pointer: coarse)').matches
-    const target = touch ? panel : input
-    target.focus({preventScroll:true})
+    popover.show(input)
   }
-  host.onkeydown = e => {
-    if (e.key !== 'Escape' || panel.hidden) return
-    e.stopPropagation()
-    e.preventDefault()
-    dismiss()
-    open.focus()
-  }
-  function focusOut(e: FocusEvent) {
-    if (e.relatedTarget && !host.contains(e.relatedTarget as Node)) dismiss()
-  }
-  host.addEventListener('focusout',focusOut)
   function sync(next: GraphFrame) {
     if (frame.source !== next.source || frame.locale !== next.locale || frame.data !== next.data) dismiss()
     frame = next
@@ -196,12 +172,6 @@ export function attachGraphFilter(host: HTMLElement, initial: GraphFrame) {
     restore.hidden = !frame.filter
     open.toggleAttribute('data-active',!!frame.filter)
   }
-  dismiss()
   sync(initial)
-  return { sync, dispose() {
-    dismiss()
-    host.onkeydown = null
-    host.removeEventListener('focusout',focusOut)
-    host.replaceChildren()
-  } }
+  return { sync, dispose: popover.dispose }
 }
