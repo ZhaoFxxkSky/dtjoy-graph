@@ -5,6 +5,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { recordEvidence } from './release-check/evidence.mjs'
 import { base, dist } from './docs-smoke/paths.mjs'
 import {
   home, choosing, exampleIndex, reference, strata, canvas, graph, overview, analysis, sync, layout, folding,
@@ -79,7 +80,8 @@ try {
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
   })
-  for (const width of [1366, 375]) {
+  const widths = [1366, 375]
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 850 })
     for (const [path, check] of Object.entries(checks)) {
       const url = origin + base + (path ? path + '.html' : '')
@@ -116,6 +118,9 @@ try {
   await page.locator('.case-stage [data-node-id="price"]').click()
   await expect(page.locator('.case-focus')).toContainText('计价服务')
   assert.deepEqual(errors, [], 'WebGL fallback')
+  recordEvidence('docs-browser', {
+    base, browserVersion: browser.version(), widths, pagesPerWidth: Object.keys(checks).length, webglFallback: true,
+  })
   console.log('Documentation smoke checks passed at desktop and mobile widths, including WebGL fallback')
 } finally {
   try {

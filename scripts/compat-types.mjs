@@ -12,6 +12,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { recordEvidence } from './release-check/evidence.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const { devDependencies } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
@@ -90,7 +91,7 @@ minimumReleaseAgeExclude:
   - '@kgdiff/scene@0.12.3'
 `)
   process.stdout.write(`安装 @types/three ${three} …`)
-  run('pnpm', ['install', '--ignore-scripts', '--no-frozen-lockfile'], dir)
+  run('pnpm', ['install', '--ignore-scripts', '--no-frozen-lockfile', ...(process.argv.includes('--offline') ? ['--offline'] : [])], dir)
   console.log(' 好了')
   for (const file of CHECKS) copyFileSync(join(ROOT, 'scripts/pack-types', file), join(dir, file))
   writeFileSync(join(dir, 'control.ts'), CONTROL)
@@ -142,4 +143,5 @@ for (const r of failed) {
   console.log(`\nTS ${r.ts} × @types/three ${r.three} × ${r.mode}${r.blockedBy ? '（对照文件复现 ' + r.blockedBy + ' 声明问题）' : ''}：`)
   for (const e of r.errors) console.log(`  ${e}`)
 }
-process.exit(failed.some((r) => !r.blockedBy) ? 1 : 0)
+recordEvidence('declarations', results.map(({ ts, three, mode, ok }) => ({ typescript: ts, typesThree: three, mode, ok })))
+process.exit(failed.some((r) => !r.blockedBy || process.argv.includes('--strict')) ? 1 : 0)

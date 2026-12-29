@@ -5,5 +5,13 @@ import { sourceAliases } from './scripts/source-entries.ts'
 export default defineConfig({
   resolve: { alias: sourceAliases },
   // 回放的测试要扫完整条时间轴，机器忙的时候 5 秒不够：放宽到 20 秒，免得偶发超时
-  test: { css: { include: [/workspace\.css/] }, include: ['tests/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
+  test: {
+    css: { include: [/workspace\.css/] },
+    include: ['tests/**/*.test.{ts,tsx}'],
+    testTimeout: 20_000,
+    ...(process.env.DTJOY_RELEASE_STEP === 'build-and-test' && {
+      reporters: ['default', 'json'],
+      outputFile: { json: 'artifacts/build-and-test.json' },
+    }),
+  },
 })

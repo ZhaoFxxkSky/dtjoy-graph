@@ -10,7 +10,7 @@ const inRepo = existsSync(join(root, '.git'))
 const staged = process.argv.includes('--staged')
 const review = process.argv.includes('--git') || staged
 const forbidden = /(^|\/)(?:\.\.?|\.env[^/]*|\.npmrc|\.git|\.local|dist|artifacts|node_modules|testData|test-results|__MACOSX|authorization\.ts)(\/|$)/i
-const generated = /^docs\/public\/(?:downloads|previews|source)\/|\.(?:tgz|tsbuildinfo|log|local|pem|key|pfx|p12)$/i
+const generated = /^docs\/(?:public\/(?:downloads|previews|source)|\.vitepress\/(?:\.temp|cache))\/|\.(?:tgz|tsbuildinfo|log|local|pem|key|pfx|p12)$/i
 
 function sourceFiles() {
   const files = new Set()

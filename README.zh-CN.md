@@ -25,15 +25,12 @@
 pnpm add dtjoy-graph three@0.187.0
 ```
 
-下面的 Vue 组件用两层数据表示支付服务写入流水表。React 版和带选择事件的完整示例见[快速开始](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html)。
+Vue 和 React 使用同一份数据。将下面的内容保存为 `data.ts`，然后选择与你的项目对应的组件。
 
-```vue
-<script setup lang="ts">
+```ts
 import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceCanvas } from 'dtjoy-graph/vue/workspace'
-import 'dtjoy-graph/vue/workspace.css'
 
-const data: StrataData = {
+export const data: StrataData = {
   version: 2,
   layers: [{ id: 'service', name: '服务' }, { id: 'db', name: '数据表' }],
   nodes: [
@@ -42,12 +39,35 @@ const data: StrataData = {
   ],
   relations: [{ id: 'write', source: 'pay', target: 'ledger', label: '写入' }],
 }
+```
+
+### Vue
+
+```vue
+<script setup lang="ts">
+import { WorkspaceCanvas } from 'dtjoy-graph/vue/workspace'
+import 'dtjoy-graph/vue/workspace.css'
+import { data } from './data'
 </script>
 
 <template>
   <WorkspaceCanvas :data="data" locale="zh-CN" light style="height: 360px" />
 </template>
 ```
+
+### React
+
+```tsx
+import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
+import 'dtjoy-graph/react/workspace.css'
+import { data } from './data'
+
+export default function App() {
+  return <WorkspaceCanvas data={data} locale="zh-CN" light style={{ height: 360 }} />
+}
+```
+
+需要编辑图时，可使用 [GraphCanvas](docs/components/graph.md) 和[工作区编辑器](docs/guide/graph-containers.md#统一撤销与重做)。一次撤销能同时恢复容器归属和成员坐标。
 
 ## 按需选择分包
 
@@ -80,7 +100,9 @@ pnpm docs:dev
 
 `pnpm dev` 启动独立演示应用。`pnpm check` 检查类型、单元测试、打包结果和示例。合并到 `main` 后，GitHub Actions 自动构建并部署 VitePress 站点。
 
-[贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [反馈问题](https://github.com/ZhaoFxxkSky/dtjoy-graph/issues)
+发布前运行 [`pnpm verify:release`](CONTRIBUTING.md#release-check)。它会在独立目录中安装依赖，测试真实安装包、示例和文档，并在 `artifacts/release-check.json` 写入本地报告。
+
+[安全问题](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [反馈问题](https://github.com/ZhaoFxxkSky/dtjoy-graph/issues)
 
 ## 许可证
 

@@ -15,6 +15,7 @@ coverage/
 /examples/workspace/.dtjoy/
 /artifacts/
 /docs/.vitepress/cache/
+/docs/.vitepress/.temp/
 /docs/public/downloads/
 /docs/public/previews/
 /docs/public/source/

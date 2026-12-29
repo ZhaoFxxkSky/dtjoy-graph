@@ -45,7 +45,8 @@ test('rejects ignored sources, local data, duplicates and ambiguous paths', t =>
   const { write, setList, check } = fixture(t)
   write('.gitignore', 'index.ts\n')
   check(/Ignored by Git: "index\.ts"/)
-  for (const path of ['.env', 'authorization.ts', '../private', 'docs/public/downloads/old.tgz', 'file.key']) {
+  for (const path of ['.env', 'authorization.ts', '../private', 'docs/public/downloads/old.tgz',
+    'docs/.vitepress/.temp/page.js', 'docs/.vitepress/cache/index.js', 'file.key']) {
     setList([...paths, path])
     check(/Invalid source path/)
   }

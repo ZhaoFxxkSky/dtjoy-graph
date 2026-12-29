@@ -75,6 +75,12 @@ Vue 和 React 依赖可按项目选装。组件包自带类型声明，Vite 项�
 
 使用 Vue 3.5.44 时建议使用 TypeScript 5.4.5 或更高版本。TypeScript 5.2.2 检查该版本 Vue 的类型声明时会报找不到 `NoInfer`，升级 TypeScript 后再执行类型检查。
 
+## 团队接入前如何验证
+
+上表列出声明的兼容范围。仓库的发布前检查会把构建后的包安装到独立项目，分别验证 Vue 3.5、React 18 和 React 19 的接入、服务端渲染和样式导入。类型检查覆盖 TypeScript 5.4、5.6 和 7.0，搭配 `@types/three` 0.187，分别采用 `bundler` 和 `NodeNext`。
+
+从源码评估时，在仓库根目录执行 `pnpm install --frozen-lockfile`、`pnpm exec playwright install chromium` 和 `pnpm verify:release`。最后一个命令从 Git 暂存区创建独立副本。若有本地改动，请先检查并暂存。实际测试版本、浏览器和结果见 `artifacts/release-check.json`。建议在团队使用的浏览器、显卡和构建工具中复测。
+
 <details id="确认安装" class="details custom-block">
 <summary>无法解析包名时，如何确认安装？</summary>
 

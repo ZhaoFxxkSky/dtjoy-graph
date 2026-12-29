@@ -1,0 +1,23 @@
+name: Feature request / 功能建议
+description: Describe a user task and how you would verify the improvement.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: User task / 使用场景
+      description: What does the user need to do, and where do they get stuck? 用户需要完成什么操作，卡在哪一步？
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Acceptance example / 验收示例
+      description: Describe an input, action and observable outcome using synthetic data. 请用模拟数据描述输入、操作和可观察结果。
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Integration and constraints / 接入方式与约束
+      description: Mention headless, Vue, React, 2D or 3D usage, graph size, and any existing files that must still open.

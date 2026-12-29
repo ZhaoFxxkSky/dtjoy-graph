@@ -25,14 +25,12 @@ The packages are not on npm yet. Try the [playground](https://zhaofxxksky.github
 pnpm add dtjoy-graph three@0.187.0
 ```
 
-This React component shows a service writing to a table. See the [quick start](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html) for Vue and React examples with selection handlers.
+Save the shared graph as `data.ts`. Choose the Vue or React component below and place it in the same directory.
 
-```tsx
+```ts
 import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
-import 'dtjoy-graph/react/workspace.css'
 
-const data: StrataData = {
+export const data: StrataData = {
   version: 2,
   layers: [{ id: 'service', name: 'Services' }, { id: 'db', name: 'Tables' }],
   nodes: [
@@ -41,11 +39,35 @@ const data: StrataData = {
   ],
   relations: [{ id: 'write', source: 'pay', target: 'ledger', label: 'Writes' }],
 }
+```
+
+### Vue
+
+```vue
+<script setup lang="ts">
+import { WorkspaceCanvas } from 'dtjoy-graph/vue/workspace'
+import 'dtjoy-graph/vue/workspace.css'
+import { data } from './data'
+</script>
+
+<template>
+  <WorkspaceCanvas :data="data" light style="height: 360px" />
+</template>
+```
+
+### React
+
+```tsx
+import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
+import 'dtjoy-graph/react/workspace.css'
+import { data } from './data'
 
 export default function App() {
   return <WorkspaceCanvas data={data} light style={{ height: 360 }} />
 }
 ```
+
+For editing, see [GraphCanvas](docs/components/graph.md) and the [workspace editor](docs/guide/graph-containers.md). Undo a container drop and its layout together.
 
 ## Choose a package
 
@@ -78,7 +100,9 @@ pnpm docs:dev
 
 Run `pnpm dev` for the standalone demo or `pnpm check` for type checking, unit tests, package checks and example builds. Pushes to `main` rebuild the VitePress site on GitHub Pages.
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/ZhaoFxxkSky/dtjoy-graph/issues)
+Before a release, [`pnpm verify:release`](CONTRIBUTING.md#release-check) installs a clean Git snapshot, tests real package archives, examples and docs, and writes `artifacts/release-check.json`.
+
+[Security reports](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/ZhaoFxxkSky/dtjoy-graph/issues)
 
 ## License
 

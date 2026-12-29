@@ -1,0 +1,58 @@
+name: Bug report / 问题反馈
+description: Report a reproducible component, package or documentation problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use synthetic graph data. Remove credentials, customer data, private URLs and company schemas.
+        For a possible vulnerability, follow SECURITY.md and keep details private.
+        请使用模拟数据，删除凭据、客户信息、内网地址和业务表结构。安全问题请按 SECURITY.md 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: Version or Git commit / 版本或提交
+      placeholder: "dtjoy-graph version or git rev-parse --short HEAD"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area / 涉及范围
+      multiple: true
+      options:
+        - Vue
+        - React
+        - 2D canvas
+        - 3D scene
+        - Headless API
+        - Package, build or types
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 运行环境
+      description: |
+        Include imports, OS, browser, framework and bundler versions. For installation issues add Node and pnpm versions.
+        请注明导入路径、系统、浏览器、框架和构建工具版本。安装问题请补充 Node 和 pnpm 版本。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction / 最小复现
+      description: |
+        Include a small example and exact steps. For performance issues include the node and edge counts.
+        提供最少代码或公开示例链接，列出操作步骤。性能问题请注明节点与连线数量。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results / 预期和实际结果
+      description: Include relevant errors and the last working version if known. 请附脱敏报错和已知正常的版本。
+    validations:
+      required: true

@@ -3,18 +3,22 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { recordEvidence } from './release-check/evidence.mjs'
+import { verifyReadmes } from './release-check/readme.mjs'
 import { runTool } from './run-tool.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dir = mkdtempSync(join(tmpdir(), 'dtjoy-consumer-'))
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
+const consumers = []
+
 // Sibling projects keep optional peers isolated. Use only the packed artifact, never a workspace link.
-function verify(tar, name, peers, source, types) {
+async function verify(tar, name, peers, source, types, versions = {}) {
   const cwd = join(dir, name)
   mkdirSync(cwd)
   const dependencies = { [pkg.name]: 'file:../' + tar, three: pkg.devDependencies.three }
-  for (const peer of peers) dependencies[peer] = pkg.devDependencies[peer]
+  for (const peer of peers) dependencies[peer] = versions[peer] ?? pkg.devDependencies[peer]
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ name, private: true, type: 'module', dependencies }))
   writeFileSync(join(cwd, 'pnpm-workspace.yaml'), 'packages: []\n')
   runTool('pnpm', ['install', '--ignore-scripts', '--no-frozen-lockfile', ...(process.argv.includes('--offline') ? ['--offline'] : [])], { cwd, stdio: 'inherit' })
@@ -22,7 +26,15 @@ function verify(tar, name, peers, source, types) {
   execFileSync(process.execPath, ['verify.mjs'], { cwd, stdio: 'inherit' })
   if (!types) return
   writeFileSync(join(cwd, 'check.ts'), types)
-  checkTypes(cwd, name, 'check.ts', peers.length > 0)
+  const framework = peers.find(peer => peer === 'vue' || peer === 'react')
+  const examples = framework ? await verifyReadmes(cwd, framework) : []
+  checkTypes(cwd, name, 'check.ts', peers.length > 0, examples)
+  if (framework) console.log(name + ' README examples built and rendered (en, zh-CN)')
+  const packages = Object.fromEntries(Object.keys(dependencies).map(id => {
+    const installed = JSON.parse(readFileSync(join(cwd, 'node_modules', id, 'package.json'), 'utf8'))
+    return [id, installed.version]
+  }))
+  consumers.push({ name, packages, readmeExamples: examples.length })
   if (name === 'external-consumer') {
     // Keep headless declarations free of DOM types while testing the optional
     // browser entry in the very same project without either framework installed.
@@ -31,16 +43,19 @@ function verify(tar, name, peers, source, types) {
   }
 }
 
-function checkTypes(cwd, name, file, dom) {
+function checkTypes(cwd, name, file, dom, examples = []) {
   // Only the compiler executable comes from this repository. Each consumer
   // resolves its imports and declarations from the isolated tarball install.
   for (const mode of ['bundler', 'NodeNext']) {
     const compilerOptions = {
       target: 'ES2023', lib: dom ? ['ES2023', 'DOM', 'DOM.Iterable'] : ['ES2023'],
       strict: true, noEmit: true, skipLibCheck: false, types: [],
+      jsx: 'react-jsx',
       module: mode === 'bundler' ? 'ESNext' : 'NodeNext', moduleResolution: mode,
     }
-    writeFileSync(join(cwd, 'tsconfig.json'), JSON.stringify({ compilerOptions, files: [file] }))
+    // The quick starts target Vite and use extensionless relative imports.
+    const files = mode === 'bundler' ? [file, ...examples] : [file]
+    writeFileSync(join(cwd, 'tsconfig.json'), JSON.stringify({ compilerOptions, files }))
     execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], { cwd, stdio: 'inherit' })
     console.log(name + ' declarations passed (' + mode + ')')
   }
@@ -82,7 +97,7 @@ try {
   runTool('pnpm', ['pack', '--pack-destination', dir], { cwd: root, stdio: 'inherit' })
   const tar = readdirSync(dir).find(f => f.endsWith('.tgz'))
   if (!tar) throw new Error('Missing tarball')
-  verify(tar, 'external-consumer', [], `
+  await verify(tar, 'external-consumer', [], `
     import assert from 'node:assert/strict'
     import { Worker } from 'node:worker_threads'
     import * as core from 'dtjoy-graph'
@@ -628,11 +643,14 @@ try {
     export const merge = mergeGraphWorkspaces(file,sync.snapshot().local,file)
   `)
 
-  verify(tar, 'react-consumer', ['react', 'react-dom', '@types/react'], `
+  const verifyReact = (name, major, versions) => verify(tar, name, ['react', 'react-dom', '@types/react'], `
     import assert from 'node:assert/strict'
     import { readFileSync } from 'node:fs'
-    import { createElement as h, createRef } from 'react'
+    import { createElement as h, createRef, version } from 'react'
     import { renderToStaticMarkup } from 'react-dom/server'
+    import { GraphCanvas } from 'dtjoy-graph/react/graph'
+    import { createGraphInstance, workspaceEditorPlugin } from 'dtjoy-graph/headless'
+    import { createGraphPluginHost } from 'dtjoy-graph/plugins'
     import { WorkspaceCanvas, WorkspaceOverview } from 'dtjoy-graph/react/workspace'
     import { createGraphWorkspace, readGraphWorkspace, layoutWorkspace } from 'dtjoy-graph/headless'
     ${workspaceFixture}
@@ -653,6 +671,14 @@ try {
       ...decorations,
     })
     const {data,view} = readGraphWorkspace(JSON.parse(JSON.stringify(saved)))
+    assert.equal(Number(version.split('.')[0]), ${major})
+    const instance = createGraphInstance(data)
+    const plugins = createGraphPluginHost(instance)
+    const workspaceEditor = plugins.use(workspaceEditorPlugin(instance, { view }))
+    const graphMarkup = renderToStaticMarkup(h(GraphCanvas, { instance, plugins, workspaceEditor }))
+    assert.ok(graphMarkup.includes('data-node-id="pay"'))
+    assert.equal(workspaceEditor.dirty, false)
+    plugins.dispose()
     const nested = {...data,nodes:data.nodes.map(n => n.id==='pay' ? {...n,parent:'bill'} : n)}
     const closed = renderToStaticMarkup(h(WorkspaceCanvas,{data:nested,collapsedIds:['bill'],onCollapsedChange:assert.fail}))
     assert.ok(closed.includes('data-fold-id="bill"') && closed.includes('aria-expanded="false"'))
@@ -723,7 +749,7 @@ try {
     assert.ok(page.includes('<canvas') && page.includes('service-network') && !page.includes('data-node-id='))
     const blank = renderToStaticMarkup(h(WorkspaceOverview,{data:{...data,nodes:[],relations:[]}}))
     assert.ok(blank.includes('role="status"'))
-    console.log('React workspace, overview SSR and CSS passed')
+    console.log('React ' + version + ' workspace, graph editor, overview SSR and CSS passed')
   `, `
     import { createElement, createRef } from 'react'
     import { WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps } from 'dtjoy-graph/react/workspace'
@@ -747,14 +773,19 @@ try {
     export const moved: boolean | undefined = handleRef.current?.nudge(1,0)
     export const positions = handleRef.current?.getPositions()
     handleRef.current?.fit()
-  `)
+  `, versions)
+  await verifyReact('react18-consumer', 18, { react:'18.3.1', 'react-dom':'18.3.1', '@types/react':'18.3.27' })
+  await verifyReact('react-consumer', 19)
 
-  verify(tar, 'vue-consumer', ['vue'], `
+  await verify(tar, 'vue-consumer', ['vue'], `
     import assert from 'node:assert/strict'
     import { readFileSync } from 'node:fs'
     import { createSSRApp, h } from 'vue'
     import { renderToString } from 'vue/server-renderer'
     import { StrataCanvas } from 'dtjoy-graph/vue'
+    import { GraphCanvas } from 'dtjoy-graph/vue/graph'
+    import { createGraphPluginHost } from 'dtjoy-graph/plugins'
+    import { createGraphInstance, workspaceEditorPlugin } from 'dtjoy-graph/headless'
     import { WorkspaceCanvas, WorkspaceOverview, workspaceTokens } from 'dtjoy-graph/vue/workspace'
     import { createGraphWorkspace, readGraphWorkspace, layoutWorkspace } from 'dtjoy-graph/headless'
     ${workspaceFixture}
@@ -784,6 +815,13 @@ try {
     const tokens = workspaceTokens('ocean',true,{background:'#fdfdfd',layerColors:['#0369ad']})
     const ssr = (component, props, slots) => renderToString(createSSRApp({render:()=>h(component, props, slots)}))
     const unexpected = () => assert.fail('Unexpected canvas event during SSR')
+    const instance = createGraphInstance(graph)
+    const plugins = createGraphPluginHost(instance)
+    const workspaceEditor = plugins.use(workspaceEditorPlugin(instance))
+    const graphMarkup = await ssr(GraphCanvas, { instance, plugins, workspaceEditor })
+    assert.ok(graphMarkup.includes('data-node-id="pay"'))
+    assert.equal(workspaceEditor.dirty, false)
+    plugins.dispose()
     const nested = {...graph,nodes:graph.nodes.map(n => n.id==='pay' ? {...n,parent:'bill'} : n)}
     const closed = await ssr(WorkspaceCanvas,{data:nested,collapsedIds:['bill'],'onUpdate:collapsedIds':unexpected})
     assert.ok(closed.includes('data-fold-id="bill"') && closed.includes('aria-expanded="false"'))
@@ -890,6 +928,7 @@ try {
     export const overview = h(WorkspaceOverview, { data })
     export const runner = createWorkspaceLayoutRunner({ createWorker: () => new Worker('layout.js', { type: 'module' }) })
   `)
+  recordEvidence('consumers', consumers)
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 3 })
 }

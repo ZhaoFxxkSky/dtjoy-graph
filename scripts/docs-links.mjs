@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse, parseCache } from 'vue/compiler-sfc'
+import { recordEvidence } from './release-check/evidence.mjs'
 
 const dist = fileURLToPath(new URL('../docs/.vitepress/dist/', import.meta.url))
 const origin = 'https://docs.invalid'
@@ -100,6 +101,7 @@ for (const [file, { links }] of pages) {
     }
   }
 }
+recordEvidence('docs-links', { pages: pages.size, localTargets: checked, anchors: fragments })
 console.log('Documentation links checked:', pages.size, 'pages,', checked, 'local targets,', fragments, 'anchors')
 if (errors.length) {
   console.error('Documentation link check failed (' + errors.length + '):\n' + errors.join('\n'))

@@ -5,6 +5,7 @@
 - Install `workspaceEditorPlugin(instance, options)` and pass its API to `GraphCanvas` as `workspaceEditor`. Vue and React bind position, selection and edge edits to a single undo and redo stack. View-only edits preserve graph identity and navigation.
 - Pass the same editor to `graphContainerPlugin` to commit drop coordinates and membership in one step. External graph replacement clears history and drops obsolete overrides. Existing `bindGraphEditor` integrations retain graph-only history.
 - Export detached workspace-v1 snapshots with `editor.snapshot()`. Track unsaved changes with `dirty` and acknowledge successful writes with `markSaved(revision)`. Subscriptions cover undo and redo without replaying canvas gesture callbacks.
+- Run `pnpm verify:release` to check the staged source in isolation. The report includes the Git tree, archive consumers, strict TypeScript matrix, browser tests and VitePress checks. Both README examples now build and render against the packaged Vue and React adapters.
 
 ## 0.53.0-alpha.0 · local preview
 

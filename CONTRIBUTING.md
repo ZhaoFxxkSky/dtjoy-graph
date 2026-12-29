@@ -1,18 +1,25 @@
 # Contributing
 
-Thanks for looking. dtjoy-graph is still at 0.x, so the API can still change; issues that question the design are as welcome as pull requests.
+The public API can change during alpha. We welcome design questions, reproducible bug reports and contributions in English or Chinese.
+
+## Report a problem
+
+Use the [bug report](.github/ISSUE_TEMPLATE/bug_report.yml) or [feature request](.github/ISSUE_TEMPLATE/feature_request.yml) form in [Issues](https://github.com/ZhaoFxxkSky/dtjoy-graph/issues/new/choose). Include your import path, version or commit, framework and a small synthetic graph. For an editing bug, list the actions in order and the expected result after undo or reload. Follow [SECURITY.md](SECURITY.md) for private reports.
+
+欢迎使用中文反馈。请用模拟数据提供最小复现，注明包名、版本、框架和操作顺序。功能建议请描述场景和预期结果。安全问题请按[私密反馈流程](SECURITY.md)处理。贡献代码时请补充回归测试、Vue 和 React 示例，并在提交前按[中文速查](#中文速查)验证。
 
 ## Setup
 
 You need Node 24 and pnpm (the version is in `packageManager` in `package.json`; `corepack enable` picks it up).
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev             # demo page, http://localhost:5207
 pnpm docs:dev        # VitePress, http://127.0.0.1:5174
 pnpm docs:build      # build the component, demo and docs, then check links
 pnpm docs:check      # verify generated Vue/React apps and exercise built docs in Chromium
-pnpm typecheck       # tsc -b
+pnpm typecheck       # source, tests and Playwright fixtures
+pnpm typecheck:e2e   # Playwright specs, fixtures and configuration
 pnpm typecheck:packages  # check all workspace packages directly from source, before building
 pnpm test            # vitest
 pnpm test:e2e        # Playwright, port 5217 by default
@@ -32,7 +39,7 @@ pnpm check:packages  # isolated installs and declaration checks for the archives
 pnpm check:pack      # checks the build output and the package contents (run build first)
 pnpm build:demo      # demo page: demo/dist/
 pnpm build:examples  # type-checks and builds examples/* (run build first)
-pnpm check:types-compat  # optional, needs network: type-checks the packed package on several TypeScript × @types/three versions (run build first)
+pnpm check:types-compat  # optional, supports --offline, type-checks the packed package on several TypeScript × @types/three versions (run build first)
 pnpm check:bundlers      # optional, needs network: builds the packed package with Vite, webpack, Rollup, esbuild, Parcel and Next.js (run build first)
 ```
 
@@ -70,6 +77,7 @@ git diff --cached --stat
   - `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.
   - `bindings/overview.ts` exposes the Canvas 2D viewer. Use the independent gesture entry here. Both framework overview entries must work without loading the full workspace or editor.
     Keep spatial lookup in `overview-index.ts`, exact clipping and level-of-detail decisions in `overview-scene.ts`, and screen-space collision checks in `overview-labels.ts`. Compare counts against a linear scan before comparing timings. See the [viewport benchmark](docs/research/overview-viewport.md).
+  - `workspace-editor/` combines graph and view edits in one undo stack. Changes to history, permissions or save acknowledgements need tests in `tests/workspace-editor.test.ts` and `e2e/workspace-editor.spec.ts` for both adapters.
   - `workspace-selection/` computes changes to frame membership, node styles and position locks. Keep file and editor validation consistent in `workspace-fields.ts`. Both adapters publish changes through `bindings/workspace-selection.ts`.
   - `workspace-edge/` prepares controlled endpoint, waypoint and appearance edits. Both frameworks use `bindings/edge-handles.ts` for SVG interaction and `bindings/graph/edge-tools.ts` for the toolbar panel.
   - `workspace-metrics/` validates and publishes transient node readings. The 2D components subscribe to immutable snapshots. The 3D renderer reads them during paint in `bindings/graph/metric.ts`. Keep transport and history in the host.
@@ -82,9 +90,9 @@ git diff --cached --stat
 - `packages/workspace-image/src/` contains the standalone browser image exporter. It has no runtime dependencies.
 - Each package builds its own JS and declarations in its own `dist/`. Run `pnpm --filter @dtjoy-graph/vue... build` for Vue and its dependencies. The root builds a separate compatibility archive from the same sources. Its declarations use relative paths so a single tarball still works.
 - The demo and tests use `tsconfig.paths.json` to load sources. The example apps use built packages through pnpm workspace links.
-- `docs/`: documentation. English pages with a `*.zh-CN.md` counterpart. Read `docs/design.md` before changing how things look.
+- `docs/` contains the VitePress guides and reference pages. Read `docs/design.md` before changing how things look.
 - `tests/`: tests. Library tests use the fixed data in `tests/fixtures/`, not the demo data; `tests/saga.test.ts` and `tests/data.test.ts` cover the demo data (the Three Kingdoms and the Trojan War; the online store).
-- `scripts/check-pack.mjs`: checks on the built package. `scripts/compat-types.mjs` (`pnpm check:types-compat`): packs the library, installs it in a temporary directory with TypeScript 5.2 / 5.6 / latest × `@types/three` 0.160 / 0.170 / 0.187 and type-checks every entry with `skipLibCheck: false` under `moduleResolution` `bundler` and `nodenext`. It needs network and takes a few minutes, so it is not part of CI; run it before a release and when you touch exported types. A combination that fails only because `@types/three` itself does not compile with that TypeScript is reported separately (a control file importing only `three` fails too). `scripts/check-bundlers.mjs` (`pnpm check:bundlers`): installs the packed library (strict pnpm) into one small project per bundler (Vite 8 and 6, webpack 5, Rollup with `importMetaAssets()`, esbuild with the `wasm` option, Parcel 2 with `packageExports`, Next.js 16 with Turbopack and with `--webpack`, statically exported), builds each and checks that kgdiff's three `.wasm` files are in the output. With `--serve` it then serves all builds and a summary page that runs each one in an iframe (core, path, headless, version comparison) and lists `ok` / `err` per bundler; open it in a browser. `--only vite8,webpack5` picks bundlers; `--dir <path> --serve --skip-build` serves an earlier build again. It needs network and several minutes; run it before a release and when you touch how the diff entry loads kgdiff.
+- `scripts/check-pack.mjs`: checks on the built package. `scripts/compat-types.mjs` (`pnpm check:types-compat`): packs the library, installs it in a temporary directory with TypeScript 5.2 / 5.6 / latest × `@types/three` 0.160 / 0.170 / 0.187 and type-checks every entry with `skipLibCheck: false` under `moduleResolution` `bundler` and `nodenext`. Use the full matrix when changing exported types. The release check runs a strict subset. A combination that fails only because `@types/three` itself does not compile with that TypeScript is reported separately (a control file importing only `three` fails too). `scripts/check-bundlers.mjs` (`pnpm check:bundlers`): installs the packed library (strict pnpm) into one small project per bundler (Vite 8 and 6, webpack 5, Rollup with `importMetaAssets()`, esbuild with the `wasm` option, Parcel 2 with `packageExports`, Next.js 16 with Turbopack and with `--webpack`, statically exported), builds each and checks that kgdiff's three `.wasm` files are in the output. With `--serve` it then serves all builds and a summary page that runs each one in an iframe (core, path, headless, version comparison) and lists `ok` / `err` per bundler; open it in a browser. `--only vite8,webpack5` picks bundlers; `--dir <path> --serve --skip-build` serves an earlier build again. It needs network and several minutes; run it before a release and when you touch how the diff entry loads kgdiff.
 - `.github/workflows/ci.yml` runs the test suite on Linux and Windows.
 - `.github/workflows/pages.yml` builds the VitePress site on pushes to `main` and deploys only `docs/.vitepress/dist/` to [GitHub Pages](https://zhaofxxksky.github.io/dtjoy-graph/). To check the same subpath locally, set `DOCS_BASE=/dtjoy-graph/` for both `pnpm docs:build` and `pnpm docs:preview`.
 
@@ -162,7 +170,7 @@ When you change a public API, update the examples and the docs in the same chang
 
 ## Documentation
 
-- Every page in `docs/` exists in English (`name.md`) and Simplified Chinese (`name.zh-CN.md`). Change both.
+- Update both languages when a `*.zh-CN.md` counterpart exists. Keep Vue and React examples side by side for shared UI features. Both READMEs share the same `data.ts` format and include one Vue and one React quick start per language.
 - Code samples import from package names (`dtjoy-graph`, `dtjoy-graph/react`, …), never from `src/`.
 - Option names, events, error codes and issue codes in the docs must exist in the source. Check them when you rename something.
 - Be concrete and plain. State limits plainly.
@@ -179,10 +187,38 @@ Comments explain why, not what the code does.
 - **Implementation: comments in Simplified Chinese.** Comments inside function bodies, on non-exported code, and on private members. On a private member of a public class use `//`, not `/** */`: TypeScript copies JSDoc of private members into the `.d.ts`. `dtjoy-graph/internals` (not covered by semver) may keep Chinese JSDoc.
 - **Declarations must work with older toolchains.** Annotate members whose inferred type would carry type arguments that older versions do not know: `readonly scene: Scene = new Scene()`, not an inferred `Scene<Object3DEventMap>` (not generic in `@types/three` < 0.184); `world: Float32Array`, not an inferred `Float32Array<ArrayBuffer>` (TypeScript ≥ 5.7). `check:pack` rejects both patterns.
 
-## Local releases
+## Release check
 
-Run `pnpm check`, `pnpm check:consumer`, and `pnpm test:e2e` (install Chromium with `pnpm exec playwright install chromium` first). Set PLAYWRIGHT_CHANNEL=msedge to use a local Edge installation. The consumer check installs a tarball in a fresh temporary directory without workspace aliases.
+Use a Git checkout with Node 24, pnpm 11.25.0 and a Playwright browser. The check runs from a clean copy of the **Git index**, so review and stage the intended source paths first. Unstaged edits to tracked files, unlisted files and a changed index invalidate the result. Keep port 5217 free or set `DTJOY_TEST_PORT`.
 
-Review new source paths and add them to `scripts/source-files.txt`. Run `node scripts/check-source.mjs --stage` to assemble a fresh source tree under artifacts. Review its contents, including screenshots and example data, before sharing. Do not add local exports, company schemas, secrets or build outputs. Use synthetic examples for issue reports.
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm check:git --staged
+pnpm verify:release
+git write-tree
+```
 
-The package is private while the registry name and release owner are undecided. Only local packaging is configured. Preserve LICENSE and THIRD_PARTY_NOTICES.md in any redistribution. The upstream change record is archived in docs/upstream-changelog.md.
+On Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` in PowerShell and skip the Chromium installation. For a Pages rehearsal set `$env:DOCS_BASE = '/dtjoy-graph/'` before verification. An empty `DOCS_BASE` tests a site at the domain root.
+
+The command writes `artifacts/release-check.json` after each stage. Accept a result only when `status` is `passed` and `tree` equals `git write-tree` before the commit or `git rev-parse "HEAD^{tree}"` afterwards. If verification fails, inspect the first failing stage in the terminal, fix the cause, stage the change and rerun. Temporary installs and raw test reports are removed on exit.
+
+| Check | Scope |
+| --- | --- |
+| Source and builds | File inventory, frozen install, peer checks, package types, Playwright fixture types, unit tests, package budgets, example server, example apps and demo |
+| Real installs | The full archive and nine scoped packages in separate projects. Headless consumers, Vue 3.5, React 18 and 19, server rendering, CSS, and the actual code from both READMEs |
+| Type compatibility | TypeScript 5.4, 5.6 and 7.0 with `@types/three` 0.187, both `bundler` and `NodeNext`. This strict subset allows no declaration errors |
+| Browser and docs | Playwright on the selected Chromium channel, VitePress links and anchors, desktop and mobile widths, WebGL fallback. The site must contain no package archives |
+
+`pnpm verify:release --offline` uses the local pnpm store. Populate it with a successful online run first, including the separate React 18 and TypeScript installations. The browser must already be installed. The **Release check** workflow can run the same checks manually on Linux with Chromium. It has read-only repository access.
+
+The compatibility sample covers specific toolchains, a subset of the [declared peer ranges](docs/guide/installation.md). Check the actual target browsers, GPU, graph sizes and application bundler before adopting a release. For 2D editing, stay within 60 nodes and 200 relations per local graph. Larger datasets can use [WorkspaceOverview](docs/components/overview.md) and extract a smaller graph for editing.
+
+All packages are private during alpha. The check has no deployment or publishing step. Preserve [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) in any redistribution. The previous change record is archived in [docs/upstream-changelog.md](docs/upstream-changelog.md).
+
+### 中文速查
+
+1. 使用 Node 24 和 pnpm 11.25.0，在 Git 仓库中运行 `pnpm install --frozen-lockfile` 和 `pnpm exec playwright install chromium`。Windows 已安装 Edge 时，可改用 `$env:PLAYWRIGHT_CHANNEL = 'msedge'`。
+2. 新增或删除文件时同步维护 `scripts/source-files.txt`。检查并暂存本次修改，执行 `pnpm check:git --staged` 和 `pnpm verify:release`。模拟项目站点时先设置 `$env:DOCS_BASE = '/dtjoy-graph/'`。缓存齐全后可运行 `pnpm verify:release --offline`。
+3. 打开 `artifacts/release-check.json`，确认 `status` 为 `passed`，且 `tree` 与 `git write-tree` 一致。提交后可用 `git rev-parse "HEAD^{tree}"` 再次核对。命令只做本地检查，所有包仍处于私有状态。
+4. 报告记录了实际验证的版本和浏览器。接入团队还需在目标浏览器、显卡和业务数据规模下复测。权限、并发写入和服务端持久化由应用负责。
