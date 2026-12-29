@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "paths": {
+      "@dtjoy-graph/interaction/expansion": ["./packages/interaction/src/expansion/index.ts"],
+      "dtjoy-graph/expansion": ["./packages/interaction/src/expansion/index.ts"],
       "@dtjoy-graph/interaction/gestures": ["./packages/interaction/src/gestures.ts"],
       "@dtjoy-graph/interaction/plugins": ["./packages/interaction/src/plugins/index.ts"],
       "dtjoy-graph/plugins": ["./packages/interaction/src/plugins/index.ts"],

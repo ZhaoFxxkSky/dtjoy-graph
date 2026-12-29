@@ -117,6 +117,8 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
 
 ## 编写业务命令
 
+需要从服务端请求邻居、取消加载和收起分支时，可直接使用[按需加载子图](./graph-expansion.md)插件。
+
 下面是示例里的下游筛选插件。将其保存为 `downstream-plugin.ts`，在上面的 `createPlugins` 中导入并调用 `plugins.use(downstreamPlugin)`。
 
 <<< ../.vitepress/demos/downstream-plugin.ts
@@ -136,6 +138,7 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
 | 上下文 | 用法 |
 | --- | --- |
 | `ctx.getSnapshot()` | 读取最新状态，图数据按不可变对象使用。 |
+| `ctx.has(kind, id)` | 判断当前原始数据中是否有对应节点或连线。 |
 | `ctx.update(patch)` | 安装完成后提交一次状态变更，来源为 `api`。 |
 | `ctx.onChange(fn)` | 收到已提交的 `GraphChange`，自动退订。监听期间不能再次同步提交。 |
 | `ctx.command(command)` | 注册命令。`enabled` 是纯判断函数，点击执行前会再检查一次。 |
@@ -144,7 +147,9 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
 
 ### 异步命令
 
-`run` 返回 Promise 时，同一宿主下的所有画布都会禁用这条命令，直到请求结束。按钮触发的异常通过 `graphError` 或 `onGraphError` 交给发起操作的画布。示例把请求交给业务方提供，并在结果返回后检查用户是否已切换选区。
+默认情况下，一条命令在执行期间只能运行一次。若不同节点的任务可以并行，可提供 `pendingKey(state, target)`，返回节点 ID 等字符串。宿主只阻止同一命令、同一键的重复请求。
+
+`run` 返回 Promise 时，同一宿主下的所有画布都会同步执行状态。按钮触发的异常通过 `graphError` 或 `onGraphError` 交给发起操作的画布。示例把请求交给业务方提供，并在结果返回后检查用户是否已切换选区。
 
 ```ts
 import type { GraphPlugin } from 'dtjoy-graph/plugins'

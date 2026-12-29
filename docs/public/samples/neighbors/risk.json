@@ -1,0 +1,15 @@
+{
+  "nodes": [
+    {
+      "id": "rules",
+      "label": "规则库",
+      "layer": "table"
+    }
+  ],
+  "relations": [
+    {
+      "source": "risk",
+      "target": "rules"
+    }
+  ]
+}

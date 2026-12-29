@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/interaction",
-  "version": "0.49.0-alpha.0",
+  "version": "0.50.0-alpha.0",
   "private": true,
   "description": "Shared graph navigation, selections, saved views and bookmarks.",
   "license": "MIT",
@@ -21,6 +21,10 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json",
+    "./expansion": {
+      "types": "./dist/expansion/index.d.ts",
+      "default": "./dist/expansion/index.js"
+    },
     "./plugins": {
       "types": "./dist/plugins/index.d.ts",
       "default": "./dist/plugins/index.js"
@@ -36,7 +40,7 @@
   "scripts": {
     "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.check.json",
-    "test": "vitest run --root ../.. tests/graph-instance.test.ts tests/graph-plugins.test.ts tests/graph-view.test.ts tests/gestures.test.ts"
+    "test": "vitest run --root ../.. tests/graph-instance.test.ts tests/graph-plugins.test.ts tests/graph-expansion.test.ts tests/graph-view.test.ts tests/gestures.test.ts"
   },
   "devDependencies": {
     "typescript": "7.0.2",

@@ -18,7 +18,7 @@ const packages = {
   model: [''],
   algorithm: [''],
   layout: ['', 'workspace', 'internals'],
-  interaction: ['', 'gestures', 'plugins'],
+  interaction: ['', 'gestures', 'plugins', 'expansion'],
   editor: ['', 'connections'],
   core: ['', 'overview', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
   react: ['', 'overview', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
@@ -125,7 +125,7 @@ function fixture(file) {
   return read(join(root, 'scripts/pack-types', file)).replace(
     /\b(from\s+|import\s*\(?\s*)(['"])dtjoy-graph(\/[^'"]*)?\2/g,
     (_, prefix, quote, path = '') => {
-      if (path === '/plugins') return prefix + quote + scoped('interaction') + path + quote
+      if (path === '/plugins' || path === '/expansion') return prefix + quote + scoped('interaction') + path + quote
       const spec = /^\/(vue|react|workspace-image)(\/|$)/.test(path)
         ? '@dtjoy-graph' + path : scoped('core') + path
       return prefix + quote + spec + quote
@@ -279,6 +279,7 @@ try {
   verify('interaction', ['interaction'], [], graph + `
     import { createGraphInstance, bookmarkLibrary } from '@dtjoy-graph/interaction'
     import { createGraphPluginHost, navigationHistoryPlugin } from '@dtjoy-graph/interaction/plugins'
+    import { graphExpansionPlugin } from '@dtjoy-graph/interaction/expansion'
     absent('three','react','vue','d3-force','@dtjoy-graph/layout','@dtjoy-graph/core','@dtjoy-graph/editor')
     const instance = createGraphInstance(data)
     const plugins = createGraphPluginHost(instance)
@@ -287,17 +288,31 @@ try {
     assert.ok(plugins.run('navigation.back'))
     assert.deepEqual(instance.getSnapshot().selectedIds,[])
     assert.ok(navigation.forward())
+    const expansion = plugins.use(graphExpansionPlugin({
+      load: id => ({ nodes: [{ id: 'new', layer: 'shop', label: 'New' }], relations: [{ source: id, target: 'new' }] }),
+    }))
+    assert.equal(await expansion.expand('pay'), true)
+    assert.ok(instance.has('node', 'new'))
+    assert.ok(expansion.collapse('pay'))
+    assert.equal(instance.getSnapshot().data, data)
     plugins.dispose()
     assert.deepEqual(bookmarkLibrary().items,[])
   `, { 'interaction.ts': `
     import { createGraphInstance, type StrataData, type GraphInstance } from '@dtjoy-graph/interaction'
     import { createGraphPluginHost, navigationHistoryPlugin, type NavigationHistory } from '@dtjoy-graph/interaction/plugins'
+    import { graphExpansionPlugin, type GraphExpansion } from '@dtjoy-graph/interaction/expansion'
     export const open = (data: StrataData): GraphInstance => createGraphInstance(data)
     export const session = (graph: GraphInstance) => {
       const plugins = createGraphPluginHost(graph)
       const history: NavigationHistory = plugins.use(navigationHistoryPlugin())
       plugins.use({ name: 'watch', install(ctx) { ctx.signal.addEventListener('abort', () => {}) } })
-      return { history, plugins }
+      const expansion: GraphExpansion = plugins.use(graphExpansionPlugin({
+        load: (_, { signal }) => {
+          if (signal.aborted) throw new Error('cancelled')
+          return { nodes: [], relations: [] }
+        },
+      }))
+      return { history, plugins, expansion }
     }
   ` }, false)
 

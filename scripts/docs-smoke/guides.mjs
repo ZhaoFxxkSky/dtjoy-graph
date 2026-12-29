@@ -3,6 +3,35 @@ import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
 import { base } from './paths.mjs'
 
+export async function expansionGuide(page) {
+  const demo = page.locator('.expansion-demo')
+  const nodes = demo.locator('.ec-node')
+  const button = name => demo.getByRole('button', { name, exact: true })
+  const node = id => demo.locator('.ec-node[data-node-id="' + id + '"]')
+  async function expand(id) {
+    await node(id).press('Shift+F10')
+    await demo.getByRole('menuitem', { name: '展开邻居' }).click()
+  }
+  await expect(nodes).toHaveCount(3)
+  await button('展开邻居').click()
+  await expect(nodes).toHaveCount(5)
+  await expand('stock')
+  await expect(nodes).toHaveCount(6)
+  await expand('risk')
+  await expect(nodes).toHaveCount(7)
+  const card = await node('risk').boundingBox()
+  assert.ok(card && card.width >= 90, 'expanded cards should remain readable')
+  expect(await demo.locator('.dg-commands').evaluate(bar => bar.scrollWidth <= bar.clientWidth)).toBe(true)
+  await expect(node('pay')).toHaveAttribute('aria-pressed', 'true')
+  await button('收起邻居').click()
+  await expect(nodes).toHaveCount(6)
+  await expect(node('rules')).toHaveCount(1)
+  await button('命令').click()
+  await demo.getByRole('option', { name: '收起全部邻居' }).click()
+  await expect(nodes).toHaveCount(3)
+  await expect(demo.locator('header [role=status]')).toHaveText('3 个节点 · 2 条连线')
+}
+
 export async function pluginGuide(page) {
   const demo = page.locator('.plugin-demo')
   const nodes = demo.locator('.ec-node')

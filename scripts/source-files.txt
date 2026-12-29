@@ -68,6 +68,7 @@ docs/.vitepress/demos/FilterDemo.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
+docs/.vitepress/demos/GraphExpansionDemo.vue
 docs/.vitepress/demos/GraphPluginsDemo.vue
 docs/.vitepress/demos/LayoutDemo.vue
 docs/.vitepress/demos/LiveMetricsDemo.vue
@@ -155,6 +156,7 @@ docs/guide/connections.md
 docs/guide/edge-editing.md
 docs/guide/filtering.md
 docs/guide/folding.md
+docs/guide/graph-expansion.md
 docs/guide/graph-instance.md
 docs/guide/graph-plugins.md
 docs/guide/import-checks.md
@@ -185,6 +187,9 @@ docs/playground.md
 docs/plugins.md
 docs/plugins.zh-CN.md
 docs/public/graph.svg
+docs/public/samples/neighbors/pay.json
+docs/public/samples/neighbors/risk.json
+docs/public/samples/neighbors/stock.json
 docs/public/samples/payment.dtjoy.json
 docs/react.md
 docs/react.zh-CN.md
@@ -218,6 +223,7 @@ e2e/design.spec.ts
 e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
+e2e/fixtures/graph-expansion.tsx
 e2e/fixtures/graph-instance.tsx
 e2e/fixtures/graph-plugins.tsx
 e2e/fixtures/graph.tsx
@@ -229,6 +235,7 @@ e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
 e2e/fixtures/workspace-extensions.tsx
 e2e/fixtures/workspace-motion.tsx
+e2e/graph-expansion.spec.ts
 e2e/graph-instance.spec.ts
 e2e/graph-plugins.spec.ts
 e2e/graph-spatial.spec.ts
@@ -470,6 +477,10 @@ packages/editor/tsconfig.check.json
 packages/editor/tsconfig.json
 packages/interaction/README.md
 packages/interaction/package.json
+packages/interaction/src/expansion/index.ts
+packages/interaction/src/expansion/merge.ts
+packages/interaction/src/expansion/session.ts
+packages/interaction/src/expansion/types.ts
 packages/interaction/src/gestures.ts
 packages/interaction/src/graph-instance/index.ts
 packages/interaction/src/graph-instance/state.ts
@@ -637,6 +648,7 @@ tests/engine/styling.test.ts
 tests/explorer-data.test.ts
 tests/fixtures/small.ts
 tests/gestures.test.ts
+tests/graph-expansion.test.ts
 tests/graph-instance.test.ts
 tests/graph-plugins.test.ts
 tests/graph-spatial.test.ts

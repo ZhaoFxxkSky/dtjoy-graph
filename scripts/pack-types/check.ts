@@ -136,12 +136,20 @@ export function configureGraph(s: Strata) {
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
 import { createGraphPluginHost, navigationHistoryPlugin, type GraphPlugin, type GraphCommandTarget, type NavigationHistory } from 'dtjoy-graph/plugins'
+import { graphExpansionPlugin, type GraphExpansion, type GraphFragment } from 'dtjoy-graph/expansion'
 export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const instance: core.GraphInstance = core.createGraphInstance(data)
   const events: core.GraphChange[] = []
   const stop = instance.subscribe(change => events.push(change))
   const state: core.GraphState = instance.update(patch)
   const plugins = createGraphPluginHost(instance)
+  const expansion: GraphExpansion = plugins.use(graphExpansionPlugin({
+    async load(id, { signal }): Promise<GraphFragment> {
+      const response = await fetch('/neighbors/' + encodeURIComponent(id), { signal })
+      return response.json()
+    },
+  }))
+  expansion.status('root')
   const navigation: NavigationHistory = plugins.use(navigationHistoryPlugin())
   const plugin: GraphPlugin<{ revision(): number }> = { name: 'revision', install(ctx) {
     const signal: AbortSignal = ctx.signal

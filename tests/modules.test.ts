@@ -98,7 +98,7 @@ describe('引入闭包', () => {
           expect(file, entry).toContain('/packages/' + name.split('/')[1] + '/src/')
         }
         if (name === 'dtjoy-graph') {
-          const scoped = key === './plugins' ? '@dtjoy-graph/interaction/plugins' : /^\.\/(react|vue|workspace-image)(\/|$)/.test(key)
+          const scoped = key === './plugins' || key === './expansion' ? '@dtjoy-graph/interaction' + key.slice(1) : /^\.\/(react|vue|workspace-image)(\/|$)/.test(key)
             ? '@dtjoy-graph' + key.slice(1) : '@dtjoy-graph/core' + key.slice(1)
           expect(aliases.get(scoped), entry).toBe(file)
         }
@@ -142,7 +142,7 @@ describe('引入闭包', () => {
   })
 
   it('keeps the interaction and editor entries independent of rendering, layout and the host framework', () => {
-    for (const entry of ['interaction','editor','editor/connections','interaction/gestures','interaction/plugins']) {
+    for (const entry of ['interaction','editor','editor/connections','interaction/gestures','interaction/plugins','interaction/expansion']) {
       const { files, packages } = closure('@dtjoy-graph/' + entry)
       expect(packages, entry).toEqual([])
       const owners = new Set(files.map(file => file.split('/')[2]))
@@ -150,6 +150,7 @@ describe('引入闭包', () => {
       if (entry.startsWith('interaction')) expect(owners.has('editor')).toBe(false)
       if (entry === 'interaction/gestures') expect(files).toHaveLength(1)
       if (entry === 'interaction') expect(files.some(file => file.includes('/plugins/'))).toBe(false)
+      if (entry !== 'interaction/expansion') expect(files.some(file => file.includes('/expansion/'))).toBe(false)
       if (entry === 'editor/connections') expect(files.some(file => file.endsWith('/editor.ts'))).toBe(false)
     }
   })

@@ -41,7 +41,7 @@ function release(slot: Installation, errors: unknown[]) {
 export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost {
   const installed = new Map<Plugin, Installation>()
   const actions = new Map<string, GraphCommand>()
-  const pending = new Set<GraphCommand>()
+  const pending = new Map<GraphCommand, Set<string | undefined>>()
   const listeners = new Set<() => void>()
   let stop: (() => void) | undefined
   let disposed = false, busy = false
@@ -84,6 +84,7 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
     const context: GraphPluginContext = {
       signal: controller.signal,
       getSnapshot: () => instance.getSnapshot(),
+      has: (kind, id) => instance.has(kind, id),
       update(patch) {
         active()
         available()
@@ -95,13 +96,14 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
         setup()
         const id = text(command.id)
         if (actions.has(id) || slot.commands.has(id)) throw new Error('Duplicate graph command: ' + id)
-        if (typeof command.run !== 'function' || (command.enabled !== undefined && typeof command.enabled !== 'function')) {
+        if (typeof command.run !== 'function' || (command.enabled !== undefined && typeof command.enabled !== 'function') ||
+            (command.pendingKey !== undefined && typeof command.pendingKey !== 'function')) {
           throw new TypeError('Invalid graph command: ' + id)
         }
         const label = typeof command.label === 'string' ? text(command.label) :
           Object.freeze({ en: text(command.label.en), 'zh-CN': text(command.label['zh-CN']) })
         const display = presentation(command, actions, slot.commands)
-        slot.commands.set(id, { id, label, ...display, run: command.run, enabled: command.enabled })
+        slot.commands.set(id, { id, label, ...display, run: command.run, enabled: command.enabled, pendingKey: command.pendingKey })
       },
       refresh() {
         active()
@@ -170,15 +172,18 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
 
   // Command identity, not just its id, distinguishes a new installation from
   // an earlier request that finishes after the plugin has been replaced.
-  async function settle(action: GraphCommand, result: PromiseLike<unknown>) {
+  async function settle(action: GraphCommand, key: string | undefined, result: PromiseLike<unknown>) {
     const errors: unknown[] = []
     if (actions.get(action.id) === action) {
-      pending.add(action)
+      const keys = pending.get(action) ?? new Set<string | undefined>()
+      pending.set(action, keys.add(key))
       // A faulty observer must not strand the command or orphan its promise.
       attempt(errors, publish)
     }
     try { await result } catch (error) { errors.push(error) }
-    if (!pending.delete(action)) return false
+    const keys = pending.get(action)
+    if (!keys?.delete(key)) return false
+    if (!keys.size) pending.delete(action)
     publish(errors)
     return true
   }
@@ -189,10 +194,12 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
     for (const slot of installed.values()) {
       for (const action of slot.commands.values()) {
         if (target && !action.menu?.includes(target.kind)) continue
-        const { run, enabled: check, ...display } = action
-        const busy = pending.has(action)
-        let enabled = false
-        try { enabled = !busy && (check?.(state, target) ?? true) } catch (error) {
+        const { run, enabled: check, pendingKey, ...display } = action
+        let busy = false, enabled = false
+        try {
+          busy = pending.get(action)?.has(pendingKey?.(state, target)) ?? false
+          enabled = !busy && (check?.(state, target) ?? true)
+        } catch (error) {
           if (!onError) throw error
           onError(error)
         }
@@ -210,16 +217,17 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
     },
     run(id, target) {
       const action = actions.get(id)
-      if (!action || pending.has(action)) return false
+      if (!action) return false
       available()
       if (target) {
         if (!action.menu?.includes(target.kind) || !validTarget(instance, target)) return false
         target = Object.freeze({ ...target })
       }
       const state = instance.getSnapshot()
-      if (action.enabled && !action.enabled(state, target)) return false
+      const key = action.pendingKey?.(state, target)
+      if (pending.get(action)?.has(key) || (action.enabled && !action.enabled(state, target))) return false
       const result = action.run(state, target)
-      return thenable(result) ? settle(action, result) : true
+      return thenable(result) ? settle(action, key, result) : true
     },
     subscribe(listener) {
       if (!disposed) listeners.add(listener)

@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    {
+      "id": "risk",
+      "label": "风控服务",
+      "layer": "service"
+    },
+    {
+      "id": "inventory",
+      "label": "库存流水",
+      "layer": "table"
+    }
+  ],
+  "relations": [
+    {
+      "source": "stock",
+      "target": "risk"
+    },
+    {
+      "source": "stock",
+      "target": "inventory"
+    }
+  ]
+}

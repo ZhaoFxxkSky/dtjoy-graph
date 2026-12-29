@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.50 | Vue 和 React 可共享远程邻居加载。支持并行展开、取消、失败重试和收起分支，保留共用节点与连线。 | [按需加载子图](/guide/graph-expansion.md) |
 | 0.49 | 同一插件命令可接入右键菜单、快捷键和可搜索的命令面板。支持 2D 节点、连线、空白处和 3D 节点、空白处。 | [命令入口](/guide/graph-plugins.md#命令入口) |
 | 0.48 | Vue 和 React 画布可共享插件命令。内置后退、前进，支持运行时装卸和异步命令防重复执行。 | [插件命令与浏览历史](/guide/graph-plugins.md) |
 | 0.47 | 全图总览增加空间索引和标签避让。Vue 与 React 可通过 `lod` 控制远景连线、标签数量和近景切换阈值。 | [分级渲染](/components/overview.md#分级渲染) · [绘制指标](/components/overview.md#绘制指标) |

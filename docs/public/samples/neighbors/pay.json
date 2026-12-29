@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    {
+      "id": "risk",
+      "label": "风控服务",
+      "layer": "service"
+    },
+    {
+      "id": "payments",
+      "label": "支付流水",
+      "layer": "table"
+    }
+  ],
+  "relations": [
+    {
+      "source": "pay",
+      "target": "risk"
+    },
+    {
+      "source": "pay",
+      "target": "payments"
+    }
+  ]
+}

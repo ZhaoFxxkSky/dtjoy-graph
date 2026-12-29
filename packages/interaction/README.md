@@ -33,3 +33,9 @@ Pass `graph` as `instance` and `plugins` as `plugins` to one or more `GraphCanva
 Set `commandPalette` on the viewer to enable search with Ctrl+K or ⌘K. A command can opt into context menus with `menu: ['node', 'edge', 'canvas']`, register a shortcut such as `Alt+J` and hide its footer button with `toolbar: false`. Use `plugins.menu(target)` and `plugins.run(id, target)` for a custom menu. The optional second argument of `enabled` and `run` identifies the clicked object without changing selection. The host checks `graph.has(kind, id)` again before dispatch.
 
 For a custom browser surface import `attachGraphGestures` from `@dtjoy-graph/interaction/gestures`. Set `touch-action: none` on the element. The transform callback receives a scale, anchor and destination in local CSS pixels. Call `cancel()` on scene replacement and `dispose()` on unmount.
+
+## Load neighbors on demand
+
+Install `graphExpansionPlugin` from `@dtjoy-graph/interaction/expansion` on the same host. Supply `load(id, { signal, state })` and return a fragment with `nodes`, `relations` and optional `layers`. Pass `signal` to your transport. `expand(id)`, `cancel(id)`, `collapse(id)` and `collapseAll()` are also available through the returned API.
+
+The default limits are 60 nodes and 200 relations. Replacing the source cancels outstanding requests. Call `collapseAll()` before disposal if you want the original data back. See the [Vue and React guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/graph-expansion.html).

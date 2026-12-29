@@ -21,6 +21,8 @@ export interface GraphCommand {
   readonly toolbar?: boolean
   /** Focus-scoped chord, e.g. Mod+Shift+U or Alt+J. Mod means Ctrl or Meta. */
   readonly shortcut?: string
+  /** Scope async exclusion to this key, for example a node id. Defaults to the whole command. */
+  pendingKey?(state: GraphState, target?: GraphCommandTarget): string | undefined
   /** Pure predicate. Only context actions receive a target. Rechecked before execution. */
   enabled?(state: GraphState, target?: GraphCommandTarget): boolean
   /** Returned promises keep the command busy until settlement. Other return values are ignored. */
@@ -41,7 +43,7 @@ type PluginSignal = typeof globalThis extends { AbortSignal: { prototype: infer 
   removeEventListener(type: 'abort', listener: () => void): void
 }
 
-export interface GraphPluginContext extends Pick<GraphInstance, 'getSnapshot'> {
+export interface GraphPluginContext extends Pick<GraphInstance, 'getSnapshot' | 'has'> {
   /** Commit a single API navigation or data replacement after installation. */
   update(patch: GraphUpdate): GraphState
   /** Aborted before cleanup, also when installation fails. */

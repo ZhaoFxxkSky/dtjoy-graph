@@ -28,11 +28,12 @@ const VUE_MINIMAP = 'vue/workspace-minimap'
 const WORKER = 'workspace-layout.worker'
 const IMAGE = 'workspace-image'
 const PLUGINS = 'interaction/plugins/index'
+const EXPANSION = 'interaction/expansion/index'
 const OVERVIEWS = ['react/overview', 'vue/overview']
 const GRAPH_ENTRIES = ['react/graph', 'vue/graph']
 const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph', 'vue/overview']
 const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph', 'react/overview']
-const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS]
+const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS, EXPANSION]
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
 // Workspace v1 also validates the three optional business field bindings.
@@ -101,7 +102,7 @@ const manifest = JSON.parse(read(join(ROOT, 'package.json')))
 for (const e of ENTRIES) {
   for (const ext of ['.js', '.d.ts']) if (!existsSync(join(DIST, e + ext))) fail(`缺 dist/${e}${ext}`)
 }
-for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE], ['plugins', PLUGINS]]) {
+for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE], ['plugins', PLUGINS], ['expansion', EXPANSION]]) {
   if (import.meta.resolve('dtjoy-graph/' + name) !== new URL('../dist/' + target + '.js', import.meta.url).href ||
       manifest.exports['./' + name]?.types !== './dist/' + target + '.d.ts') fail(`dtjoy-graph/${name} 入口或类型指向错误`)
 }
@@ -308,6 +309,10 @@ for (const e of ENTRIES) {
     }
     if (ext !== '.js') continue
     if (e === PLUGINS && (external.size || files.length !== 1)) fail('Graph plugins must be standalone')
+    if (e === EXPANSION && external.size) fail('Graph expansion must work without external peers')
+    if (e !== EXPANSION && files.some(file => read(file).includes('// packages/interaction/src/expansion/'))) {
+      fail(e + ' includes the optional graph expansion runtime')
+    }
     if (e !== PLUGINS && files.some(file => read(file).includes('// packages/interaction/src/plugins/'))) {
       fail(e + ' includes the optional graph plugin runtime')
     }
@@ -342,7 +347,9 @@ const vueFiles = extra(VUE)
 const vueWorkspaceFiles = extra(VUE_WORKSPACE)
 const imageFiles = extra(IMAGE)
 const graphFiles = new Set(GRAPH_ENTRIES.flatMap(e => [...extra(e)]).filter(f => !workspaceFiles.has(f) && !vueWorkspaceFiles.has(f) && !vueFiles.has(f)))
-const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f) && f !== join(DIST, PLUGINS + '.js'))
+const expansionFiles = new Set((runtime.get(EXPANSION) ?? []).filter(file => read(file).includes('// packages/interaction/src/expansion/')))
+if (!expansionFiles.size) fail('Missing graph expansion runtime')
+const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f) && !expansionFiles.has(f) && f !== join(DIST, PLUGINS + '.js'))
 // 算法与旧逻辑共用分块。只扣除已命名的模块，其他内容（包括导出和无标记的代码）留在原预算。
 const sourceSizes = new Map()
 for (const file of new Set([...baseFiles, ...workspaceFiles, ...vueWorkspaceFiles, ...graphFiles])) {
@@ -456,7 +463,8 @@ for (const [name, size, limit] of [
   ['画布状态与事件适配', bindingBytes, 2_048],
   ['实时指标与卡片', metricBytes, 3_072],
   ['Graph focus', graphFocusBytes, 1_536],
-  ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144 + 1_536],
+  ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144 + 1_536 + 512],
+  ['Graph expansion (optional)', bytesOf([...expansionFiles]), 7_168],
   ['Graph plugin commands', commandBytes, 1_792 + 512],
   ['Graph command palette and context menu (lazy)', commandInputBytes, 8_192],
   ['Graph spatial menu picking', spatialMenuBytes, 1_024],
@@ -556,6 +564,7 @@ const PUBLIC_DTS = [
   'workspace-metrics/store', 'workspace-metrics/card',
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
   PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'interaction/plugins/command',
+  EXPANSION, 'interaction/expansion/types', 'interaction/expansion/session', 'interaction/expansion/merge',
   'bindings/graph/commands', 'bindings/graph/command-input', 'bindings/graph/command-panel', 'bindings/graph/spatial-menu',
   'bindings/workspace-node', 'bindings/workspace-extensions', 'bindings/workspace-motion',
   'interaction/gestures', 'interaction/index', 'interaction/graph-view/library', 'editor/index', 'editor/editor', 'editor/history-error',

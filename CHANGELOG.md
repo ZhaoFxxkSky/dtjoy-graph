@@ -1,5 +1,12 @@
 # dtjoy-graph changelog
 
+## 0.50.0-alpha.0 · local preview
+
+- Add `graphExpansionPlugin` through `@dtjoy-graph/interaction/expansion` and `dtjoy-graph/expansion`. Load neighbors per node, share in-flight requests, cancel and retry in either framework.
+- Merge validated fragments in a single graph commit. Collapse only unreachable records, including cyclic branches. Keep shared edges, endpoints and parents. Replacing source data invalidates outstanding requests.
+- Add `pendingKey` to graph commands and `has(kind, id)` to plugin contexts. The default exclusion scope remains one command per host.
+- Data changes reset graph navigation and bound editor histories. The default merged graph limits match `GraphCanvas` at 60 nodes and 200 relations.
+
 ## 0.49.0-alpha.0 · local preview
 
 - Add a lazy `commandPalette` to the Vue and React `GraphCanvas` components. Find commands by label, plugin or ID, navigate with the keyboard and register focus-scoped shortcuts.
