@@ -66,6 +66,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => {
     controller.current?.update({
       mode: wanted, data: props.data, selectedIds, edgeId, light: props.light ?? false,
+      collapsedIds:props.collapsedIds,
       locale: props.locale, layerColors: props.tokens?.layerColors, transition, pathIds, spatialLayout,
     })
   })

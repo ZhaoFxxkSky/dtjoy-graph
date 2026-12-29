@@ -39,7 +39,7 @@ export class WorkspaceImageError extends Error {
 type Target = SVGSVGElement | HTMLElement
 const ns = 'http://www.w3.org/2000/svg'
 const shapes = new Set(['g', 'path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'line', 'text', 'tspan'])
-const skip = '.ec-hit,.ec-guide,.ec-port,.ec-lock,.ec-preview,.ec-marquee,.ec-selection,.ec-flow,.ec-particle'
+const skip = '.ec-hit,.ec-guide,.ec-port,.ec-lock,.ec-fold,.ec-preview,.ec-marquee,.ec-selection,.ec-flow,.ec-particle'
 const geometry = ['x', 'y', 'x1', 'x2', 'y1', 'y2', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r',
   'points', 'dx', 'dy', 'rotate', 'textLength', 'pathLength']
 const paints = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap',

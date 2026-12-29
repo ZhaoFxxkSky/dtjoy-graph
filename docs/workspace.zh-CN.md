@@ -98,7 +98,8 @@ export function Topology({ data }: { data: StrataData }) {
 | `readOnly` | 默认开启。可选择、缩放和平移。开启编辑后可以拖动节点、整体移动分组和重置布局。 |
 | `selectedIds`、`edgeId` | 任一传入即为受控选择。边优先。配合 `onSelect(ids)`、`onEdge(id)`，切换时由宿主清理另一项。 |
 | `lockedIds` | 传入要锁定位置的节点 ID 列表，优先于 `view.lockedIds`。仍可点选、连线或作为对齐基准。 |
-| `onPositions(updates)` | 移动后收到全部可见坐标。自动布局只返回可见的锁定坐标，没有锁时返回 null，全部锁定时只适应视图。更新时替换可见节点的坐标，保留图外坐标。 |
+| `collapsedIds`、`onCollapsedChange(ids)` | 按 `parent` [收起与展开后代](guide/folding.md)。父节点显示后代总数，宿主收到新列表后更新状态。 |
+| `onPositions(updates)` | 移动后收到全部输入节点的坐标。自动布局保留锁定和隐藏的坐标，无需保留时返回 null，可见节点全部锁定时只适应视图。更新时保留图外坐标。 |
 | `onConnect(from, to, ports?)` | 允许编辑且提供回调后才显示端口。宿主校验关系并替换数据。 |
 | `onMenu(x, y, hit)` | 右键或长按回调，坐标相对于视口。宿主菜单需自行处理权限。 |
 | `renderNode` | 返回 SVG 内容，原点为卡片中心，不接收指针事件。参数包括 node、name、layerName、width、height、small、selected 和 style。 |

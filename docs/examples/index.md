@@ -15,6 +15,7 @@ const scenario = ref('analysis')
 const filter = ref('全部')
 const groups = [
   { name:'数据与节点', items:[
+    ['子图折叠','/guide/folding.html','收起支付服务，追踪退款连线的变化','Vue 与 React','/guide/folding.html#vue-与-react-接入'],
     ['导入校验','panel=diagnostics','点击错误路径，修复两处 JSON 字段','定位问题','/guide/import-checks.html'],
     ['节点素材库','panel=palette','选择图层，添加网关或缓存','节点模板','/guide/node-palette.html'],
     ['节点设计','panel=node','修改支付服务的外形和图标','节点插槽','/components/canvas.html#节点插槽'],
@@ -68,7 +69,7 @@ const groups = [
   <template v-for="group in groups" :key="group.name">
     <article v-for="[title,query,action,doc,href] in group.items" :key="query"
       v-show="filter==='全部'||filter===group.name">
-      <a :href="withBase('/playground.html?'+query)"><strong>{{ title }} <span aria-hidden="true">→</span></strong>{{ action }}</a>
+      <a :href="withBase(query.startsWith('/') ? query : '/playground.html?'+query)"><strong>{{ title }} <span aria-hidden="true">→</span></strong>{{ action }}</a>
       <a :href="withBase(href)">{{ doc }}</a>
     </article>
   </template>

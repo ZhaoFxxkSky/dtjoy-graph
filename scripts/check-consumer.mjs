@@ -623,6 +623,11 @@ try {
       ...decorations,
     })
     const {data,view} = readGraphWorkspace(JSON.parse(JSON.stringify(saved)))
+    const nested = {...data,nodes:data.nodes.map(n => n.id==='pay' ? {...n,parent:'bill'} : n)}
+    const closed = renderToStaticMarkup(h(WorkspaceCanvas,{data:nested,collapsedIds:['bill'],onCollapsedChange:assert.fail}))
+    assert.ok(closed.includes('data-fold-id="bill"') && closed.includes('aria-expanded="false"'))
+    assert.ok(!closed.includes('data-node-id="pay"') && !closed.includes('data-edge-id="call"'))
+    assert.ok(css.includes('.ec-fold'))
     const layout = {mode:'layered',direction:'TB',gapY:178}
     const html = renderToStaticMarkup(h(WorkspaceCanvas, {
       data,view,locale:'zh-CN',selectedIds:['pay'],
@@ -749,6 +754,11 @@ try {
     const tokens = workspaceTokens('ocean',true,{background:'#fdfdfd',layerColors:['#0369ad']})
     const ssr = (component, props, slots) => renderToString(createSSRApp({render:()=>h(component, props, slots)}))
     const unexpected = () => assert.fail('Unexpected canvas event during SSR')
+    const nested = {...graph,nodes:graph.nodes.map(n => n.id==='pay' ? {...n,parent:'bill'} : n)}
+    const closed = await ssr(WorkspaceCanvas,{data:nested,collapsedIds:['bill'],'onUpdate:collapsedIds':unexpected})
+    assert.ok(closed.includes('data-fold-id="bill"') && closed.includes('aria-expanded="false"'))
+    assert.ok(!closed.includes('data-node-id="pay"') && !closed.includes('data-edge-id="call"'))
+    assert.ok(css.includes('.ec-fold'))
     const local = await ssr(WorkspaceCanvas, {
       data:graph, locale:'zh-CN', tokens, selectedId:'pay', readOnly:false,
       positions:new Map([['pay',{x:77,y:93}]]),

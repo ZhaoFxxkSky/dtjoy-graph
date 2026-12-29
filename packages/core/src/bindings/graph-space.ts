@@ -28,7 +28,14 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
   let endView: StrataView
   let selected = new Set<string>()
   let ranks = new Map<string, number>()
+  function expanded() {
+    if (!frame.collapsedIds) return []
+    const parents = new Set(frame.data.nodes.flatMap(n => n.parent === undefined ? [] : [n.parent]))
+    return [...parents].filter(id => !frame.collapsedIds!.includes(id))
+  }
+  let folds = JSON.stringify(frame.collapsedIds)
   const engine = new Strata(space, {
+    expanded:expanded(), childLimit:Infinity,
     motion: false, navigation: 'story', locale: frame.locale, theme: frame.light ? LIGHT : DARK,
     secondaryScale: .95, labels: { mode: 'always' },
     layout: (data, defaults) => frame.spatialLayout?.(data, defaults),
@@ -124,7 +131,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     }
 
     bindData()
-    if (snapshot) engine.setView(snapshot)
+    if (snapshot) engine.setView({ ...snapshot, expanded:expanded() })
     sync()
     start()
     engine.on('tick', () => {
@@ -151,8 +158,12 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
         frame = next
         if (prev.light !== next.light) engine.setTheme(next.light ? LIGHT : DARK)
         if (prev.locale !== next.locale) engine.setLocale(next.locale ?? 'en')
-        if (prev.data !== next.data || prev.spatialLayout !== next.spatialLayout) {
-          bindData()
+        const rebound = prev.data !== next.data || prev.spatialLayout !== next.spatialLayout
+        const closed = JSON.stringify(next.collapsedIds)
+        if (rebound || closed !== folds) {
+          folds = closed
+          if (rebound) bindData()
+          engine.setExpanded(expanded())
           if (renderer.projectFrame) start()
         }
         sync()

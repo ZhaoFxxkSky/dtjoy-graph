@@ -109,7 +109,8 @@ For direct Node SSR without a CSS loader, move `import 'dtjoy-graph/react/worksp
 | readOnly | Defaults to true. Selection, zoom and pan are available. Editing enables node and frame dragging and layout reset. |
 | selectedIds, edgeId | Either prop controls selection. The edge takes precedence. Use onSelect(ids) and onEdge(id) and clear the opposite selection when switching. |
 | lockedIds | Position locks by node ID. Overrides `view.lockedIds`. Locked nodes remain selectable and connectable, and can serve as explicit alignment anchors. |
-| onPositions(updates) | All visible positions on drop. Auto layout sends only visible locked positions or null if none are locked. With all visible nodes locked it just fits the view. Replace visible overrides and preserve hidden ones. |
+| collapsedIds, onCollapsedChange(ids) | Control branches defined by parent IDs. Parents display the number of descendants. Apply the requested array to update the visible graph. |
+| onPositions(updates) | All input positions on drop. Auto layout sends locked and folded positions or null if there are none. With all visible nodes locked it just fits the view. Preserve coordinates outside the input graph. |
 | onConnect(from, to, ports?) | Enables connection ports in edit mode. The host validates and applies changes. |
 | onMenu(x, y, hit) | Viewport coordinates on right click or long press. Apply permission checks to host menu actions too. |
 | renderNode | SVG children centered on the card, without pointer events. Receives node, name, layerName, width, height, small, selected and style. |

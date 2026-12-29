@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { base, dist } from './docs-smoke/paths.mjs'
-import { home, choosing, exampleIndex, reference, strata, canvas, graph, overview, analysis, sync, layout } from './docs-smoke/pages.mjs'
+import { home, choosing, exampleIndex, reference, strata, canvas, graph, overview, analysis, sync, layout, folding } from './docs-smoke/pages.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
   businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide,
@@ -45,7 +45,7 @@ const checks = {
   'components/canvas': canvas, 'components/overview': overview, 'components/graph': graph,
   'guide/choosing': choosing, 'examples/index': exampleIndex, 'reference/index': reference,
   'examples/analysis': analysis, 'examples/sync': sync,
-  'guide/layout': layout, 'guide/business-cards': businessGuide,
+  'guide/layout': layout, 'guide/folding': folding, 'guide/business-cards': businessGuide,
   'guide/ports': portsGuide,
   'guide/canvas-design': designGuide,
   'guide/sharing': sharingGuide,

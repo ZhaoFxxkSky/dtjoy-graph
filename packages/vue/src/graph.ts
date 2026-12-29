@@ -25,6 +25,7 @@ export const GraphCanvas = defineComponent({
     hideModeControls: Boolean,
     selectedId: String,
     selectedIds: Array as PropType<readonly string[]>,
+    collapsedIds: Array as PropType<readonly string[]>,
     edgeId: String,
     light: { type: Boolean, default: true },
     showEdges: { type: Boolean, default: true },
@@ -65,6 +66,7 @@ export const GraphCanvas = defineComponent({
     function update() {
       controller?.update({
         mode: wanted.value, data: props.data, selectedIds: ids.value, edgeId: edgeId.value,
+        collapsedIds:props.collapsedIds,
         light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
         transition: props.transition, pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
@@ -115,7 +117,7 @@ export const GraphCanvas = defineComponent({
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: props.data, light: props.light, locale: props.locale, tokens: props.tokens,
-          selectedIds: ids.value, edgeId: edgeId.value, showEdges: props.showEdges, onSelectionChange: select,
+          selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
           onSelect: (id: string) => emit('select', id), onEdge: edge,
         }, slots),
         h('div', { ref: space, class: 'dg-space' }),

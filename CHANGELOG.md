@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.33.0-alpha.0 · local preview
+
+- Control nested branches with `collapsedIds` in Vue and React. WorkspaceCanvas restores edited positions and respects reduced motion. GraphCanvas keeps the same branches visible when switching dimensions.
+- Use `foldWorkspace(data, collapsedIds)` to get the visible graph, descendant counts and hidden-to-visible mapping. Redirected links retain their identities and ports on unchanged endpoints.
+- Position updates now include hidden nodes when folding is enabled. Store the list of collapsed IDs in the host application alongside the existing v1 file.
+
 ## 0.32.0-alpha.0 · local preview
 
 - Add deterministic tree and force layouts, plus right-to-left and bottom-to-top directions for 2D workspaces, overviews and the layout worker.

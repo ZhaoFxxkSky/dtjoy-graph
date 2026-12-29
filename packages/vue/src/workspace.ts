@@ -4,6 +4,7 @@ import {
 } from 'vue'
 import {
   pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace,
+  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard,
   createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
@@ -45,6 +46,9 @@ export interface WorkspaceCanvasProps {
   /** A graph or neighborhood of up to 60 nodes and 200 relations. */
   data: StrataData
   layout?: WorkspaceLayoutOptions
+  /** Controlled containment folds. Pass [] to show all branches with their toggles. */
+  collapsedIds?: readonly string[]
+  'onUpdate:collapsedIds'?: (ids: string[]) => void
   /** Override some or all positions. Replace this map to accept a positions event. */
   positions?: ReadonlyMap<string, WorkspacePosition>
   /** Exclude these nodes from position edits while keeping selection and ports available. */
@@ -90,7 +94,7 @@ export interface WorkspaceCanvasProps {
   onConnectRejected?: (issue: WorkspaceConnectionIssue) => void
   /** Right click or keyboard menu in viewport pixels. An empty hit denotes the canvas background. */
   onMenu?: (x: number, y: number, hit: { node?: string; edge?: string }) => void
-  /** Visible positions after a move. Auto layout emits only locked positions, or null without locks. */
+  /** Moves preserve hidden positions. Auto layout retains hidden and locked positions. */
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
 }
 
@@ -360,6 +364,8 @@ export const WorkspaceCanvas = defineComponent({
   name: 'WorkspaceCanvas',
   props: {
     ...common, readOnly: enabled, edgeId: String,
+    collapsedIds: Array as PropType<readonly string[]>,
+    'onUpdate:collapsedIds': Function as PropType<(ids: string[]) => void>,
     nodeStyles: Object as PropType<WorkspaceCanvasProps['nodeStyles']>,
     nodeRenderers: Object as PropType<WorkspaceCanvasProps['nodeRenderers']>,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
@@ -383,9 +389,12 @@ export const WorkspaceCanvas = defineComponent({
     const selection = shallowRef<{ selectedIds?: string[], edgeId?: string }>({})
     const controlled = computed(() => props.selectedId !== undefined || props.edgeId !== undefined || props.selectedIds !== undefined)
     const oversized = computed(() => props.data.nodes.length > 60 || props.data.relations.length > 200)
+    const fold = computed(() => !oversized.value && props.collapsedIds !== undefined
+      ? foldWorkspace(toRaw(props.data), props.collapsedIds) : undefined)
+    const visible = computed(() => fold.value?.data ?? props.data)
     const automatic = computed(() => oversized.value || !props.data.nodes.length
       ? new Map<string, Point>() : layoutWorkspace(toRaw(props.data), props.layout))
-    const positions = computed(() => {
+    const allPositions = computed(() => {
       const result: Positions = new Map()
       const saved = props.positions ?? local.value ?? held.value
       for (const [id, point] of automatic.value) {
@@ -394,14 +403,18 @@ export const WorkspaceCanvas = defineComponent({
       }
       return result
     })
+    const positions = computed(() => visiblePositions(allPositions.value, fold.value))
+    watchPostEffect(() => {
+      if (svg.value) animateWorkspaceFold(svg.value, fold.value, positions.value)
+    })
     const framesFor = (points: Positions) => frameLayout(props.frames, points, width, height,
-      props.showEdges ? props.data.relations : [])
+      props.showEdges ? visible.value.relations : [])
     const frames = computed(() => framesFor(positions.value))
     const visibleBounds = computed(() => boxes(draft.value ?? positions.value))
     const edges = computed(() => {
       if (!props.showEdges || oversized.value || !props.data.nodes.length) return []
       const pairs = new Map<string, string[]>()
-      const items = props.data.relations.map(r => {
+      const items = visible.value.relations.map(r => {
         const id = relationId(r), key = JSON.stringify([r.source, r.target].sort())
         const group = pairs.get(key) ?? []
         group.push(id)
@@ -413,7 +426,7 @@ export const WorkspaceCanvas = defineComponent({
     // Share the same paths across fitting, rendering and the host's routing report.
     const smart = computed(() => {
       if (props.routing !== 'smart' || oversized.value || !props.data.nodes.length) return
-      const router = createSmartWorkspaceRouter(props.data, visibleBounds.value)
+      const router = createSmartWorkspaceRouter(visible.value, visibleBounds.value)
       return { router, lines: edges.value.map(({ r, lane }) => router(r, lane * 12)) }
     })
     function getRoutingReport() {
@@ -431,7 +444,7 @@ export const WorkspaceCanvas = defineComponent({
       const ids = selectedIds ?? (props.selectedId !== undefined ? [props.selectedId] : [])
       return new Set(ids.filter(id => positions.value.has(id)))
     })
-    const locked = computed(() => new Set(props.lockedIds?.filter(id => automatic.value.has(id))))
+    const locked = computed(() => new Set(props.lockedIds?.filter(id => positions.value.has(id))))
     function movable(ids: Iterable<string>, anchor?: string) {
       return [...ids].filter(id => !locked.value.has(id) || id === anchor)
     }
@@ -444,7 +457,7 @@ export const WorkspaceCanvas = defineComponent({
     const connections = useWorkspaceConnections(props, {
       svg, positions, width, height, boundary, cancel, listen, nodeKey,
       dragging: () => !!gesture,
-      hold: () => { if (!props.positions && !local.value) held.value = positions.value },
+      hold: () => { if (!props.positions && !local.value) held.value = allPositions.value },
       portDown: (e, id, ports) => down(e, id, undefined, ports),
       select,
     })
@@ -464,6 +477,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     onBeforeUnmount(cancel)
     watch(() => props.readOnly, cancel)
+    watch(() => JSON.stringify(fold.value?.collapsedIds), cancel)
     watch(() => JSON.stringify([...locked.value].sort()), () => {
       if (gesture?.id !== undefined && !connections.active) cancel()
     })
@@ -497,6 +511,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     function commit(points: Positions | null) {
       if (props.readOnly) return
+      if (fold.value?.hiddenBy.size) points = restoreHidden(points ?? new Map(), allPositions.value, fold.value)
       held.value = undefined
       if (!props.positions) local.value = points ?? undefined
       emit('positions', points && copyPositions(points))
@@ -667,7 +682,8 @@ export const WorkspaceCanvas = defineComponent({
     }
 
     return () => {
-      const { data, light, tokens, locale, readOnly, showEdges, showLabels } = props
+      const { light, tokens, locale, readOnly, showEdges, showLabels } = props
+      const data = visible.value
       const zh = locale === 'zh-CN'
       const host = { class: 'ec-surface ec-vue', 'data-readonly': String(readOnly), 'data-routing': props.routing,
         'data-snap': String(props.snap),
@@ -741,7 +757,19 @@ export const WorkspaceCanvas = defineComponent({
               stroke: 'var(--ec-card)', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }),
           ]),
         ])
-        return connections.withPorts(card, node, p, name, color)
+        const parts = connections.withPorts(card, node, p, name, color)
+        const button = foldControl(fold.value, id, name, zh)
+        const update = props['onUpdate:collapsedIds']
+        if (button) {
+          const toggle = () => update?.(button.next)
+          parts.push(h('g', { ...button.attrs, class:'ec-fold', key:'fold:' + id, role:'button',
+            tabindex:update ? 0 : -1, 'aria-disabled':!update, transform:`translate(${p.x - 45} ${p.y - 32})`,
+            onPointerdown:(e: PointerEvent) => e.stopPropagation(), onClick:toggle,
+            onKeydown:(e: KeyboardEvent) => { if (!e.repeat) trigger(e, toggle) },
+          }, [h('title', button.attrs['aria-label']), rect('ec-fold-bg', -19, -11, 38, 22, 11),
+            h('text', { y:4, 'text-anchor':'middle' }, button.text)]))
+        }
+        return parts
       })
       const title = readOnly ? (zh ? '图谱画布' : 'Graph canvas') : (zh ? '图编辑画布' : 'Graph editor')
       return h('div', host, [

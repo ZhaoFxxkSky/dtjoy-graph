@@ -146,6 +146,12 @@
   filter: drop-shadow(0 2px 2px #05193217);
 }
 :where(.ec-surface) .ec-icon-bg { fill: var(--ec-tone); opacity: 0.13; }
+:where(.ec-surface) .ec-fold { cursor: pointer; outline: none; }
+:where(.ec-surface) .ec-fold[aria-disabled="true"] { cursor: default; }
+:where(.ec-surface) .ec-fold-bg { fill: var(--ec-card); stroke: var(--ec-accent); stroke-width: 1.4; }
+:where(.ec-surface) .ec-fold text { font: 650 13px system-ui, sans-serif; fill: var(--ec-accent); pointer-events: none; }
+:where(.ec-surface) .ec-fold[aria-expanded="false"] rect { fill: var(--ec-active); }
+:where(.ec-surface) .ec-fold:is(:hover, :focus-visible) rect { stroke-width: 2.6; }
 :where(.ec-surface) .ec-glyph { stroke: var(--ec-tone); stroke-width: 1.65; stroke-linejoin: round; fill: none; }
 :where(.ec-surface) .ec-name { font-size: 14px; fill: var(--ec-ink); font-weight: 600; }
 :where(.ec-surface) .ec-detail-id { font: 11px Consolas, monospace; fill: var(--ec-muted); }

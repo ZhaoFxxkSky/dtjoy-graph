@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.33 | 按父子关系收起子图，保留对外连线。展开时恢复坐标和内层折叠状态，支持 2D 与 3D 同步。 | [试用子图折叠](/guide/folding.md) |
 | 0.32 | 新增树形和力导向布局，支持四个方向。接入新节点时可以保留已有坐标。 | [体验增量布局](/guide/layout.md) |
 | 0.31 | GraphCanvas 支持在二维编辑和三维浏览之间切换，保留选区、路径和排版。 | [试用视图切换](/components/graph.md) |
 | 0.30 | 智能连线绕开卡片，保留指定端口，受阻时可以定位连线、检查节点重叠。 | [模拟端口遮挡](/playground.md?panel=routing) |

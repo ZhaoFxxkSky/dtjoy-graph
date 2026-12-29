@@ -13,21 +13,34 @@ const data: StrataData = {
 }
 const query = new URLSearchParams(location.search)
 const controlled = query.has('controlled')
+const fold = query.has('fold')
+if (fold) {
+  data.nodes.push({id:'c',label:'Payment',layer:'app',parent:'a'},
+    {id:'d',label:'Refund',layer:'app',parent:'c',ports:{outputs:['write']}})
+  data.relations.push({id:'debit',source:'d',sourcePort:'write',target:'b',label:'Debit'},
+    {id:'charge',source:'a',target:'c'}, {id:'refund',source:'c',target:'d'})
+}
 const shared = {
   data, readOnly:false, light:true, pathIds:['a', 'b'],
+  ...(fold && {layout:{mode:'tree' as const, root:'a'},routing:'smart' as const}),
   transition:{ duration: Number(query.get('ms') ?? 1200) },
   style:{ height:'480px', width:'760px' },
 }
 
 function Host() {
   const [mode, change] = useState<GraphMode>('2d')
+  const [closed, setClosed] = useState<string[]>([])
   const [ids, select] = useState<string[]>([])
-  return <ReactGraph {...shared} {...controlled && { mode, onModeChange: change, selectedIds: ids, onSelect: select }} />
+  return <ReactGraph {...shared} {...fold && {collapsedIds:closed, onCollapsedChange:setClosed}}
+    {...controlled && { mode, onModeChange: change, selectedIds: ids, onSelect: select }} />
 }
 if (query.has('vue')) {
   const mode = ref<GraphMode>('2d'), ids = ref<string[]>([])
+  const closed = ref<string[]>([])
   createApp({
-    render: () => h(VueGraph, { ...shared, ...controlled && {
+    render: () => h(VueGraph, { ...shared, ...fold && {
+      collapsedIds:closed.value, 'onUpdate:collapsedIds':(next: string[]) => { closed.value = next },
+    }, ...controlled && {
       mode: mode.value, 'onUpdate:mode': (next: GraphMode) => { mode.value = next },
       selectedIds: ids.value, onSelectionChange: (next: string[]) => { ids.value = next },
     } }),

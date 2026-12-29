@@ -40,6 +40,9 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 0.32 adds two canvas modes, mirrored directions, pin snapshots and their worker bindings.
 const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024 + 128 + 128 + 1_280
 const PLACEMENT_BYTES = 4_096
+// 0.33 budgets the shared projection and browser motion separately. Each
+// framework gets 1.5 KiB for its own SVG buttons, props and gesture handling.
+const FOLD_ADAPTER_BYTES = 1_536
 const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
@@ -336,6 +339,9 @@ if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
 const toolsBytes = sourceBytes(CANVAS_TOOLS)
 const smartBytes = sourceBytes(['workspace-smart'])
 const placementBytes = sourceBytes(['workspace-placement'])
+const foldBytes = sourceBytes(['workspace-fold'])
+const foldMotionBytes = sourceBytes(['bindings/workspace-fold'])
+if (!foldBytes || !foldMotionBytes) fail('Missing containment projection or motion in build report')
 if (!placementBytes) fail('Missing workspace placement in build report')
 if (!smartBytes) fail('Missing smart routing in build report')
 const overlapBytes = sourceBytes(['workspace-overlap'])
@@ -347,7 +353,9 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes, BASE_BYTES],
+  ['节点折叠与连线投影', foldBytes, 2_048],
+  ['节点展开动画与状态', foldMotionBytes, 1_792],
   ['树形、力导向和增量布局', placementBytes, PLACEMENT_BYTES],
   ['智能路由与障碍检测', smartBytes, SMART_BYTES],
   ['工作区节点重叠整理', overlapBytes, OVERLAP_BYTES],
@@ -355,10 +363,10 @@ for (const [name, size, limit] of [
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
-  [WORKSPACE, bytesOf([...workspaceFiles]), WORKSPACE_BYTES],
+  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes, WORKSPACE_BYTES + FOLD_ADAPTER_BYTES],
   ['GraphCanvas + shared projection', bytesOf([...graphFiles]), 16_384],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
-  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes, VUE_WORKSPACE_BYTES],
+  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes, VUE_WORKSPACE_BYTES + FOLD_ADAPTER_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
   ['Vue 小地图', minimapBytes, VUE_MINIMAP_BYTES],

@@ -203,7 +203,9 @@ With `selectedIds`, use `@selection-change` to receive the updated list. Hold Sh
 
 Set `:read-only="false"` to move cards. The arrow keys move a card or selection by 10 layout units, or 40 with Shift. In read-only mode arrows select neighboring cards. Enable `snap` to align edges and centers while dragging. The default `snapThreshold` is 6 CSS pixels. Hold Alt to bypass snapping.
 
-With controlled `positions`, replace visible overrides after `@positions`. Pass `:locked-ids="['pay']"` to keep a card stationary while allowing selection, connections and alignment to that card. Auto layout emits only visible locked positions, or `null` if none are locked. When all visible nodes are locked it only fits the view. Without controlled positions, the canvas manages its own overrides.
+With controlled `positions`, replace overrides after `@positions`. Pass `:locked-ids="['pay']"` to keep a card stationary while allowing selection, connections and alignment to that card. Auto layout emits locked and folded positions, or `null` when neither is present. When all visible nodes are locked it only fits the view. Without controlled positions, the canvas manages its own overrides.
+
+Use `v-model:collapsed-ids` to toggle branches defined by `parent`. Each parent shows its total descendant count. Position events include hidden nodes so edits survive a round trip.
 
 The `WorkspaceCanvasHandle` template ref exposes these methods for working with coordinates.
 

@@ -1,6 +1,7 @@
 import { useImperativeHandle, type Ref, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
   alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
+  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
   type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeStyle,
@@ -84,6 +85,9 @@ export interface WorkspaceCanvasProps {
   lockedIds?: readonly string[]
   /** Automatic positions for unplaced nodes. Omit for the original compact layout. */
   layout?: WorkspaceLayoutOptions
+  /** Controlled containment folds. Pass [] to show all branches with their toggles. */
+  collapsedIds?: readonly string[]
+  onCollapsedChange?: (ids: string[]) => void
   tokens?: WorkspaceTokens
   /** Defaults to English. */
   locale?: 'zh-CN' | 'en'
@@ -95,7 +99,7 @@ export interface WorkspaceCanvasProps {
   edgeId?: string
   onSelect?: (ids: string[]) => void
   onEdge?: (id: string) => void
-  /** All visible positions on move. Auto layout sends locked positions only, or null without visible locks. */
+  /** Moves preserve hidden positions. Auto layout retains hidden and locked positions. */
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
   /** Enables ports in edit mode. The third argument is supplied only for named ports. */
   onConnect?: (from: string, to: string, ports?: WorkspacePortSelection) => void
@@ -164,7 +168,9 @@ export function WorkspaceCanvas(props: WorkspaceCanvasProps) {
 }
 
 function Scene(props: WorkspaceCanvasProps) {
-  const { data, locale = 'en', readOnly = true, onMenu, renderNode, renderBadge, renderEdgeLabel } = props
+  const { data:source, collapsedIds, locale = 'en', readOnly = true, onMenu, renderNode, renderBadge, renderEdgeLabel } = props
+  const fold = useMemo(() => collapsedIds === undefined ? undefined : foldWorkspace(source, collapsedIds), [source, collapsedIds])
+  const data = fold?.data ?? source
   const palette = props.tokens?.layerColors
   const zh = locale === 'zh-CN'
   const { nodeStyles = empty, edgeStyles = empty, frames = empty } = props.view ?? {}
@@ -172,6 +178,7 @@ function Scene(props: WorkspaceCanvasProps) {
   const positions = props.view?.positions ?? manual
   const onPositions = (next: Positions | null) => {
     if (readOnly) return
+    if (fold?.hiddenBy.size) next = restoreHidden(next ?? new Map(), allPositions, fold)
     if (!props.view) setManual(next ? copyPositions(next) : empty)
     props.onPositions?.(next && copyPositions(next))
   }
@@ -209,13 +216,15 @@ function Scene(props: WorkspaceCanvasProps) {
   const { mode, direction, root, gapX, gapY, previous } = props.layout ?? {}
   const customLayout = props.layout !== undefined
   const initial = useMemo(() => customLayout
-    ? layoutWorkspace(data, { mode, direction, root, gapX, gapY, previous })
-    : arrange(data, small), [data, small, customLayout, mode, direction, root, gapX, gapY, previous])
+    ? layoutWorkspace(source, { mode, direction, root, gapX, gapY, previous })
+    : arrange(source, small), [source, small, customLayout, mode, direction, root, gapX, gapY, previous])
   const membership = JSON.stringify(data.nodes.map(n => n.id).sort())
   const nodesById = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data])
   const locked = new Set((props.lockedIds ?? props.view?.lockedIds)?.filter(id => nodesById.has(id)))
   const lockKey = JSON.stringify([...locked].sort())
-  const layout = useMemo(() => placeNew(initial, positions.size ? positions : held ?? positions, card), [initial, held, positions, card])
+  const allPositions = useMemo(() => placeNew(initial, positions.size ? positions : held ?? positions, card), [initial, held, positions, card])
+  const layout = useMemo(() => visiblePositions(allPositions, fold), [allPositions, fold])
+  useEffect(() => animateWorkspaceFold(svg.current, fold, layout), [fold, layout])
   const points = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
   const groups = useMemo(() => frameLayout(frames, points, heights, card), [frames, points, heights, card])
@@ -224,7 +233,7 @@ function Scene(props: WorkspaceCanvasProps) {
   const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart),
     [data,points,small,zh,heights,groups,boxes,routing,smart])
   const selected = paths.find(path => path.id === edgeId)
-  const activeIds = new Set(edgeId !== undefined ? [] : selectedIds)
+  const activeIds = new Set(edgeId !== undefined ? [] : selectedIds.filter(id => !fold?.hiddenBy.has(id)))
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
   const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) ?? n.id]))
   const camera = useMemo(() => view ?? fit(points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
@@ -322,9 +331,9 @@ function Scene(props: WorkspaceCanvasProps) {
     return body
   }
   const checkConnection = useCallback((from: string, to: string, ports: WorkspacePortSelection) =>
-    validateWorkspaceConnection(data, from, to, {
+    validateWorkspaceConnection(source, from, to, {
       ...props.connectionRules, locale: props.connectionRules?.locale ?? locale,
-    }, ports), [data, props.connectionRules, locale])
+    }, ports), [source, props.connectionRules, locale])
   // Pointer coordinates change on every move. Only recheck when the candidate or rules change.
   const sourceId = link?.from, targetId = link?.to
   const sourcePort = link?.sourcePort, targetPort = link?.targetPort
@@ -346,7 +355,7 @@ function Scene(props: WorkspaceCanvasProps) {
     // A drag back to the source historically cancelled. Opt in explicitly for drag-to-self.
     if (dragged && from === to && props.connectionRules?.allowSelf !== true) return
     // 连线只改变关系，用户还没手动摆放时也保留连接前的格子。
-    if (!positions.size) setHeld(points)
+    if (!positions.size) setHeld(allPositions)
     const selected = workspaceConnectionPorts(nodesById.get(from)!, nodesById.get(to)!, ports)
     if (selected.sourcePort !== undefined || selected.targetPort !== undefined) props.onConnect?.(from, to, selected)
     else props.onConnect?.(from, to)
@@ -699,6 +708,8 @@ function Scene(props: WorkspaceCanvasProps) {
             const custom = nodeStyles.get(n.id)
             const business = !renderer && custom?.template === 'business' ? workspaceBusinessCard(n, custom, locale) : undefined
             const fixed = locked.has(n.id)
+            const button = foldControl(fold, n.id, name, zh)
+            const toggle = () => button && props.onCollapsedChange?.(button.next)
             const title = name + ' · ' + n.id + (business ? ' · ' + business.status + ' · ' + business.metricLabel + ' ' + business.metricValue : '')
               + (fixed ? (zh ? ' · 位置锁定' : ' · Position locked') : '')
             const tone = layer?.index ?? 0
@@ -732,6 +743,14 @@ function Scene(props: WorkspaceCanvasProps) {
                 </g>
                 {canConnect && drawPorts(n, height, false)}
                 {canConnect && drawPorts(n, height, true)}
+                {button && <g {...button.attrs} className="ec-fold" role="button" tabIndex={props.onCollapsedChange ? 0 : -1}
+                  aria-disabled={!props.onCollapsedChange} transform={`translate(${28-card.w/2} ${-height/2-2})`}
+                  onPointerDown={e => e.stopPropagation()} onClick={toggle}
+                  onKeyDown={e => { if (!e.repeat) activate(e, toggle) }}>
+                  <title>{button.attrs['aria-label']}</title>
+                  <rect className="ec-fold-bg" x={-19} y={-11} width={38} height={22} rx={11} />
+                  <text textAnchor="middle" y={4}>{button.text}</text>
+                </g>}
               </g>
             )
           })}

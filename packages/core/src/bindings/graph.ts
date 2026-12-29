@@ -25,6 +25,7 @@ export interface GraphOptions {
 
 export interface GraphFrame extends GraphOptions {
   data: StrataData
+  collapsedIds?: readonly string[]
   mode: GraphMode
   locale?: 'zh-CN' | 'en'
   light: boolean

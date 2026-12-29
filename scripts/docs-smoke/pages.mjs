@@ -97,11 +97,39 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(15)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(16)
+  await expect(doc.locator('.example-tasks a[href$="guide/folding.html"]')).toHaveCount(1)
   for (const panel of ['layout','lock','overlap','routing','diagnostics']) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function folding(page) {
+  const demo = page.locator('.fold-demo')
+  const nodes = demo.locator('.ec-node')
+  const parent = demo.locator('[data-fold-id="pay"]')
+  const child = demo.locator('[data-fold-id="settle"]')
+  const status = demo.getByRole('status')
+  await expect(nodes).toHaveCount(6)
+  await child.click()
+  await expect(status).toContainText('清结算 → 交易流水')
+  await parent.click()
+  await expect(nodes).toHaveCount(3)
+  await expect(status).toContainText('支付服务 → 交易流水')
+  await parent.press('Enter')
+  await expect(nodes).toHaveCount(5)
+  await expect(child).toHaveAttribute('aria-expanded','false')
+  await demo.getByRole('button',{name:'全部展开'}).click()
+  await expect(nodes).toHaveCount(6)
+  await expect(status).toContainText('退款处理 → 交易流水')
+  await demo.getByRole('button',{name:'全部收起'}).click()
+  await expect(nodes).toHaveCount(3)
+  await demo.getByRole('button',{name:'重置',exact:true}).click()
+  await expect(nodes).toHaveCount(6)
+  const code = page.locator('.vp-code-group').filter({hasText:'onCollapsedChange'})
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onCollapsedChange')
 }
 
 export async function reference(page) {

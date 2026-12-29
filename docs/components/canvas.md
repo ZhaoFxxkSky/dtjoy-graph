@@ -106,6 +106,7 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | `data` | `StrataData`，必传 | 完整的 v2 图或已提取的局部图。 |
 | `layout` | `WorkspaceLayoutOptions` | 默认按 `layered` 从左到右排列。也可选 `tree`、`force`、`grid`、`radial`，传入 `previous` 可[保留已有位置](/guide/layout.md)。 |
 | `positions` | `ReadonlyMap<string, WorkspacePosition>` | 按节点 ID 提供中心坐标。省略时由组件保留手动位置。 |
+| `collapsedIds` | `readonly string[]` | 传入父节点 ID 收起其后代，传入空数组全部展开。用 [折叠与展开节点](/guide/folding.md) 中的绑定方式启用交互。 |
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
 | `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度和流动效果。 |
@@ -130,7 +131,8 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | `@select` | `id: string` | 普通点击或用 Enter、空格选中节点。仅使用 `selectedId` 单选时，选中分组框会返回首个可见成员。 |
 | `@selection-change` | `ids: string[]` | 选择分组框时返回可见成员 ID。传入 `selectedIds` 后，单选、多选和改选关系也会通知宿主。 |
 | `@edge` | `id: string` | 选择关系。 |
-| `@positions` | 坐标 `Map` 或 `null` | 移动后返回所有可见节点的位置。自动布局只返回当前可见的锁定坐标，没有锁时返回 `null`，全部锁定时只适应视图。 |
+| `@positions` | 坐标 `Map` 或 `null` | 移动后返回全部节点的位置，包括已折叠的后代。自动布局保留隐藏和锁定节点的坐标，无需保留时返回 `null`，可见节点全部锁定时只适应视图。 |
+| `@update:collapsed-ids` | `ids: string[]` | 请求切换分支，返回下一组收起的父节点 ID。React 使用 `onCollapsedChange`。 |
 | `@menu` | `x, y, hit` | 右键或键盘打开菜单。坐标相对视口，命中信息为 `{ node: id }`、`{ edge: id }`，空白处和分组框标题返回 `{}`。 |
 
 当前选中状态可以由组件自行管理。传入选择属性后，宿主应同步相应事件。选择节点时清空旧的 `edgeId`，否则关系仍会优先高亮。
@@ -258,7 +260,7 @@ Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设�
 
 ### 为什么拖动结束后卡片回到了原位？
 
-先检查编辑模式是否已开启。如果已传入 `positions`，还需要在 `@positions` 中替换坐标 Map。局部视图只返回可见节点的坐标，保存到全图时应按 ID 合并，保留视口之外的记录。
+先检查编辑模式是否已开启。如果已传入 `positions`，还需要在 `@positions` 中替换坐标 Map。局部视图只返回输入子图中的坐标，保存到全图时应按 ID 合并，保留子图之外的记录。
 
 ### 为什么部分正交线仍会穿过卡片？
 

@@ -109,6 +109,7 @@ export { workspaceTokens, type WorkspaceTokens } from './workspace-theme.js'
 export { createWorkspaceLayoutRunner, type WorkspaceLayoutRunner, type WorkspaceLayoutRunnerOptions, type WorkspaceLayoutResult } from './workspace-worker.js'
 export { createWorkspacePatchStore, type WorkspacePatchStore, type WorkspacePatchResult, type WorkspacePatchStats } from './workspace-patch.js'
 export { layoutWorkspace, type WorkspaceLayout, type WorkspaceDirection, type WorkspaceLayoutOptions } from './workspace-layout.js'
+export { foldWorkspace, type WorkspaceFold } from './workspace-fold.js'
 export {
   createWorkspaceHistory, WorkspaceHistoryError,
   type WorkspaceChange, type WorkspaceHistory, type WorkspaceHistoryOptions,

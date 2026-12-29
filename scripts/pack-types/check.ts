@@ -412,6 +412,15 @@ export function patchGraph(graph: StrataData) {
 }
 
 export function workspaceLayout(graph: StrataData) {
+  const fold:core.WorkspaceFold = core.foldWorkspace(graph,['payments'])
+  const update = (ids:string[]) => core.foldWorkspace(graph, ids)
+  const react:WorkspaceCanvasProps = { data:graph, collapsedIds:fold.collapsedIds, onCollapsedChange:update }
+  const vue:import('dtjoy-graph/vue/workspace').WorkspaceCanvasProps = {
+    data:graph, collapsedIds:fold.collapsedIds, 'onUpdate:collapsedIds':update,
+  }
+  void [react,vue]
+  // @ts-expect-error Collapsed ids must be an array.
+  core.foldWorkspace(graph,'payments')
   const gridMode: core.WorkspaceLayout = 'grid'
   const radialMode: WorkspaceLayout = 'radial'
   const grid: WorkspaceLayoutOptions = { mode: gridMode, gapX: 240, gapY: 140 }

@@ -84,3 +84,5 @@ export function Diagram({ data }: { data: StrataData }) {
 - **图规模**沿用局部画布限制，最多 60 个节点、200 条关系。更大的图可先用 [WorkspaceOverview](/components/overview.md) 选取局部。
 
 位置编辑在二维进行，三维用于旋转、缩放和选点。仅需二维编辑时可以直接用 [WorkspaceCanvas](/components/canvas.md)，仅需三维引擎与插件时可用 [StrataCanvas](/components/strata.md)。
+
+数据包含 `parent` 时，传入 [collapsedIds](/guide/folding.md) 可让两种视图显示相同的子图。用二维卡片上的按钮折叠分支，也可以由应用在三维模式中更新列表。未传入时，二维展示全部节点，三维沿用引擎默认的收起状态。
