@@ -439,7 +439,7 @@
 }
 .dg-filter { display:flex; align-items:center; gap:6px; flex:1; min-width:0 }
 .dg-bookmarks { margin-left:auto }
-.dg-toolbar button, .dg-filter select, .dg-filter input[type=search], .dg-bookmark-panel input {
+.dg-toolbar button, .dg-toolbar select, .dg-filter input[type=search], .dg-bookmark-panel input, .dg-selection input[type=text] {
   box-sizing:border-box; border:1px solid var(--dg-border); border-radius:7px;
   padding:5px 9px; color:inherit; background:var(--dg-paper); font:inherit; cursor:pointer; line-height:1.5;
 }
@@ -448,13 +448,23 @@
 .dg-toolbar button:enabled:hover { border-color:currentColor }
 .dg-toolbar :is(button,input,select):focus-visible { outline:2px solid var(--dg-text); outline-offset:1px }
 .dg-filter>span { margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap }
-.dg-bookmark-panel, .dg-filter-panel {
+.dg-bookmark-panel, .dg-filter-panel, .dg-selection-panel {
   display:flex; flex-direction:column; position:absolute; top:calc(100% + 5px); left:8px; outline:none;
   width:min(376px,calc(100% - 16px)); box-sizing:border-box; max-height:calc(var(--dg-panel-height, 360px) - 60px);
   border:1px solid var(--dg-border); border-radius:12px; background:var(--dg-paper);
   box-shadow:0 12px 32px #0b203228; text-align:left; font-size:13px;
 }
 .dg-toolbar [hidden] { display:none }
+.dg-selection-panel { left:auto; right:8px; width:min(352px,calc(100% - 16px)) }
+.dg-selection-panel>div:first-child { padding:12px; overflow:auto; overscroll-behavior:contain; display:grid; gap:8px }
+.dg-selection-panel label { display:grid; grid-template-columns:40% 1fr; align-items:center; gap:6px; line-height:1.4 }
+.dg-selection-panel select { appearance:auto }
+.dg-selection-panel :is(input,select) { min-width:0; width:100% }
+.dg-selection-panel input[type=text] { cursor:text }
+.dg-selection-panel input[type=color] { height:30px; cursor:pointer }
+.dg-selection-panel input[type=checkbox] { width:16px; height:16px; appearance:auto; accent-color:var(--dg-accent) }
+.dg-selection-panel .dg-filter-footer { line-height:1.4 }
+.dg-selection-panel button { flex-shrink:0 }
 .dg-bookmark-panel { left:auto; right:8px; width:min(320px,calc(100% - 16px)); padding:12px; overflow:auto; overscroll-behavior:contain }
 .dg-bookmark-panel>div:first-child, .dg-bookmark-panel>div>div { display:flex; align-items:center; gap:8px }
 .dg-bookmark-panel>div>div { margin-top:8px }
@@ -464,9 +474,12 @@
 .dg-bookmark-panel span, .dg-bookmark-panel>div:last-child { font-size:12px; opacity:.8 }
 .dg-bookmark-panel>div:last-child, .dg-bookmark-panel [role=status]:not(:empty) { margin-top:8px }
 @container (max-width:430px) {
-  .dg-filter:has(+.dg-bookmarks)>span { display:none }
+  .dg-filter:has(~.dg-bookmarks,~.dg-selection)>span { display:none }
   .dg-toolbar button { padding-inline:5px }
   .dg-filter { gap:3px }
+}
+@container (max-width:370px) {
+  .dg-filter:has(+.dg-selection ~ .dg-bookmarks)>button, .dg-selection>button, .dg-bookmarks>button { padding-inline:4px }
 }
 .dg-filter-panel>div:first-child { padding:14px; overflow:auto; overscroll-behavior:contain }
 .dg-filter input[type=search] { width:100%; padding:7px 10px; cursor:text }

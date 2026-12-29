@@ -31,6 +31,10 @@ export const GraphCanvas = defineComponent({
     'onUpdate:collapsedIds': Function as PropType<(ids:string[]) => void>,
     search: [Boolean,Object] as PropType<GraphOptions['search']>,
     bookmarks: [Boolean, Object] as PropType<GraphOptions['bookmarks']>,
+    selectionTools: Boolean,
+    frames: Object as PropType<WorkspaceCanvasProps['frames']>,
+    readOnly: { type: Boolean, default: true },
+    onSelectionEdit: Function as PropType<WorkspaceCanvasProps['onSelectionEdit']>,
     filterable: Boolean,
     filter: Object as PropType<WorkspaceFilter | null>,
     edgeId: String,
@@ -80,6 +84,9 @@ export const GraphCanvas = defineComponent({
     function update() {
       controller?.update({
         mode: requested.value, data:data.value, source:props.data, selectedIds: ids.value, edgeId: edgeId.value,
+        selectionTools: props.selectionTools, frames: props.frames,
+        editSelection: !props.readOnly && props.onSelectionEdit && phase.value === '2d' && requested.value === '2d' && !filter.value
+          ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
         filterable:props.filterable, filter:filter.value, onFilterChange(next) {
           if (props.filter === undefined) localFilter.value = next
           emit('update:filter',next)
@@ -130,6 +137,7 @@ export const GraphCanvas = defineComponent({
     onDeactivated(unmount)
     onBeforeUnmount(unmount)
     expose({
+      editSelection: (edit, options) => phase.value === '2d' ? canvas.value?.editSelection(edit, options) ?? null : null,
       captureView: () => controller?.captureView() ?? null,
       restoreView: view => controller?.restoreView(view) ?? Promise.resolve(false),
       getCamera: () => canvas.value!.getCamera(),
@@ -152,12 +160,14 @@ export const GraphCanvas = defineComponent({
       }, mode.toUpperCase())
       return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
-        (props.filterable || props.bookmarks) && supported.value && h('div', { class: 'dg-toolbar' }, [
+        (props.filterable || props.bookmarks || props.selectionTools) && supported.value && h('div', { class: 'dg-toolbar' }, [
           props.filterable && h('div', { class: 'dg-filter' }),
+          props.selectionTools && h('div', { class: 'dg-selection' }),
           props.bookmarks && h('div', { class: 'dg-bookmarks' }),
         ]),
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: props.data, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
+          frames: props.frames, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
           'onUpdate:collapsedIds':props['onUpdate:collapsedIds'],
           selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
           onSelect: (id: string) => emit('select', id), onEdge: edge,

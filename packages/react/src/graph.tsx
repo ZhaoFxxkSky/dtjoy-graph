@@ -15,20 +15,21 @@ export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps) {
   const { mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
-    className, style, handleRef, bookmarks, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
+    className, style, handleRef, bookmarks, selectionTools, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
+  const root = useRef<HTMLDivElement>(null)
   const controller = useRef<ReturnType<typeof attachGraph> | undefined>(undefined)
   const bind = useCallback((value: WorkspaceCanvasHandle | null) => {
     canvas.current = value
     const handle: GraphCanvasHandle | null = value && {
       ...value,
+      editSelection: (edit, options) => root.current?.dataset.phase === '2d' ? value.editSelection(edit, options) : null,
       captureView: () => controller.current?.captureView() ?? null,
       restoreView: view => controller.current?.restoreView(view) ?? Promise.resolve(false),
     }
     if (typeof handleRef === 'function') return handleRef(handle)
     if (handleRef) handleRef.current = handle
   }, [handleRef])
-  const root = useRef<HTMLDivElement>(null)
   const space = useRef<HTMLDivElement>(null)
   const [local, setLocal] = useState<GraphMode>('2d')
   const [phase, setPhase] = useState<GraphPhase>('2d')
@@ -101,6 +102,9 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => {
     controller.current?.update({
       mode: requested, data, source:props.data, selectedIds, edgeId, light: props.light ?? false,
+      selectionTools, frames: props.view?.frames,
+      editSelection: props.readOnly === false && props.onSelectionEdit && phase === '2d' && requested === '2d' && !filter
+        ? (edit, options) => canvas.current?.editSelection(edit, options) ?? null : undefined,
       filterable, filter, onFilterChange(next) {
         if (controlledFilter === undefined) setFilter(next)
         onFilterChange?.(next)
@@ -112,8 +116,9 @@ export function GraphCanvas(props: GraphCanvasProps) {
 
   return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
     style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
-    {(filterable || bookmarks) && supported && <div className="dg-toolbar">
+    {(filterable || bookmarks || selectionTools) && supported && <div className="dg-toolbar">
       {filterable && <div className="dg-filter" />}
+      {selectionTools && <div className="dg-selection" />}
       {bookmarks && <div className="dg-bookmarks" />}
     </div>}
     <WorkspaceCanvas {...workspace} projection={projection} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />

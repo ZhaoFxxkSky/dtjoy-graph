@@ -13,6 +13,7 @@ import {
   type WorkspaceGuide, type WorkspaceLayoutOptions, type WorkspaceTokens, type WorkspaceEdgeStyle,
   type WorkspaceFrame, type WorkspaceNodeStyle, type WorkspacePosition, type WorkspaceConnectionRules,
   type WorkspaceConnectionIssue, type WorkspacePortSelection,
+  selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
 } from '@dtjoy-graph/core/workspace'
 import { drawEdge, drawFrames, fitFrames, frameLayout, trigger, truncate, useEdgeMotion } from './workspace-decorations.js'
 import { connectionProps, useWorkspaceConnections } from './workspace-connections.js'
@@ -25,7 +26,7 @@ export type {
   WorkspaceOverlapOptions, WorkspaceOverlapResult, WorkspaceRouting,
 } from '@dtjoy-graph/core/workspace'
 
-export interface WorkspaceCanvasHandle {
+export interface WorkspaceCanvasHandle extends WorkspaceSelectionHandle {
   getCamera(): WorkspaceCamera | null
   setCamera(camera: WorkspaceCamera | null): void
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. */
@@ -90,6 +91,8 @@ export interface WorkspaceCanvasProps {
   showEdges?: boolean
   onSelect?: (id: string) => void
   onSelectionChange?: (ids: string[]) => void
+  /** Adopt result.changes in one update to the controlled view. */
+  onSelectionEdit?: (result: WorkspaceSelectionResult) => void
   onEdge?: (id: string) => void
   /** Enable ports when editing. Named ports are reported in the optional third argument. */
   onConnect?: ((from: string, to: string, ports?: WorkspacePortSelection) => void) | undefined
@@ -383,7 +386,7 @@ export const WorkspaceCanvas = defineComponent({
     routing: { type: String as PropType<WorkspaceRouting>, default: 'curve' },
     snap: Boolean, snapThreshold: { type: Number, default: 6 },
   },
-  emits: ['select', 'selectionChange', 'edge', 'positions'],
+  emits: ['select', 'selectionChange', 'selectionEdit', 'edge', 'positions'],
   setup(props, { emit, slots, expose }) {
     const svg = shallowRef<SVGSVGElement | null>(null)
     const local = shallowRef<Positions>()
@@ -567,7 +570,9 @@ export const WorkspaceCanvas = defineComponent({
       }
       return result
     }
-    expose({ align, resolveOverlaps, getRoutingReport, getPositions: () => copyPositions(draft.value ?? positions.value),
+    const editSelection: WorkspaceSelectionHandle['editSelection'] = (edit, options) =>
+      selectionEditor(props.data, props, active.value, readonlyView.value, result => emit('selectionEdit', result))(edit, options)
+    expose({ editSelection, align, resolveOverlaps, getRoutingReport, getPositions: () => copyPositions(draft.value ?? positions.value),
       fit: reset, zoom, focusNode, getCamera, setCamera })
     // Some browsers follow the keyboard shortcut with a native contextmenu.
     // A fresh pointerdown always starts a distinct interaction.

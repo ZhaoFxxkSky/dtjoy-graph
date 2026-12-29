@@ -20,3 +20,5 @@ export { workspaceBusinessCard, workspaceBusinessText, type WorkspaceBusinessCar
 export type { NodeSpec, RelationSpec, StrataData } from '../types.js'
 export type { WorkspaceRouting, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle, WorkspacePosition, WorkspaceView } from '../workspace.js'
 export { readWorkspaceCamera, type WorkspaceCamera } from '../graph-view/camera.js'
+export { selectionEditor } from './workspace-selection.js'
+export type { WorkspaceSelectionHandle, WorkspaceSelectionResult } from '../workspace-selection/index.js'

@@ -560,6 +560,12 @@ try {
     assert.equal(isolated.distances.get('a'),1)
     assert.deepEqual(isolated.hiddenIds,[])
     assert.deepEqual(core.filterWorkspace(data,{roots:['a'],maxHops:0}).hiddenIds,['b'])
+    const batch = headless.editWorkspaceSelection(data, {}, ['a','b'], {
+      frame:{action:'create', title:'Services', color:'#118866'}, locked:true, style:{shape:'round'},
+    })
+    assert.deepEqual(batch.changes.frames.get(batch.frameId).members, ['a','b'])
+    assert.deepEqual(batch.changes.lockedIds, ['a','b'])
+    assert.equal(core.readGraphWorkspace(core.createGraphWorkspace(data,batch.changes)).view.nodeStyles.get('a').shape, 'round')
     const view = headless.readGraphView({kind:'dtjoy-graph/view',version:1,mode:'2d',selectedIds:['a','missing'],
       collapsedIds:null,edgeId:null,filter:null,camera2d:null,camera3d:null})
     assert.deepEqual(core.resolveGraphView(data,view).selectedIds,['a'])

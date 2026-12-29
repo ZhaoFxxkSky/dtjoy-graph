@@ -92,6 +92,7 @@ docs/.vitepress/demos/PlayTemplateDialog.vue
 docs/.vitepress/demos/Playground.vue
 docs/.vitepress/demos/QuickStart.vue
 docs/.vitepress/demos/SearchDemo.vue
+docs/.vitepress/demos/SelectionDemo.vue
 docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
@@ -154,6 +155,7 @@ docs/guide/packages.md
 docs/guide/ports.md
 docs/guide/quick-start.md
 docs/guide/search.md
+docs/guide/selection.md
 docs/guide/sharing.md
 docs/guide/workspaces.md
 docs/headless.md
@@ -196,12 +198,14 @@ docs/workspace-worker.zh-CN.md
 docs/workspace.md
 docs/workspace.zh-CN.md
 e2e/analysis.spec.ts
+e2e/bookmarks.spec.ts
 e2e/components.spec.ts
 e2e/demo.spec.ts
 e2e/design.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
 e2e/fixtures/graph.tsx
+e2e/fixtures/open-graph.ts
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
 e2e/graph.spec.ts
@@ -216,6 +220,7 @@ e2e/react-workspace-ports.spec.ts
 e2e/react.spec.ts
 e2e/revisions.spec.ts
 e2e/search.spec.ts
+e2e/selection.spec.ts
 e2e/stream.spec.ts
 e2e/stress-panel.spec.ts
 e2e/sync.spec.ts
@@ -308,6 +313,7 @@ packages/core/src/bindings/graph/filter.ts
 packages/core/src/bindings/graph/flight.ts
 packages/core/src/bindings/graph/popover.ts
 packages/core/src/bindings/graph/search.ts
+packages/core/src/bindings/graph/selection.ts
 packages/core/src/bindings/graph/space.ts
 packages/core/src/bindings/graph/toolbar.ts
 packages/core/src/bindings/graph/types.ts
@@ -317,6 +323,7 @@ packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/store.ts
 packages/core/src/bindings/workspace-focus.ts
 packages/core/src/bindings/workspace-fold.ts
+packages/core/src/bindings/workspace-selection.ts
 packages/core/src/bindings/workspace.ts
 packages/core/src/bridge.ts
 packages/core/src/color.ts
@@ -402,6 +409,7 @@ packages/core/src/workspace-business.ts
 packages/core/src/workspace-catalog.ts
 packages/core/src/workspace-connections.ts
 packages/core/src/workspace-copy.ts
+packages/core/src/workspace-fields.ts
 packages/core/src/workspace-filter.ts
 packages/core/src/workspace-fold.ts
 packages/core/src/workspace-history.ts
@@ -416,6 +424,9 @@ packages/core/src/workspace-placement.ts
 packages/core/src/workspace-port-route.ts
 packages/core/src/workspace-ports.ts
 packages/core/src/workspace-routing.ts
+packages/core/src/workspace-selection/frames.ts
+packages/core/src/workspace-selection/index.ts
+packages/core/src/workspace-selection/types.ts
 packages/core/src/workspace-smart.ts
 packages/core/src/workspace-sync.ts
 packages/core/src/workspace-templates.ts
@@ -584,6 +595,7 @@ tests/workspace-overlap.test.ts
 tests/workspace-patch.test.ts
 tests/workspace-ports.test.ts
 tests/workspace-routing.test.ts
+tests/workspace-selection.test.ts
 tests/workspace-smart.test.ts
 tests/workspace-sync.test.ts
 tests/workspace-theme.test.ts

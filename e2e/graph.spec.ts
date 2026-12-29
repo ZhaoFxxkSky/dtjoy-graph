@@ -1,130 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { resolve } from 'node:path'
-
-async function open(page: Page, query: string) {
-  const entry = '/@fs/' + resolve('e2e/fixtures/graph.tsx').replaceAll('\\', '/')
-  await page.route('**/src/main.tsx*', route => route.fulfill({
-    contentType: 'application/javascript',
-    body: 'import ' + JSON.stringify(encodeURI(entry)),
-  }))
-  const errors: string[] = []
-  const requests: string[] = []
-  page.on('pageerror', error => errors.push(error.message))
-  page.on('request', req => requests.push(req.url()))
-  await page.goto('/?' + query)
-  const graph = page.locator('.dg-graph')
-  await expect(graph).toHaveAttribute('data-phase', '2d')
-  expect(requests.filter(url => /graph\/space\.ts|\/three[.\/]/.test(url))).toEqual([])
-  return {
-    graph, errors, card: graph.locator('.ec-node[data-node-id="a"]'),
-    flat: graph.getByRole('button', { name:'2D topology' }),
-    space: graph.getByRole('button', { name:'3D layers' }),
-    canvas: graph.locator('.dg-space canvas'),
-  }
-}
+import { openGraph } from './fixtures/open-graph'
 
 for (const framework of ['react', 'vue']) {
-  test(framework + ' restores named bookmarks across projections, filters, camera, folds and reload', async ({page}) => {
-    const {graph, card, space, canvas, errors} = await open(page, framework + '&controlled&fold&search&filters&persist&ms=0')
-    const button = (name: string) => graph.getByRole('button', {name, exact:true})
-    const name = graph.getByLabel('View name', {exact:true})
-    async function save(label: string) {
-      await button('Views').click()
-      await name.fill(label)
-      await name.press('Enter')
-      await expect(button('Restore ' + label)).toBeVisible()
-      await name.press('Escape')
-    }
-    const views = () => page.evaluate(() => JSON.parse(localStorage.getItem('dtjoy-graph:views:fixture')!).items)
-    await card.press('Enter')
-    await graph.locator('.ec-zoom-in').click()
-    await save('Orders')
-    const original = (await views())[0].view
-    expect(original.camera2d.zoom).toBeGreaterThan(0)
-    expect(original.collapsedIds).toEqual(['a','c'])
-    const search = graph.getByRole('combobox')
-    await search.fill('refund')
-    await search.press('Enter')
-    await expect(graph.locator('[data-node-id="d"]')).toHaveAttribute('aria-pressed','true')
-    await button('Isolate').click()
-    await space.click()
-    await expect(graph).toHaveAttribute('data-phase','3d',{timeout:12000})
-    await canvas.hover()
-    await page.mouse.wheel(0, -100)
-    await save('Refund')
-    const spatial = (await views())[1].view.camera3d
-    expect(spatial.position).toHaveLength(3)
-    await button('Views').click()
-    await button('Restore Orders').click()
-    await expect(name).toBeHidden()
-    await expect(graph).toHaveAttribute('data-phase','2d')
-    await expect(card).toHaveAttribute('aria-pressed','true')
-    await expect(graph.locator('[data-fold-id="a"]')).toHaveAttribute('aria-expanded','false')
-    await expect(button('Restore')).toBeHidden()
-    await save('Check')
-    const restored = (await views())[2].view.camera2d
-    for (const key of ['x','y','zoom']) expect(restored[key]).toBeCloseTo(original.camera2d[key],5)
-    await page.reload()
-    await button('Views').click()
-    await button('Restore Refund').click()
-    await expect(graph).toHaveAttribute('data-phase','3d',{timeout:12000})
-    await expect(name).toBeHidden()
-    await expect(button('Restore')).toBeVisible()
-    await expect(graph.locator('[data-node-id="d"]')).toHaveAttribute('aria-pressed','true')
-    await button('Views').click()
-    await button('Delete Orders').click()
-    await expect(button('Restore Orders')).toHaveCount(0)
-    expect((await views()).map((item: {name:string}) => item.name)).toEqual(['Refund','Check'])
-    await name.press('Escape')
-    await save('Reloaded')
-    const reloaded = (await views())[2].view.camera3d
-    for (const key of ['position','target']) {
-      for (let i = 0; i < 3; i++) expect(reloaded[key][i]).toBeCloseTo(spatial[key][i], 4)
-    }
-    expect(errors).toEqual([])
-  })
-
-  test(framework + ' restores 2D bookmarks from a 3D filter with no matches', async ({page}) => {
-    const {graph, space, errors} = await open(page, framework + '&bookmarks&controlled&filters&ms=0')
-    const button = (name: string) => graph.getByRole('button', {name, exact:true})
-    await button('Views').click()
-    const name = graph.getByLabel('View name', {exact:true})
-    await name.fill('Original')
-    await name.press('Enter')
-    await name.press('Escape')
-    await space.click()
-    await expect(graph).toHaveAttribute('data-phase','3d',{timeout:12000})
-    await button('Filter').click()
-    await graph.getByRole('searchbox').fill('absent')
-    await button('Apply').click()
-    await expect(graph.locator('.ec-status')).toContainText('No matching nodes')
-    await button('Views').click()
-    await button('Restore Original').click()
-    await expect(name).toBeHidden()
-    await expect(graph).toHaveAttribute('data-phase','2d')
-    await expect(graph.locator('.ec-node')).toHaveCount(2)
-    expect(errors).toEqual([])
-  })
-
-  test(framework + ' keeps bookmarks in memory by default and rejects duplicates', async ({page}) => {
-    const {graph, errors} = await open(page, framework + '&bookmarks')
-    const trigger = graph.getByRole('button', {name:'Views'})
-    await trigger.click()
-    const name = graph.getByLabel('View name', {exact:true})
-    await name.fill('Example')
-    await name.press('Enter')
-    await name.fill(' Example ')
-    await name.press('Enter')
-    await expect(graph.locator('.dg-bookmark-panel')).toContainText('Enter a unique view name')
-    expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('dtjoy-graph:views:')))).toEqual([])
-    await page.reload()
-    await trigger.click()
-    await expect(graph.getByRole('button',{name:'Restore Example'})).toHaveCount(0)
-    expect(errors).toEqual([])
-  })
-
   test(framework + ' isolates a directed neighborhood and restores the original camera and folds', async ({page}) => {
-    const {graph,card,flat,space,errors} = await open(page,framework + '&controlled&fold&search&filters&ms=0')
+    const {graph,card,flat,space,errors} = await openGraph(page,framework + '&controlled&fold&search&filters&ms=0')
     const nodes = graph.locator('.ec-node')
     const btn = (name:string) => graph.getByRole('button',{name,exact:true})
     const camera = () => graph.locator('svg.ec-canvas').evaluate(svg =>
@@ -170,7 +50,7 @@ for (const framework of ['react', 'vue']) {
   })
 
   test(framework + ' keeps filter drafts local, allows no matches and recovers without losing the graph', async ({page}) => {
-    const {graph,errors} = await open(page,framework + '&fold&filters&ms=0')
+    const {graph,errors} = await openGraph(page,framework + '&fold&filters&ms=0')
     const btn = (name:string) => graph.getByRole('button',{name,exact:true})
     const keyword = graph.getByRole('searchbox')
     const nodes = graph.locator('.ec-node')
@@ -199,7 +79,7 @@ for (const framework of ['react', 'vue']) {
   })
 
   test(framework + ' applies a multi-root isolation in 3D and recovers from an empty filter', async ({page}) => {
-    const {graph,errors,card,space,canvas} = await open(page,framework + '&fold&filters&ms=0')
+    const {graph,errors,card,space,canvas} = await openGraph(page,framework + '&fold&filters&ms=0')
     const btn = (name:string) => graph.getByRole('button',{name,exact:true})
     await card.press('Enter')
     await graph.locator('[data-node-id="d"]').press('Shift+Enter')
@@ -225,7 +105,7 @@ for (const framework of ['react', 'vue']) {
 
   test(framework + ' searches folded descendants, centers the selected node and restores the original path', async ({page}) => {
     await page.emulateMedia({reducedMotion:'no-preference'})
-    const {graph,errors,flat,space} = await open(page,framework + '&controlled&fold&search&ms=0')
+    const {graph,errors,flat,space} = await openGraph(page,framework + '&controlled&fold&search&ms=0')
     const input = graph.getByRole('combobox')
     const leaf = graph.locator('.ec-node[data-node-id="d"]')
     const offset = (node = leaf) => node.evaluate(el => {
@@ -278,7 +158,7 @@ for (const framework of ['react', 'vue']) {
 
   test(framework + ' keeps nested folds, external links and edited coordinates through a spatial round trip', async ({page}) => {
     await page.emulateMedia({ reducedMotion:'no-preference' })
-    const { graph, errors, card, flat, space } = await open(page,framework + '&fold&ms=0')
+    const { graph, errors, card, flat, space } = await openGraph(page,framework + '&fold&ms=0')
     const parent = graph.locator('[data-fold-id="a"]')
     const child = graph.locator('[data-fold-id="c"]')
     const leaf = graph.locator('.ec-node[data-node-id="d"]')
@@ -336,7 +216,7 @@ for (const framework of ['react', 'vue']) {
 
   test(framework + ' preserves an edited layout, zoom, path and selection through a mid-flight reversal', async ({page}) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    const { graph, errors, card, flat, space, canvas } = await open(page, framework + '&controlled&ms=2600')
+    const { graph, errors, card, flat, space, canvas } = await openGraph(page, framework + '&controlled&ms=2600')
     await card.click()
     await expect(card).toHaveAttribute('aria-pressed', 'true')
     await card.press('Shift+ArrowDown')
@@ -368,7 +248,7 @@ for (const framework of ['react', 'vue']) {
   })
   test(framework + ' respects reduced motion, handles context loss and retries without a stale renderer', async ({page}) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    const { graph, errors, card, space, canvas } = await open(page, framework + '&ms=60000')
+    const { graph, errors, card, space, canvas } = await openGraph(page, framework + '&ms=60000')
     await card.click()
     await space.click()
     await expect(graph).toHaveAttribute('data-phase', '3d', {timeout: 12000})

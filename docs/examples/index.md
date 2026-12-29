@@ -30,6 +30,7 @@ const groups = [
     ['整理重叠','panel=overlap','比较全图和仅选中节点的整理结果','预览与应用','/guide/arrange.html#整理重叠节点'],
   ] },
   { name:'连线与分组', items:[
+    ['批量编辑','/guide/selection.html','将两个服务归组并锁定，再一步撤销','自定义工具栏','/guide/selection.html#自定义工具栏'],
     ['无环连线','panel=connections','尝试让支付服务连回收银台','校验规则','/guide/connections.html'],
     ['多端口改接','panel=ports','区分支付和退款路径，修改端口','命名端口','/guide/ports.html'],
     ['智能避障','panel=routing','模拟端口遮挡，恢复受阻路线','路线报告','/components/canvas.html#智能避障'],

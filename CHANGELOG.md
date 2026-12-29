@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.37.0-alpha.0 · local preview
+
+- Enable `selectionTools` on an editable GraphCanvas to create and edit frames, transfer members explicitly and apply node styles or position locks together.
+- Preview and apply visible selection edits through Vue and React canvas handles. Adopt the result in a single controlled update with `onSelectionEdit`.
+- Use `editWorkspaceSelection` from the headless entry for custom controls and atomic workspace history commits. The workspace file format is unchanged.
+
 ## 0.36.0-alpha.0 · local preview
 
 - Save and restore named GraphCanvas views across 2D and 3D in Vue and React. Bookmarks stay in memory unless a storage key is provided.

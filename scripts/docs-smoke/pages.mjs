@@ -97,7 +97,8 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(19)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(20)
+  await expect(doc.locator('.example-tasks a[href$="guide/selection.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/bookmarks.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/filtering.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/search.html"]')).toHaveCount(1)
@@ -106,6 +107,30 @@ export async function exampleIndex(page) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function selectionGuide(page) {
+  const demo = page.locator('.selection-demo')
+  const button = name => demo.getByRole('button', {name, exact:true})
+  const status = demo.locator('.summary')
+  await button('批量编辑').click()
+  await demo.getByLabel('分组操作').selectOption('create')
+  await demo.getByLabel('分组名称').fill('核心服务')
+  await demo.getByLabel('节点形状').selectOption('pill')
+  await demo.getByLabel('节点位置').selectOption('lock')
+  await expect(demo.locator('.dg-selection-panel')).toContainText('将修改 2 个节点')
+  await button('应用更改').click()
+  await expect(status).toContainText('1 步编辑 · 2 个分组 · 2 个锁定')
+  await expect(demo.locator('.ec-node[data-shape="pill"][data-locked]')).toHaveCount(2)
+  await button('撤销').click()
+  await expect(status).toContainText('0 步编辑 · 1 个分组 · 0 个锁定')
+  await expect(demo.locator('.ec-node[data-shape="pill"]')).toHaveCount(0)
+  await button('重做').click()
+  await expect(demo.locator('.ec-frame-title').filter({hasText:'核心服务'})).toHaveCount(1)
+  const code = page.locator('.vp-code-group').first()
+  await expect(code.locator('pre:visible')).toContainText('@selection-edit')
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onSelectionEdit')
 }
 
 export async function bookmarkGuide(page) {

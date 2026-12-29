@@ -1,9 +1,9 @@
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createApp, h, ref } from 'vue'
+import { createApp, h, ref, shallowRef } from 'vue'
 import { GraphCanvas as ReactGraph, type GraphMode } from 'dtjoy-graph/react/graph'
 import { GraphCanvas as VueGraph } from 'dtjoy-graph/vue/graph'
-import type { StrataData, WorkspaceFilter } from 'dtjoy-graph/headless'
+import type { StrataData, WorkspaceFilter, WorkspaceView, WorkspaceSelectionResult } from 'dtjoy-graph/headless'
 import 'dtjoy-graph/vue/workspace.css'
 
 const data: StrataData = {
@@ -16,6 +16,13 @@ const controlled = query.has('controlled')
 const fold = query.has('fold')
 const search = query.has('search')
 const filterable = query.has('filters')
+const selectionTools = query.has('batch')
+const initialView: WorkspaceView = { positions: new Map(), nodeStyles: new Map() }
+let commits = 0
+function recordEdit(view: WorkspaceView, result: WorkspaceSelectionResult) {
+  document.getElementById('root')!.dataset.commits = String(++commits)
+  return { ...view, ...result.changes }
+}
 const initial = search ? ['a','c'] : []
 if (fold) {
   data.nodes.push({id:'c',label:'Payment',layer:'app',parent:'a'},
@@ -33,7 +40,7 @@ if (filterable) {
 }
 const shared = {
   bookmarks: query.has('persist') ? { storageKey: 'fixture' } : query.has('bookmarks'),
-  data, filterable, readOnly:false, light:true, pathIds:['a', 'b'],
+  data, filterable, selectionTools, readOnly:query.has('readonly'), light:true, pathIds:['a', 'b'],
   ...(search && {search:{from:'a'}}),
   ...(fold && {layout:{mode:'tree' as const, root:'a'},routing:'smart' as const}),
   transition:{ duration: Number(query.get('ms') ?? 1200) },
@@ -43,18 +50,24 @@ const shared = {
 function Host() {
   const [mode, change] = useState<GraphMode>('2d')
   const [closed, setClosed] = useState<string[]>(initial)
-  const [ids, select] = useState<string[]>([])
+  const [ids, select] = useState<string[]>(query.has('hidden') ? ['a','c','d'] : [])
+  const [view, setView] = useState(initialView)
   const [filter, setFilter] = useState<WorkspaceFilter | null>(null)
   return <ReactGraph {...shared} {...fold && {collapsedIds:closed, onCollapsedChange:setClosed}}
+    {...selectionTools && {view, onSelectionEdit:(result: WorkspaceSelectionResult) => setView(recordEdit(view, result))}}
     {...filterable && controlled && {filter,onFilterChange:setFilter}}
     {...controlled && { mode, onModeChange: change, selectedIds: ids, onSelect: select }} />
 }
 if (query.has('vue')) {
-  const mode = ref<GraphMode>('2d'), ids = ref<string[]>([])
+  const mode = ref<GraphMode>('2d'), ids = ref<string[]>(query.has('hidden') ? ['a','c','d'] : [])
+  const view = shallowRef(initialView)
   const closed = ref<string[]>(initial)
   const filter = ref<WorkspaceFilter | null>(null)
   createApp({
     render: () => h(VueGraph, { ...shared,
+      ...selectionTools && { ...view.value, onSelectionEdit:(result: WorkspaceSelectionResult) => {
+        view.value = recordEdit(view.value, result)
+      } },
       ...filterable && controlled && {filter:filter.value, 'onUpdate:filter':(next:WorkspaceFilter|null) => { filter.value = next }},
       ...fold && {
       collapsedIds:closed.value, 'onUpdate:collapsedIds':(next: string[]) => { closed.value = next },

@@ -1,7 +1,7 @@
 import { relationId, validate } from './resolve.js'
 import type { StrataData } from './types.js'
 import type { WorkspaceDirection, WorkspaceLayout } from './workspace-layout.js'
-import { businessStyleText } from './workspace-business.js'
+import { invalid, field, choice, colorOf, frameId, frameReader, nodeStyle, type CheckId } from './workspace-fields.js'
 
 export interface WorkspacePosition {
   /** Finite coordinates in the editing canvas. */
@@ -89,24 +89,10 @@ export interface GraphWorkspace {
 }
 
 const schema = 'dtjoy-graph/workspace-v1'
-const hex = /^#[0-9a-f]{6}$/i
-
-function invalid(path: string): never {
-  throw new TypeError('Invalid graph workspace: ' + path)
-}
-
 function record(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const proto = Object.getPrototypeOf(value)
   return proto === Object.prototype || proto === null
-}
-
-// 只读自有数据字段，避免导入时执行 getter。额外的显示字段无需访问。
-function field(row: object, key: string, path = key): unknown {
-  const prop = Object.getOwnPropertyDescriptor(row, key)
-  if (!prop) return undefined
-  if (!prop.enumerable || !('value' in prop)) invalid(path)
-  return prop.value
 }
 
 // 先逐项确认原图可无损写成 JSON，防止 Infinity 变成 null、Map 变成 {} 或调用自定义 toJSON。
@@ -165,16 +151,6 @@ function position(row: object): WorkspacePosition {
   return { x, y }
 }
 
-function colorOf(value: unknown): string {
-  if (typeof value !== 'string' || !hex.test(value)) invalid('color')
-  return value
-}
-
-function choice<const T extends string>(value: unknown, allowed: readonly T[], name: string): T {
-  if (typeof value !== 'string' || !allowed.includes(value as T)) invalid(name)
-  return value as T
-}
-
 // Both directions use the same whitelist and field order. Permissions belong to the host.
 function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing' | 'canvas' | 'lockedIds'>, ids: Set<string>) {
   const values = field(input, 'lockedIds')
@@ -205,21 +181,6 @@ function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing'
   output.canvas = canvas
 }
 
-export function nodeStyle(row: object): WorkspaceNodeStyle {
-  const color = field(row, 'color'), shape = field(row, 'shape')
-  const template = field(row, 'template'), icon = field(row, 'icon')
-  const out: WorkspaceNodeStyle = {}
-  if (color !== undefined) out.color = colorOf(color)
-  if (shape !== undefined) out.shape = choice(shape, ['rect', 'round', 'pill'], 'node style shape')
-  if (template !== undefined) out.template = choice(template, ['card', 'compact', 'detail', 'business'], 'node style template')
-  if (icon !== undefined) out.icon = choice(icon, ['auto', 'app', 'service', 'database', 'people', 'chart', 'cloud'], 'node style icon')
-  for (const key of ['statusKey', 'metricKey', 'metricLabel'] as const) {
-    const value = field(row, key)
-    if (value !== undefined) out[key] = businessStyleText(value, key === 'metricLabel' ? 12 : 64) ?? invalid('node style ' + key)
-  }
-  return out
-}
-
 function edgeStyle(row: object): WorkspaceEdgeStyle {
   const color = field(row, 'color'), pattern = field(row, 'pattern')
   const width = field(row, 'width'), flow = field(row, 'flow')
@@ -234,37 +195,10 @@ function edgeStyle(row: object): WorkspaceEdgeStyle {
   return out
 }
 
-type CheckId = (value: unknown) => string
-
 function known(ids: Set<string>, kind: 'node' | 'relation'): CheckId {
   return value => {
     if (typeof value !== 'string' || !ids.has(value)) invalid('unknown ' + kind + ' id')
     return value
-  }
-}
-
-function frameId(value: unknown): string {
-  if (typeof value !== 'string' || !value.trim()) invalid('frame id')
-  return value
-}
-
-// 整份工作区共用一份成员表，组内和跨组重复都要拒绝。按原顺序复制，避免共享可变数组。
-function frameReader(nodeId: CheckId) {
-  const assigned = new Set<string>()
-  return (row: object): WorkspaceFrame => {
-    const title = field(row, 'title')
-    if (typeof title !== 'string' || !title.trim()) invalid('frame title')
-    const color = colorOf(field(row, 'color'))
-    const values = field(row, 'members')
-    if (!Array.isArray(values) || !values.length) invalid('frame members')
-    const members: string[] = []
-    for (let i = 0; i < values.length; i++) {
-      const id = nodeId(field(values, String(i)))
-      if (assigned.has(id)) invalid('duplicate frame member')
-      assigned.add(id)
-      members.push(id)
-    }
-    return { title, color, members }
   }
 }
 

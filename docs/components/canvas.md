@@ -131,6 +131,7 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | --- | --- | --- |
 | `@select` | `id: string` | 普通点击或用 Enter、空格选中节点。仅使用 `selectedId` 单选时，选中分组框会返回首个可见成员。 |
 | `@selection-change` | `ids: string[]` | 选择分组框时返回可见成员 ID。传入 `selectedIds` 后，单选、多选和改选关系也会通知宿主。 |
+| `@selection-edit` / `onSelectionEdit` | `result: WorkspaceSelectionResult` | 调用实例方法 [editSelection()](/guide/selection.md#自定义工具栏) 后一次收到分组、样式和位置锁的改动。预览或无变化时不触发。 |
 | `@edge` | `id: string` | 选择关系。 |
 | `@positions` | 坐标 `Map` 或 `null` | 移动后返回全部节点的位置，包括已折叠的后代。自动布局保留隐藏和锁定节点的坐标，无需保留时返回 `null`，可见节点全部锁定时只适应视图。 |
 | `@update:collapsed-ids` | `ids: string[]` | 请求切换分支，返回下一组收起的父节点 ID。React 使用 `onCollapsedChange`。 |

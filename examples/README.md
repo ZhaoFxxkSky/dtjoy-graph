@@ -35,7 +35,7 @@ These packages are local previews. Copy an example without its generated `node_m
 
 ```diff
 -    "@dtjoy-graph/core": "workspace:*",
-+    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.36.0-alpha.0.tgz",
++    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.37.0-alpha.0.tgz",
 ```
 
 - For the CLI, use only the core archive. For Vue or React, add the matching framework archive. Run `pnpm pack:packages` at the repository root to generate the archives in `artifacts/`.
@@ -47,7 +47,7 @@ For Vue and React, also create `pnpm-workspace.yaml` in the copied project so th
 packages: []
 autoInstallPeers: false
 overrides:
-  '@dtjoy-graph/core': 'file:./dtjoy-graph-core-0.36.0-alpha.0.tgz'
+  '@dtjoy-graph/core': 'file:./dtjoy-graph-core-0.37.0-alpha.0.tgz'
 ```
 
 Run `pnpm install` in the copy, then `pnpm dev` for a browser app or `pnpm demo` for the CLI.

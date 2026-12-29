@@ -135,6 +135,18 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function batchSelection(data: StrataData, view: core.WorkspaceView, ids: string[],
+  handle: import('dtjoy-graph/react/workspace').WorkspaceCanvasHandle | import('dtjoy-graph/vue/workspace').WorkspaceCanvasHandle) {
+  const edit: core.WorkspaceSelectionEdit = {
+    frame: { action:'create', title:'Services', color:'#118866' }, style:{ shape:'round', color:null }, locked:true,
+  }
+  const preview = handle.editSelection(edit, { preview:true })
+  const result: core.WorkspaceSelectionResult = core.editWorkspaceSelection(data, view, ids, edit)
+  const onSelectionEdit = (change: core.WorkspaceSelectionResult): core.WorkspaceView => ({ ...view, ...change.changes })
+  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data,view,readOnly:false,selectionTools:true,onSelectionEdit}
+  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data,...view,readOnly:false,selectionTools:true,onSelectionEdit}
+  return { react, vue, result, preview }
+}
 export function restoreGraph(data: StrataData, handle: import('dtjoy-graph/react/graph').GraphCanvasHandle |
   import('dtjoy-graph/vue/graph').GraphCanvasHandle): Promise<boolean> {
   const view: core.GraphViewSnapshot | null = handle.captureView()

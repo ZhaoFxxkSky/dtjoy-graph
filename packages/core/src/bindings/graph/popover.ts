@@ -22,7 +22,7 @@ export function toolbarPopover(host: HTMLElement, trigger: HTMLButtonElement, pa
     trigger.setAttribute('aria-expanded', 'false')
     doc.removeEventListener('pointerdown', outside, true)
   }
-  function show(input: HTMLInputElement) {
+  function show(input: HTMLElement) {
     const height = host.closest<HTMLElement>('.dg-graph')!.clientHeight
     panel.style.setProperty('--dg-panel-height', height + 'px')
     panel.hidden = false

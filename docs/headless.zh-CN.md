@@ -24,6 +24,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `extractNeighborhood(data, query)` | 按距离截取[局部子图](#局部子图)，得到可直接渲染的 v2 数据。 |
 | `searchNodes(data, options?)` | 按 id 或名称[搜索节点](#搜索节点)，支持按层和节点类型筛选。 |
 | `locateWorkspaceNode(data, id, options?)` | 计算显示目标和最短路径所需展开的分支。 |
+| `editWorkspaceSelection(data, state, ids, edit)` | [批量编辑选区](guide/selection.md#一步撤销)。将分组、样式和位置锁合并为一次工作区变更。 |
 | `readGraphView(value)` / `resolveGraphView(data, value)` | 校验并复制[视图快照](guide/bookmarks.md#快照接口)。后者会根据当前图清理失效引用，保留空的筛选起点列表。 |
 | `filterWorkspace(data, filter?)` | [组合筛选与隔离](guide/filtering.md#独立计算)。先筛选节点和关系，再按方向和跳数求多个起点的邻域并集，返回原始顺序的子图、隐藏 ID 和最短距离表。 |
 | `createGraphEditor(data, options?)` | [编辑图数据](#编辑图数据)，支持批量提交、校验、撤销和重做。 |

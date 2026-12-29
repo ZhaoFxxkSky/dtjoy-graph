@@ -11,6 +11,7 @@ import {
   validateWorkspaceConnection, type WorkspaceConnectionIssue, type WorkspaceConnectionRules,
   workspaceConnectionPorts, workspacePortOffset, workspacePortRoute, type WorkspacePortSelection,
   workspaceBusinessCard,
+  selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
 } from '@dtjoy-graph/core/workspace'
 import {
   arrange, boxBetween, cardBoxes, cardHeights, clamp, compact, distance, fit, frameLayout, inBounds, move,
@@ -58,7 +59,7 @@ export interface WorkspaceNodeRenderProps {
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNode
 
 /** Commands use visible canvas coordinates. Controlled hosts receive onPositions. */
-export interface WorkspaceCanvasHandle {
+export interface WorkspaceCanvasHandle extends WorkspaceSelectionHandle {
   getCamera(): WorkspaceCamera | null
   setCamera(camera: WorkspaceCamera | null): void
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. False if unchanged. */
@@ -107,6 +108,8 @@ export interface WorkspaceCanvasProps {
   selectedIds?: readonly string[]
   edgeId?: string
   onSelect?: (ids: string[]) => void
+  /** Adopt result.changes in one update to the controlled view. */
+  onSelectionEdit?: (result: WorkspaceSelectionResult) => void
   onEdge?: (id: string) => void
   /** Moves preserve hidden positions. Auto layout retains hidden and locked positions. */
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
@@ -549,6 +552,8 @@ function Scene(props: WorkspaceCanvasProps) {
     return commitMove(next)
   }
   useImperativeHandle(props.handleRef,()=>({
+    editSelection: selectionEditor(source, { nodeStyles, frames, lockedIds: props.lockedIds ?? props.view?.lockedIds },
+      activeIds, readOnly, result => props.onSelectionEdit?.(result)),
     getCamera: () => view ? {
       x: (size.x / 2 - view.x) / view.zoom, y: (size.y / 2 - view.y) / view.zoom, zoom: view.zoom,
     } : null,

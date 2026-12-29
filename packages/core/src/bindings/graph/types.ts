@@ -4,6 +4,7 @@ import type { WorkspaceFilter } from '../../workspace-filter.js'
 import type { WorkspaceLocation } from '../../workspace-locate.js'
 import type { GraphViewSnapshot } from '../../graph-view/snapshot.js'
 import type { WorkspaceCamera } from '../../graph-view/camera.js'
+import type { WorkspaceSelectionHandle, WorkspaceSelectionState } from '../../workspace-selection/types.js'
 export type { WorkspaceLocation }
 
 export interface GraphViewHandle {
@@ -27,6 +28,8 @@ export interface GraphTransition {
   duration?: number
 }
 export interface GraphOptions {
+  /** Show the optional 2D batch editor. Requires edit mode and an onSelectionEdit listener. */
+  selectionTools?: boolean
   /** Show named views. Omit storageKey to keep bookmarks in memory only. */
   bookmarks?: boolean | { storageKey?: string }
   /** Show the optional filter and isolation toolbar. */
@@ -52,6 +55,8 @@ export interface GraphOptions {
 }
 
 export interface GraphFrame extends GraphOptions {
+  editSelection?: WorkspaceSelectionHandle['editSelection']
+  frames?: WorkspaceSelectionState['frames']
   source: StrataData
   data: StrataData
   pathRelations?: readonly string[]
