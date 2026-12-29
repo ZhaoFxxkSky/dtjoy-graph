@@ -13,6 +13,19 @@ const data: StrataData = {
 const trimmed = { ...data, nodes:data.nodes.slice(0,1), relations:[] }
 
 describe('headless graph instance', () => {
+  it('checks membership in the current source independently of filters and folds', () => {
+    const graph = createGraphInstance(data, { collapsedIds: ['a'], filter: { roots: ['a'], maxHops: 0 } })
+    expect(graph.has('node', 'c')).toBe(true)
+    expect(graph.has('edge', 'a|reserve|b')).toBe(true)
+    expect(graph.has('edge', 'retry')).toBe(true)
+    expect(graph.has('node', 'retry')).toBe(false)
+    expect(() => graph.update({ data: { ...data, nodes: [] } })).toThrow()
+    expect(graph.has('node', 'b')).toBe(true)
+    graph.update({ data: trimmed })
+    expect(graph.has('node', 'b')).toBe(false)
+    expect(graph.has('edge', 'retry')).toBe(false)
+  })
+
   it('detaches navigation inputs, shares source data and commits a batch exactly once', () => {
     const graph = createGraphInstance(data)
     const first = graph.getSnapshot()

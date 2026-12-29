@@ -50,7 +50,7 @@ export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
       bookmarks.sync(frame.locale)
     }
   }
-  return { sync, dispose() {
+  return { sync, menu: commands.menu, dispose() {
     commands.dispose()
     filter?.dispose()
     selection?.dispose()

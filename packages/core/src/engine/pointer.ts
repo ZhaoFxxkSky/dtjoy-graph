@@ -79,6 +79,7 @@ export class Pointer {
   }
 
   private onDown = (e: PointerEvent) => {
+    if (e.button > 0) return
     this.down = this.at(e)
     // 触屏轻点往往没有 pointermove：位置以按下 / 抬起时为准
     this.x = this.down.x
@@ -92,6 +93,7 @@ export class Pointer {
   }
 
   private onUp = (e: PointerEvent) => {
+    if (e.button > 0) return
     const p = this.at(e)
     this.x = p.x
     this.y = p.y

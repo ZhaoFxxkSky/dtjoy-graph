@@ -86,7 +86,7 @@ export function createSession(data: StrataData) {
   const graph = createGraphInstance(data)
   const editor = bindGraphEditor(graph, { historyLimit: 50 })
   function addLog() {
-    if (graph.getSnapshot().data.nodes.some(node => node.id === 'log')) return
+    if (graph.has('node', 'log')) return
     editor.apply([
       { type: 'addNode', node: { id: 'log', label: '支付日志', layer: 'shop' } },
       { type: 'addRelation', relation: { source: 'pay', target: 'log' } },
@@ -149,6 +149,7 @@ export function Editor({ session }: { session: Session }) {
 | --- | --- |
 | `createGraphInstance(data, initial?)` | 校验图数据，按初始选区、筛选、折叠和模式创建实例。初始 `revision` 为 0。 |
 | `graph.getSnapshot()` | 同步读取 `GraphState`。没有新提交时返回相同引用。 |
+| `graph.has(kind, id)` | 在原始图中查找节点（`'node'`）或连线（`'edge'`），返回布尔值。复用实例索引，折叠和筛选不会改变查询结果。 |
 | `graph.update(patch)` | 一次提交多个字段，返回更新后的快照。非法数据或参数会使整次更新失败。相同状态不递增版本，也不发通知。 |
 | `graph.subscribe(listener)` | 每次提交后同步通知一次，返回取消订阅函数。`GraphChange` 包含 `previous`、`current`、`changed` 和 `source`。 |
 

@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/editor",
-  "version": "0.48.0-alpha.0",
+  "version": "0.49.0-alpha.0",
   "private": true,
   "description": "Graph transactions, undo, redo, connection rules and incremental updates.",
   "license": "MIT",

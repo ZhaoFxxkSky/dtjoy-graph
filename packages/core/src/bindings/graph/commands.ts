@@ -1,4 +1,5 @@
-import type { GraphPluginHost } from '@dtjoy-graph/interaction/plugins'
+import type { GraphCommandState, GraphCommandTarget, GraphPluginHost } from '@dtjoy-graph/interaction/plugins'
+import type { attachCommandInput } from './command-input.js'
 import type { GraphFrame } from './types.js'
 
 /** Own the buttons and the subscription, never the shared plugin host. */
@@ -8,6 +9,10 @@ export function graphCommands(root: HTMLElement) {
   let unsubscribe: (() => void) | undefined
   let locale: GraphFrame['locale']
   let report: GraphFrame['onGraphError']
+  let palette = false, override = false
+  let items: readonly GraphCommandState[] = []
+  let input: ReturnType<typeof attachCommandInput> | undefined
+  let loading: Promise<typeof import('./command-input.js')> | undefined
   const buttons = new Map<string, HTMLButtonElement>()
 
   function failure(error: unknown) {
@@ -15,15 +20,37 @@ export function graphCommands(root: HTMLElement) {
     else console.error(error)
   }
 
-  async function invoke(event: Event) {
-    const id = (event.currentTarget as HTMLButtonElement).dataset.command!
+  async function run(id: string, target?: GraphCommandTarget) {
     const active = host
-    try { await active?.run(id) } catch (error) { if (active === host) failure(error) }
+    try { await active?.run(id, target) } catch (error) { if (active === host) failure(error) }
+  }
+  function invoke(event: Event) {
+    void run((event.currentTarget as HTMLButtonElement).dataset.command!)
+  }
+
+  function detachInput() {
+    loading = undefined
+    input?.dispose()
+    input = undefined
+  }
+
+  // Plain toolbars stay synchronous. Only opted-in viewers load the keyboard and menu UI.
+  function syncInput() {
+    if (!items.length || !(palette || items.some(item => item.menu || item.shortcut))) return detachInput()
+    if (input) return input.sync(items, locale === 'zh-CN', palette, override)
+    if (loading) return
+    const request = loading = import('./command-input.js')
+    request.then(({ attachCommandInput }) => {
+      if (loading !== request || !host || !bar) return
+      input = attachCommandInput(root, bar, host, run, failure)
+      syncInput()
+    }).catch(error => { if (loading === request) failure(error) })
   }
 
   function render() {
     if (!host || !bar) return
-    const commands = host.commands(failure)
+    items = host.commands(failure)
+    const commands = items.filter(item => item.toolbar !== false)
     const keep = new Set(commands.map(item => item.id))
     for (const [id, button] of buttons) {
       if (keep.has(id)) continue
@@ -48,11 +75,14 @@ export function graphCommands(root: HTMLElement) {
       if (busy) button.setAttribute('aria-busy', 'true')
       else button.removeAttribute('aria-busy')
     }
+    syncInput()
   }
 
   function dispose() {
     unsubscribe?.()
     unsubscribe = undefined
+    items = []
+    detachInput()
     for (const button of buttons.values()) button.removeEventListener('click', invoke)
     buttons.clear()
     bar?.replaceChildren()
@@ -62,7 +92,8 @@ export function graphCommands(root: HTMLElement) {
   function sync(frame: GraphFrame) {
     report = frame.onGraphError
     const element = frame.plugins ? root.querySelector<HTMLElement>('.dg-commands') : null
-    if (host === frame.plugins && bar === element && locale === frame.locale) return
+    if (host === frame.plugins && bar === element && locale === frame.locale &&
+        palette === !!frame.commandPalette && override === !!frame.onMenu) return
     if (host !== frame.plugins || bar !== element) {
       dispose()
       host = frame.plugins
@@ -70,7 +101,9 @@ export function graphCommands(root: HTMLElement) {
       if (bar) unsubscribe = host?.subscribe(render)
     }
     locale = frame.locale
+    palette = !!frame.commandPalette
+    override = !!frame.onMenu
     render()
   }
-  return { sync, dispose }
+  return { sync, dispose, menu: (event: MouseEvent, node?: string) => input?.spatialMenu(event, node) }
 }

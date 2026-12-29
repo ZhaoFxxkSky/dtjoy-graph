@@ -354,6 +354,8 @@ packages/core/src/bindings/edge-handles.ts
 packages/core/src/bindings/graph.ts
 packages/core/src/bindings/graph/appearance.ts
 packages/core/src/bindings/graph/bookmarks.ts
+packages/core/src/bindings/graph/command-input.ts
+packages/core/src/bindings/graph/command-panel.ts
 packages/core/src/bindings/graph/commands.ts
 packages/core/src/bindings/graph/controller.ts
 packages/core/src/bindings/graph/edge-tools.ts
@@ -366,6 +368,7 @@ packages/core/src/bindings/graph/popover.ts
 packages/core/src/bindings/graph/search.ts
 packages/core/src/bindings/graph/selection.ts
 packages/core/src/bindings/graph/space.ts
+packages/core/src/bindings/graph/spatial-menu.ts
 packages/core/src/bindings/graph/state.ts
 packages/core/src/bindings/graph/toolbar.ts
 packages/core/src/bindings/graph/types.ts
@@ -474,6 +477,7 @@ packages/interaction/src/graph-view/camera.ts
 packages/interaction/src/graph-view/library.ts
 packages/interaction/src/graph-view/snapshot.ts
 packages/interaction/src/index.ts
+packages/interaction/src/plugins/command.ts
 packages/interaction/src/plugins/host.ts
 packages/interaction/src/plugins/index.ts
 packages/interaction/src/plugins/navigation.ts

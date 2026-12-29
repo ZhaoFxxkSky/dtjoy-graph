@@ -1,5 +1,6 @@
 import type { GraphChange, GraphInstance } from '../graph-instance/index.js'
-import type { GraphCommand, GraphPlugin, GraphPluginContext, GraphPluginHost } from './types.js'
+import type { GraphCommand, GraphCommandState, GraphCommandTarget, GraphPlugin, GraphPluginContext, GraphPluginHost } from './types.js'
+import { presentation, validTarget } from './command.js'
 
 type Plugin = GraphPlugin<unknown>
 interface Installation {
@@ -99,7 +100,8 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
         }
         const label = typeof command.label === 'string' ? text(command.label) :
           Object.freeze({ en: text(command.label.en), 'zh-CN': text(command.label['zh-CN']) })
-        slot.commands.set(id, { id, label, run: command.run, enabled: command.enabled })
+        const display = presentation(command, actions, slot.commands)
+        slot.commands.set(id, { id, label, ...display, run: command.run, enabled: command.enabled })
       },
       refresh() {
         active()
@@ -181,28 +183,42 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
     return true
   }
 
-  const host: GraphPluginHost = {
-    instance, use, remove, dispose,
-    get: <Api>(plugin: GraphPlugin<Api>) => installed.get(plugin)?.api as Api | undefined,
-    commands(onError) {
-      const state = instance.getSnapshot()
-      return Array.from(installed.values()).flatMap(slot => Array.from(slot.commands.values(), action => {
+  function list(onError?: (cause: unknown) => void, target?: GraphCommandTarget) {
+    const state = instance.getSnapshot()
+    const commands: GraphCommandState[] = []
+    for (const slot of installed.values()) {
+      for (const action of slot.commands.values()) {
+        if (target && !action.menu?.includes(target.kind)) continue
+        const { run, enabled: check, ...display } = action
         const busy = pending.has(action)
         let enabled = false
-        try { enabled = !busy && (action.enabled?.(state) ?? true) } catch (error) {
+        try { enabled = !busy && (check?.(state, target) ?? true) } catch (error) {
           if (!onError) throw error
           onError(error)
         }
-        return { id: action.id, label: action.label, plugin: slot.name, enabled, busy }
-      }))
+        commands.push({ ...display, plugin: slot.name, enabled, busy })
+      }
+    }
+    return commands
+  }
+
+  const host: GraphPluginHost = {
+    instance, use, remove, dispose, commands: list,
+    get: <Api>(plugin: GraphPlugin<Api>) => installed.get(plugin)?.api as Api | undefined,
+    menu(target, onError) {
+      return validTarget(instance, target) ? list(onError, Object.freeze({ ...target })) : []
     },
-    run(id) {
+    run(id, target) {
       const action = actions.get(id)
       if (!action || pending.has(action)) return false
       available()
+      if (target) {
+        if (!action.menu?.includes(target.kind) || !validTarget(instance, target)) return false
+        target = Object.freeze({ ...target })
+      }
       const state = instance.getSnapshot()
-      if (action.enabled && !action.enabled(state)) return false
-      const result = action.run(state)
+      if (action.enabled && !action.enabled(state, target)) return false
+      const result = action.run(state, target)
       return thenable(result) ? settle(action, result) : true
     },
     subscribe(listener) {

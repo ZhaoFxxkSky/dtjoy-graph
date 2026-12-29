@@ -64,6 +64,8 @@ export interface GraphOptions {
 
 export interface GraphFrame extends GraphOptions {
   plugins?: GraphPluginHost
+  commandPalette?: boolean
+  onMenu?: (x: number, y: number, hit: { node?: string; edge?: string }) => void
   nodeStyles?: ReadonlyMap<string, WorkspaceNodeStyle>
   extensions?: WorkspaceExtensions<unknown>
   motion?: WorkspaceMotion

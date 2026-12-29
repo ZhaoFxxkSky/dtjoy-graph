@@ -30,4 +30,6 @@ export function session(data: StrataData) {
 
 Pass `graph` as `instance` and `plugins` as `plugins` to one or more `GraphCanvas` components. Use `history.back()` and `history.forward()` to navigate selections, folds, filters and modes. Data replacement resets the history. Call `plugins.dispose()` when the session ends. The main entry works without importing the optional plugin runtime.
 
+Set `commandPalette` on the viewer to enable search with Ctrl+K or ⌘K. A command can opt into context menus with `menu: ['node', 'edge', 'canvas']`, register a shortcut such as `Alt+J` and hide its footer button with `toolbar: false`. Use `plugins.menu(target)` and `plugins.run(id, target)` for a custom menu. The optional second argument of `enabled` and `run` identifies the clicked object without changing selection. The host checks `graph.has(kind, id)` again before dispatch.
+
 For a custom browser surface import `attachGraphGestures` from `@dtjoy-graph/interaction/gestures`. Set `touch-action: none` on the element. The transform callback receives a scale, anchor and destination in local CSS pixels. Call `cancel()` on scene replacement and `dispose()` on unmount.

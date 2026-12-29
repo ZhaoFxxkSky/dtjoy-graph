@@ -14,13 +14,16 @@ export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSe
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
   instance?: never
   plugins?: never
+  commandPalette?: never
   'onUpdate:filter'?: GraphOptions['onFilterChange']
   'onUpdate:mode'?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette'> {
   instance: GraphInstance
   plugins?: GraphPluginHost
+  /** Enable the command picker and Ctrl/Meta+K inside this viewer. */
+  commandPalette?: boolean
   data?: never
 }
 
@@ -33,6 +36,7 @@ export const GraphCanvas = defineComponent({
     data: Object as PropType<WorkspaceCanvasProps['data']>,
     instance: Object as PropType<GraphInstance>,
     plugins: Object as PropType<GraphPluginHost>,
+    commandPalette: Boolean,
     transition: Object as PropType<GraphOptions['transition']>,
     motion: { type: [Boolean, Object] as PropType<WorkspaceCanvasProps['motion']>, default: undefined },
     pathIds: Array as PropType<readonly string[]>,
@@ -112,7 +116,8 @@ export const GraphCanvas = defineComponent({
     function update() {
       controller?.update({
         mode: requested.value, data:data.value, source:source.value, selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId,
-        plugins: props.plugins, onGraphError: error => emit('graphError', error),
+        plugins: props.plugins, commandPalette: props.commandPalette, onMenu: attrs.onMenu as WorkspaceCanvasProps['onMenu'],
+        onGraphError: error => emit('graphError', error),
         selectionTools: props.selectionTools, frames: props.frames, metrics:props.metrics,
         edgeTools: props.edgeTools, edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
         editSelection: editable.value && props.onSelectionEdit
@@ -175,6 +180,7 @@ export const GraphCanvas = defineComponent({
         disabled: mode === '3d' && !available.value, onClick: () => choose(mode),
       }, mode.toUpperCase())
       return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
+        tabindex: props.plugins ? 0 : undefined,
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
         (props.filterable || props.bookmarks || props.selectionTools || props.edgeTools) && binding.value.supported && h('div', { class: 'dg-toolbar' }, [
           props.filterable && h('div', { class: 'dg-filter' }),

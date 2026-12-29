@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/algorithm",
-  "version": "0.48.0-alpha.0",
+  "version": "0.49.0-alpha.0",
   "private": true,
   "description": "Graph traversal, shortest paths, cycle detection, impact analysis and search.",
   "license": "MIT",

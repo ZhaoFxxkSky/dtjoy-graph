@@ -6,17 +6,28 @@ export interface GraphPlugin<Api = void> {
   install(context: GraphPluginContext): Api
 }
 
+export type GraphCommandTarget =
+  | { readonly kind: 'node'; readonly id: string }
+  | { readonly kind: 'edge'; readonly id: string }
+  | { readonly kind: 'canvas' }
+
 export interface GraphCommand {
   /** Unique within one host, for example "orders.inspect". */
   readonly id: string
   readonly label: string | Readonly<Record<'en' | 'zh-CN', string>>
-  /** Pure predicate. Rechecked immediately before execution. */
-  enabled?(state: GraphState): boolean
+  /** Opt in to context menus for these targets. No implicit selection change. */
+  readonly menu?: readonly GraphCommandTarget['kind'][]
+  /** Hide the footer button while keeping the action in the palette. */
+  readonly toolbar?: boolean
+  /** Focus-scoped chord, e.g. Mod+Shift+U or Alt+J. Mod means Ctrl or Meta. */
+  readonly shortcut?: string
+  /** Pure predicate. Only context actions receive a target. Rechecked before execution. */
+  enabled?(state: GraphState, target?: GraphCommandTarget): boolean
   /** Returned promises keep the command busy until settlement. Other return values are ignored. */
-  run(state: GraphState): unknown
+  run(state: GraphState, target?: GraphCommandTarget): unknown
 }
 
-export interface GraphCommandState extends Pick<GraphCommand, 'id' | 'label'> {
+export interface GraphCommandState extends Pick<GraphCommand, 'id' | 'label' | 'menu' | 'toolbar' | 'shortcut'> {
   readonly plugin: string
   readonly enabled: boolean
   readonly busy: boolean
@@ -39,7 +50,7 @@ export interface GraphPluginContext extends Pick<GraphInstance, 'getSnapshot'> {
   onChange(listener: (event: GraphChange) => void): void
   /** Register during install. Cleanup runs in reverse registration order. */
   onDispose(cleanup: () => void): void
-  /** Register a toolbar action during install. */
+  /** Register a command during install. */
   command(command: GraphCommand): void
   /** Refresh command availability after a plugin-local change. Graph commits refresh automatically. */
   refresh(): void
@@ -53,8 +64,10 @@ export interface GraphPluginHost {
   remove(plugin: GraphPlugin<unknown>): boolean
   /** Command snapshots in registration order, suitable for custom toolbars. */
   commands(onError?: (cause: unknown) => void): readonly GraphCommandState[]
+  /** Only commands registered for this target. Removed targets return an empty list. */
+  menu(target: GraphCommandTarget, onError?: (cause: unknown) => void): readonly GraphCommandState[]
   /** Async actions resolve on completion. False when absent, disabled, busy or removed in flight. */
-  run(id: string): boolean | Promise<boolean>
+  run(id: string, target?: GraphCommandTarget): boolean | Promise<boolean>
   /** Called after changes to plugins, commands or the observed graph. */
   subscribe(listener: () => void): () => void
   /** Detach all plugins and subscribers. The graph remains usable. */

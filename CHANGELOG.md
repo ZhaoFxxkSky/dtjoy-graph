@@ -1,5 +1,12 @@
 # dtjoy-graph changelog
 
+## 0.49.0-alpha.0 · local preview
+
+- Add a lazy `commandPalette` to the Vue and React `GraphCanvas` components. Find commands by label, plugin or ID, navigate with the keyboard and register focus-scoped shortcuts.
+- Add `menu`, `shortcut` and `toolbar` to commands. `host.menu(target)` lists actions for a node, edge or canvas. `host.run(id, target)` checks membership and availability again before running the command.
+- Preserve selection on secondary clicks. Spatial views now support node and background menus and respect application `onMenu` handlers. Edges are available in 2D.
+- Update all packages together. Custom implementations of `GraphInstance` must implement `has(kind, id)` and custom plugin hosts must expose `menu`. Both factory functions include these methods.
+
 ## 0.48.0-alpha.0 · local preview
 
 - Add `createGraphPluginHost` and `navigationHistoryPlugin` through `@dtjoy-graph/interaction/plugins` and `dtjoy-graph/plugins`. The optional entry has no runtime imports.

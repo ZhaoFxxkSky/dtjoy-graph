@@ -15,7 +15,7 @@ import { runTool } from './run-tool.mjs'
 import { deepStrictEqual, rejects } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, posix, relative, resolve } from 'node:path'
+import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -48,6 +48,8 @@ const PLACEMENT_BYTES = 4_096
 const GRAPH_ADAPTER_BYTES = 23_296 + 256
 // Plugin host forwarding and the empty command container in both adapters.
 const COMMAND_ADAPTER_BYTES = 384
+// Opt-in palette prop and forwarding menu events in both viewers.
+const MENU_ADAPTER_BYTES = 384
 const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
@@ -396,6 +398,13 @@ const bindingBytes = sourceBytes(['bindings/graph/state'])
 if (!instanceBytes || !bindingBytes) fail('Missing graph instance or shared bindings')
 const graphFocusBytes = sourceBytes(['bindings/graph/focus'])
 const commandBytes = sourceBytes(['bindings/graph/commands'])
+const commandInputBytes = sourceBytes(['bindings/graph/command-input','bindings/graph/command-panel'])
+const spatialMenuBytes = sourceBytes(['bindings/graph/spatial-menu'])
+if (!spatialMenuBytes) fail('Missing spatial menu picking')
+const commandChunk = [...graphFiles].find(f => read(f).includes('// packages/core/src/bindings/graph/command-input.ts'))
+if (!commandInputBytes || !commandChunk || ![...graphFiles].some(f => read(f).includes('import("./' + basename(commandChunk) + '")'))) {
+  fail('Graph command palette must stay in a lazy chunk')
+}
 if (!commandBytes) fail('Missing plugin command bar')
 if (!graphFocusBytes) fail('Missing graph focus coordinator')
 const appearanceBytes = sourceBytes(['bindings/graph/appearance'])
@@ -447,8 +456,10 @@ for (const [name, size, limit] of [
   ['画布状态与事件适配', bindingBytes, 2_048],
   ['实时指标与卡片', metricBytes, 3_072],
   ['Graph focus', graphFocusBytes, 1_536],
-  ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144],
-  ['Graph plugin commands', commandBytes, 1_792],
+  ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144 + 1_536],
+  ['Graph plugin commands', commandBytes, 1_792 + 512],
+  ['Graph command palette and context menu (lazy)', commandInputBytes, 8_192],
+  ['Graph spatial menu picking', spatialMenuBytes, 1_024],
   ['Spatial appearance', appearanceBytes, 3_072],
   ['3D 实时读数与告警', spatialMetricBytes, 896],
   ['连线编辑与手动路径', edgeEditBytes, 3_584],
@@ -475,7 +486,7 @@ for (const [name, size, limit] of [
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes, WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - commandBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - commandBytes - commandInputBytes - spatialMenuBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES + MENU_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes, VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
@@ -544,7 +555,8 @@ const PUBLIC_DTS = [
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
-  PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'bindings/graph/commands',
+  PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'interaction/plugins/command',
+  'bindings/graph/commands', 'bindings/graph/command-input', 'bindings/graph/command-panel', 'bindings/graph/spatial-menu',
   'bindings/workspace-node', 'bindings/workspace-extensions', 'bindings/workspace-motion',
   'interaction/gestures', 'interaction/index', 'interaction/graph-view/library', 'editor/index', 'editor/editor', 'editor/history-error',
   'editor/bound-editor', 'bindings/overview', 'vue/overview', 'ripple/index', 'workspace', 'workspace-history', 'layout/workspace-layout',

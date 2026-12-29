@@ -135,7 +135,7 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
-import { createGraphPluginHost, navigationHistoryPlugin, type GraphPlugin, type NavigationHistory } from 'dtjoy-graph/plugins'
+import { createGraphPluginHost, navigationHistoryPlugin, type GraphPlugin, type GraphCommandTarget, type NavigationHistory } from 'dtjoy-graph/plugins'
 export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const instance: core.GraphInstance = core.createGraphInstance(data)
   const events: core.GraphChange[] = []
@@ -146,12 +146,16 @@ export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const plugin: GraphPlugin<{ revision(): number }> = { name: 'revision', install(ctx) {
     const signal: AbortSignal = ctx.signal
     signal.throwIfAborted()
-    ctx.command({ id: 'clear', label: 'Clear', run: () => ctx.update({ selectedIds: [] }) })
+    ctx.command({ id: 'clear', label: 'Clear', shortcut: 'Alt+J', menu: ['node', 'canvas'], toolbar: false,
+      enabled: (state, target) => target?.kind === 'node' || !!state.selectedIds.length,
+      run: (_, target) => ctx.update({ selectedIds: target?.kind === 'node' ? [target.id] : [] }) })
     return { revision: () => ctx.getSnapshot().revision }
   } }
   const revision: number = plugins.use(plugin).revision()
-  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance, plugins}
-  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, plugins, mode:'2d'}
+  const target: GraphCommandTarget = { kind: 'canvas' }
+  if (plugins.menu(target)[0]?.enabled) void plugins.run('clear', target)
+  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance, plugins, commandPalette: true}
+  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, plugins, commandPalette: true, mode:'2d'}
   // @ts-expect-error Graph plugins require a shared graph instance.
   const invalid: import('dtjoy-graph/react/graph').GraphCanvasProps = {data, plugins}
   return {react,vue,events,state,stop,navigation,plugins,revision,invalid}

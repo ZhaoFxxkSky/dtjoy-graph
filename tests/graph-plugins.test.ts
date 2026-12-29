@@ -14,6 +14,93 @@ const data: StrataData = {
 }
 
 describe('graph plugin host', () => {
+  it('keeps menu targets independent of selection and validates membership again at execution', () => {
+    const graph = createGraphInstance({ ...data, relations: [{ source: 'a', target: 'b' }] }, { selectedIds: ['a'] })
+    const host = createGraphPluginHost(graph)
+    const menu: ('node' | 'edge')[] = ['node', 'edge']
+    const run = vi.fn()
+    const other = vi.fn(() => true)
+    let ready = true
+    host.use({ name: 'inspect', install(ctx) {
+      ctx.command({ id: 'open', label: 'Inspect', toolbar: false, menu, shortcut: ' shift + mod + u ',
+        enabled: (state, target) => ready && target?.kind !== 'canvas' && target?.id !== state.selectedIds[0], run })
+      ctx.command({ id: 'clear', label: 'Clear', menu: ['canvas'], enabled: other, run })
+    } })
+    menu.pop()
+    const node = { kind: 'node', id: 'b' } as const
+    const edge = { kind: 'edge', id: 'a||b' } as const
+    const rows = host.menu(node)
+    expect(rows).toEqual([{ id: 'open', label: 'Inspect', plugin: 'inspect', toolbar: false, menu: ['node', 'edge'],
+      shortcut: 'Mod+Shift+U', enabled: true, busy: false }])
+    expect(Object.isFrozen(rows[0].menu)).toBe(true)
+    expect(other).not.toHaveBeenCalled()
+    expect(host.menu({ kind: 'node', id: 'a' })[0].enabled).toBe(false)
+    expect(host.menu({ kind: 'canvas' }).map(item => item.id)).toEqual(['clear'])
+    expect(host.run('clear', node)).toBe(false)
+    ready = false
+    expect(host.run('open', node)).toBe(false)
+    ready = true
+    expect(host.run('open', node)).toBe(true)
+    expect(run).toHaveBeenCalledWith(graph.getSnapshot(), node)
+    expect(Object.isFrozen(run.mock.calls[0][1])).toBe(true)
+    expect(graph.getSnapshot().revision).toBe(0)
+    expect(host.menu(edge)).toHaveLength(1)
+    graph.update({ data: { ...data, nodes: data.nodes.slice(0, 1), relations: [] } })
+    for (const stale of [node, edge]) {
+      expect(host.menu(stale)).toEqual([])
+      expect(host.run('open', stale)).toBe(false)
+    }
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects malformed or conflicting chords atomically and releases shortcuts on removal', () => {
+    const host = createGraphPluginHost(createGraphInstance(data))
+    function keys(name: string, ...chords: string[]): GraphPlugin {
+      return { name, install(ctx) {
+        chords.forEach((shortcut, i) => ctx.command({ id: name + i, label: name, shortcut, run() {} }))
+      } }
+    }
+    for (const key of ['', 'Q', 'Shift+T', 'Mod++U', 'Alt+Mod+K', 'Alt+Alt+L', 'Ctrl+P', 'Mod+ArrowRight']) {
+      expect(() => host.use(keys('bad', key))).toThrow(/Invalid graph shortcut/)
+    }
+    expect(() => host.use(keys('bad', 'mod+k'))).toThrow(/reserved/)
+    expect(() => host.use(keys('bad', 'Alt+J', ' alt + j '))).toThrow(/Duplicate graph shortcut/)
+    expect(() => host.use({ name: 'bad', install(ctx) {
+      ctx.command({ id: 'none', label: 'None', menu: [], run() {} })
+    } })).toThrow(/Invalid graph command menu/)
+    expect(() => host.use({ name: 'bad', install(ctx) {
+      // @ts-expect-error Invalid input from untyped clients must fail during registration.
+      ctx.command({ id: 'bad', label: 'Invalid', toolbar: 'false', run() {} })
+    } })).toThrow(/Invalid graph command toolbar/)
+    expect(host.commands()).toEqual([])
+    const first = keys('first', 'Alt+J')
+    const next = keys('next', 'Mod+Shift+1', 'Alt+j')
+    host.use(first)
+    expect(() => host.use(next)).toThrow(/Duplicate graph shortcut/)
+    expect(host.commands()).toHaveLength(1)
+    host.remove(first)
+    host.use(next)
+    expect(host.commands().map(item => item.shortcut)).toEqual(['Mod+Shift+1', 'Alt+J'])
+  })
+
+  it('shares pending and error states across menu and untargeted calls', async () => {
+    const host = createGraphPluginHost(createGraphInstance(data))
+    const canvas = { kind: 'canvas' } as const
+    const failure = vi.fn()
+    host.use({ name: 'export', install(ctx) {
+      ctx.command({ id: 'export', label: 'Export', menu: ['canvas'], run: async () => {} })
+      ctx.command({ id: 'broken', label: 'Broken', menu: ['canvas'],
+        enabled(_, target) { if (target) throw Error('menu error'); return true }, run() {} })
+    } })
+    const request = host.run('export', canvas)
+    expect(host.commands()[0].busy).toBe(true)
+    expect(host.run('export')).toBe(false)
+    expect(host.menu(canvas, failure).map(item => item.enabled)).toEqual([false, false])
+    expect(failure).toHaveBeenCalledWith(expect.objectContaining({ message: 'menu error' }))
+    expect(await request).toBe(true)
+    expect(host.commands()[0].enabled).toBe(true)
+  })
+
   it('shares one installation, rechecks commands, and releases stale APIs on removal', () => {
     const graph = createGraphInstance(data)
     const host = createGraphPluginHost(graph)

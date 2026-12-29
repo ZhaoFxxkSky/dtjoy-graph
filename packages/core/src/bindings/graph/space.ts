@@ -1,5 +1,6 @@
 import { Strata } from '../../engine/index.js'
 import type { StrataView } from '../../engine/types.js'
+import { attachSpatialMenu } from './spatial-menu.js'
 import { isFatal, DARK, LIGHT } from '@dtjoy-graph/model'
 import { foldWorkspace } from '@dtjoy-graph/algorithm'
 import type { GraphFrame, GraphPhase } from './types.js'
@@ -11,6 +12,7 @@ import { paintMetric } from './metric.js'
 interface Events {
   phase(phase: GraphPhase): void
   select(id: string): void
+  menu(event: MouseEvent, node?: string): void
   clear(): void
   closed(view: StrataView): void
   fail(error: unknown): void
@@ -53,6 +55,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     const { renderer, fit, has } = engine.use({
       name: 'graph-canvas',
       install(ctx) {
+        attachSpatialMenu(ctx, space, () => frame, events.menu)
         ctx.overlay({
           paint(looks) {
             const model = ctx.model

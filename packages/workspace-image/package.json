@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/workspace-image",
-  "version": "0.48.0-alpha.0",
+  "version": "0.49.0-alpha.0",
   "private": true,
   "description": "Standalone PNG and SVG export for dtjoy-graph workspaces.",
   "license": "MIT",

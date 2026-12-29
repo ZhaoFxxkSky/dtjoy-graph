@@ -14,6 +14,8 @@ export interface GraphChange {
 export interface GraphInstance {
   /** Stable between commits. The host must treat graph data as immutable. */
   getSnapshot(): GraphState
+  /** Check membership in the current source without scanning or changing the selection. */
+  has(kind: 'node' | 'edge', id: string): boolean
   /** Publish one atomic change. Unknown or removed ids are dropped. */
   update(patch: GraphUpdate, source?: GraphChange['source']): GraphState
   /** Called synchronously once per commit. Returns an unsubscribe function. */
@@ -55,5 +57,6 @@ export function createGraphInstance(data: StrataData, initial: Partial<GraphNavi
     listeners.add(listener)
     return () => { listeners.delete(listener) }
   }
-  return Object.freeze({ getSnapshot:() => current, update, subscribe })
+  const has = (kind: 'node' | 'edge', id: string) => (kind === 'node' ? index.nodes : index.edges).has(id)
+  return Object.freeze({ getSnapshot:() => current, has, update, subscribe })
 }

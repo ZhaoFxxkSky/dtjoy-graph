@@ -107,7 +107,7 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
       if (id !== ticket) return
       const camera = views.openingCamera()
       live = mountSpace(root, space, latest, camera ? { camera } : snapshot, {
-        phase: change, select: events.select, clear: () => events.selection([], null), fail,
+        phase: change, select: events.select, clear: () => events.selection([], null), menu: toolbar.menu, fail,
         closed(view) {
           snapshot = view
           close()

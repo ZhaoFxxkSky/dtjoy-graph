@@ -483,6 +483,41 @@
 .dg-commands button { flex:none; max-width:100%; overflow:hidden; text-overflow:ellipsis }
 .dg-commands button[aria-busy="true"] { cursor:progress }
 .dg-commands button[aria-busy="true"]::after { content:'…' }
+.dg-commands .dg-palette { display:inline-flex; align-items:center; gap:10px }
+.dg-graph :is(.dg-palette,.dg-command-panel) kbd {
+  flex:none; padding:0 5px; border:1px solid var(--dg-border); border-radius:4px;
+  color:inherit; background:transparent; box-shadow:none; font:inherit;
+  font-weight:500; font-size:11px; line-height:16px; opacity:.82;
+}
+.dg-command-panel {
+  position:absolute; z-index:6; display:flex; flex-direction:column; box-sizing:border-box;
+  color:var(--dg-text); background:var(--dg-paper); border:1px solid var(--dg-border);
+  border-radius:11px; box-shadow:0 12px 36px #04122233,0 2px 6px #04122215;
+  width:min(400px,calc(100% - 24px)); max-height:calc(100% - 32px);
+  top:16px; left:50%; transform:translateX(-50%); overflow:hidden;
+}
+.dg-command-panel[role=menu] {
+  width:max-content; min-width:min(156px,90%); max-width:calc(100% - 16px);
+  max-height:calc(100% - 16px); transform:none;
+}
+.dg-command-panel input {
+  flex:none; padding:12px 15px; background:transparent; border:0; border-bottom:1px solid var(--dg-border);
+  color:inherit; outline:none; font:inherit; font-size:14px;
+}
+.dg-command-panel:focus-within { border-color:var(--dg-accent); outline:none }
+.dg-command-panel input::placeholder { color:inherit; opacity:.74 }
+.dg-command-panel>div:first-of-type { position:relative; padding:5px; overflow:auto; overscroll-behavior:contain }
+.dg-command-panel [data-command] {
+  display:flex; align-items:center; gap:20px; justify-content:space-between; min-height:34px;
+  padding:0 10px; border-radius:6px; cursor:pointer;
+}
+.dg-command-panel [data-command] span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.dg-command-panel :is([aria-selected=true],[data-active=true]) {
+  background:var(--dg-accent); color:white; --dg-border:#ffffff66;
+}
+.dg-command-panel [aria-disabled=true] { cursor:default; opacity:.55 }
+.dg-command-panel [aria-busy=true] span::after { content:'…' }
+.dg-command-panel [role=status] { padding:8px 14px 18px; text-align:center }
 .dg-graph>.dg-space { z-index:1; opacity:0; overflow:hidden }
 .dg-graph>.dg-space[inert] { pointer-events:none }
 .dg-graph>.dg-toolbar ~ :is(.ec-surface,.dg-space) { top:var(--dg-bar); height:calc(100% - var(--dg-bar) - var(--dg-footer,0px)) }
@@ -531,6 +566,9 @@
 .dg-bookmark-panel span, .dg-bookmark-panel>div:last-child { font-size:12px; opacity:.8 }
 .dg-bookmark-panel>div:last-child, .dg-bookmark-panel [role=status]:not(:empty) { margin-top:8px }
 @container (max-width:430px) {
+  .dg-commands .dg-palette kbd { display:none }
+  .dg-commands { padding-inline:6px; gap:4px }
+  .dg-commands button { padding-inline:7px }
   .dg-filter:has(~.dg-bookmarks,~.dg-selection,~.dg-edge-tools)>span { display:none }
   .dg-toolbar button { padding-inline:5px }
   .dg-filter { gap:3px }

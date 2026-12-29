@@ -11,14 +11,17 @@ export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSe
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'|'handleRef'>, GraphOptions {
   instance?: never
   plugins?: never
+  commandPalette?: never
   handleRef?: Ref<GraphCanvasHandle> | RefObject<WorkspaceCanvasHandle | null>
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette'> {
   instance: GraphInstance
   plugins?: GraphPluginHost
+  /** Enable the command picker and Ctrl/Meta+K inside this viewer. */
+  commandPalette?: boolean
   data?: never
 }
 
@@ -27,7 +30,7 @@ const idle = () => empty
 
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) {
-  const { instance, plugins, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
+  const { instance, plugins, commandPalette, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
     className, style, handleRef, bookmarks, selectionTools, edgeTools, search, onLocate, filterable, filter: _filter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -97,7 +100,8 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
   }, [])
   useEffect(() => {
     controller.current?.update({
-      mode: requested, data, source, selectedIds, edgeId, plugins, onGraphError, light: props.light ?? false,
+      mode: requested, data, source, selectedIds, edgeId, plugins, commandPalette, onMenu: props.onMenu,
+      onGraphError, light: props.light ?? false,
       extensions: props.extensions, nodeStyles: props.view?.nodeStyles, motion: props.motion,
       readOnly: props.readOnly !== false || !!filter, theme: props.view?.theme, tokens: props.tokens,
       selectionTools, frames: props.view?.frames, metrics: props.metrics,
@@ -111,7 +115,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
   })
 
   return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
-    style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
+    style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'} tabIndex={plugins ? 0 : undefined}>
     {(filterable || bookmarks || selectionTools || edgeTools) && supported && <div className="dg-toolbar">
       {filterable && <div className="dg-filter" />}
       {selectionTools && <div className="dg-selection" />}

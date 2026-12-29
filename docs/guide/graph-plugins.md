@@ -1,6 +1,6 @@
 ---
 title: 插件命令与浏览历史
-description: 用 Vue 和 React 共享图插件，为 GraphCanvas 添加后退、前进、下游筛选和自定义异步操作。
+description: 为 Vue 和 React 的 GraphCanvas 添加右键菜单、命令面板、快捷键和浏览历史，复用同一套业务命令。
 ---
 
 <script setup>
@@ -9,13 +9,25 @@ import GraphPluginsDemo from '../.vitepress/demos/GraphPluginsDemo.vue'
 
 # 插件命令与浏览历史
 
-用户在排查交易链路时，经常需要回到上一次选区或筛选。给 [GraphCanvas](/components/graph.md) 安装浏览历史插件，就可以用画布底部的「后退」「前进」切换浏览状态。数据编辑有自己独立的[撤销历史](./graph-instance.md#批量编辑与撤销)。
+在 [GraphCanvas](/components/graph.md) 中注册一次业务命令，就能从按钮、右键菜单、快捷键和命令面板执行。多张画布可以共享同一份浏览历史。数据编辑使用独立的[撤销历史](./graph-instance.md#批量编辑与撤销)。
 
-示例默认选中支付服务。点「只看下游」保留支付服务和它直接调用的两个节点，再点「后退」恢复全图。取消勾选「下游筛选插件」，对应的两个按钮会移除，浏览历史仍然可用。
+示例默认选中支付服务。点「命令」搜索「下游」，按回车后只显示支付服务和它直接调用的两个节点。点「后退」恢复全图，再右键点库存服务，试试从另一个起点看下游。
 
 <ClientOnly>
   <GraphPluginsDemo />
 </ClientOnly>
+
+## 命令入口
+
+| 操作 | 作用对象 |
+| --- | --- |
+| 点击「只看下游」或按 `Alt+J` | 当前选中的节点。焦点要在画布内。 |
+| 右键点击节点 | 以点中的节点为起点，不改变原选区。2D 和 3D 都支持。 |
+| 右键点击 2D 连线 | 选择「选中连线两端」，一次选中起点和终点。 |
+| 右键点击画布空白处 | 筛选生效时可以清除筛选。 |
+| 点击「命令」或按 `Ctrl+K`（macOS 用 `⌘K`） | 按名称、命令 ID 或插件名查找，使用 ↑ ↓、回车和 Esc 操作。 |
+
+键盘聚焦 2D 节点或连线后，按 `Shift+F10` 可打开对应菜单。已经传入 `onMenu` 时，应用自行处理右键操作。取消勾选「下游筛选插件」会移除它的菜单、快捷键和命令，浏览历史仍然可用。
 
 ## 接入画布
 
@@ -59,7 +71,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <GraphCanvas :instance="graph" :plugins="plugins" locale="zh-CN"
+  <GraphCanvas :instance="graph" :plugins="plugins" command-palette locale="zh-CN"
     style="height: 420px" @graph-error="console.error" />
 </template>
 ```
@@ -80,7 +92,7 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
     return next.dispose
   }, [graph])
 
-  return <GraphCanvas instance={graph} locale="zh-CN" style={{ height: 420 }}
+  return <GraphCanvas instance={graph} commandPalette locale="zh-CN" style={{ height: 420 }}
     plugins={plugins?.instance === graph ? plugins : undefined}
     onGraphError={console.error} />
 }
@@ -108,6 +120,16 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
 下面是示例里的下游筛选插件。将其保存为 `downstream-plugin.ts`，在上面的 `createPlugins` 中导入并调用 `plugins.use(downstreamPlugin)`。
 
 <<< ../.vitepress/demos/downstream-plugin.ts
+
+### 控制命令入口
+
+`menu` 决定命令出现在哪些右键菜单里。通过菜单调用时，`enabled(state, target)` 和 `run(state, target)` 会收到同一个目标。节点和连线目标提供 `kind` 与 `id`，空白处只提供 `kind: 'canvas'`。其他入口的 `target` 为 `undefined`，可用 `state.selectedIds` 或 `state.edgeId` 读取选区。
+
+`toolbar: false` 隐藏底部按钮，命令仍能通过面板搜索到。面板默认关闭，Vue 用 `command-palette`，React 用 `commandPalette`。只用按钮时，组件不会请求面板代码。
+
+`shortcut` 支持 `Mod` 或 `Alt` 加一个英文字母或数字，可再加 `Shift`。`Mod` 对应 Ctrl 或 ⌘。`Mod+K` 留给面板。同一宿主内快捷键不能重复，冲突会取消整个插件的安装。输入框、可编辑内容、输入法组字和长按重复事件不会执行快捷键。为业务命令选键时请避开系统和浏览器保留键。
+
+### 插件生命周期
 
 `install(ctx)` 在安装时同步调用，可以返回业务 API。`ctx.command`、`ctx.onChange` 和 `ctx.onDispose` 都在安装期间注册。按钮名称可以是字符串，也可以按 `en` 和 `zh-CN` 分别提供。
 
@@ -153,6 +175,7 @@ export function lookupPlugin(
 - `plugins.use(plugin)` 返回安装结果。重复传入同一个插件对象复用已有 API。不同对象重名或命令 ID 重复会导致安装失败，已注册的清理函数仍会执行。
 - `plugins.get(plugin)` 按原对象取回 API。`plugins.remove(plugin)` 只移除这一项，已提交到图实例的变更会保留。
 - `plugins.commands()` 读取命令列表。自定义工具栏可用 `plugins.subscribe(refresh)` 订阅变化，并调用返回的函数退订。
+- `plugins.menu(target)` 获取目标支持的命令。自定义菜单可调用 `plugins.run(id, target)`。节点或连线已从数据中移除时，列表为空，执行返回 `false`。
 - `await plugins.run(id)` 运行一条命令。成功返回 `true`，缺失、禁用、执行中或等待期间已卸载时返回 `false`。直接调用时由调用方捕获异常。
 - `plugins.dispose()` 逆序卸载全部插件并释放订阅。图实例仍可继续使用，旧插件上下文不能再提交更新。
 

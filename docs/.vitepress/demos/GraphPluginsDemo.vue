@@ -29,7 +29,7 @@ onBeforeUnmount(plugins.dispose)
       <span>交易依赖</span>
       <label><input type="checkbox" :checked="installed" @change="toggle" /> 下游筛选插件</label>
     </header>
-    <GraphCanvas :instance="graph" :plugins="plugins" :light="!isDark" locale="zh-CN"
+    <GraphCanvas :instance="graph" :plugins="plugins" command-palette :light="!isDark" locale="zh-CN"
       :layout="{ mode: 'layered', direction: narrow ? 'TB' : 'LR' }"
       :show-labels="false" :style="{ height: narrow ? '510px' : '390px' }" />
   </section>
