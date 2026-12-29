@@ -57,8 +57,8 @@ function workspace<T>(action: () => T): T {
     if (field === 'theme') throw new Error('工作区主题 theme 无效，请使用 default、ocean、sunset 或 orchid。')
     if (field === 'routing') throw new Error('路由 routing 无效，请使用 curve、orthogonal 或 smart。')
     if (field === 'canvas') throw new Error('画布选项 canvas 应为对象。')
-    if (field === 'canvas.mode') throw new Error('布局 canvas.mode 无效，请使用 layered、grid 或 radial。')
-    if (field === 'canvas.direction') throw new Error('方向 canvas.direction 无效，请使用 LR 或 TB。')
+    if (field === 'canvas.mode') throw new Error('布局 canvas.mode 无效，请使用 layered、tree、force、grid 或 radial。')
+    if (field === 'canvas.direction') throw new Error('方向 canvas.direction 无效，请使用 LR、RL、TB 或 BT。')
     if (field.startsWith('canvas.')) throw new Error('画布选项 ' + field + ' 应为布尔值。')
     if (field === 'expected an array of view entries' || field === 'view entry') {
       throw new Error('工作区的 positions、nodeStyles 等视图字段应为对象数组。')

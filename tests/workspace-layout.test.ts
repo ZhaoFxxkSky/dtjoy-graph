@@ -4,7 +4,7 @@ import {
   type StrataData, type WorkspaceLayout, type WorkspaceLayoutOptions, type WorkspacePosition,
 } from '../packages/core/src/headless'
 
-const modes: WorkspaceLayout[] = ['grid', 'layered', 'radial']
+const modes: WorkspaceLayout[] = ['grid', 'layered', 'radial', 'tree', 'force']
 function graph(ids: string[], pairs: [string, string][] = []): StrataData {
   return {
     version: 2,
@@ -86,7 +86,7 @@ describe('layoutWorkspace', () => {
     }
   })
 
-  it.each(['layered', 'radial'] as const)('%s ignores self loops, parallel multiplicity and relation order', mode => {
+  it.each(['layered', 'radial', 'tree', 'force'] as const)('%s ignores self loops, parallel multiplicity and relation order', mode => {
     const data = graph(['x', 'z', 'b', 'c', 'a', 'y'], [['x', 'b'], ['b', 'a'], ['a', 'x'], ['b', 'c'], ['z', 'y']])
     const before = layoutWorkspace(data, { mode })
     data.relations.push({ source: 'z', target: 'z' }, { source: 'x', target: 'b' }, { source: 'x', target: 'b' })
@@ -127,12 +127,64 @@ describe('layoutWorkspace', () => {
     expect(() => layoutWorkspace(graph(['a', 'a']))).toThrow(TypeError)
     expect(() => layoutWorkspace(graph(['a'], [['a', 'missing']]))).toThrow(TypeError)
     expect(() => layoutWorkspace(null as never)).toThrow(TypeError)
-    for (const options of [null, [], 42, { mode: 'free' }, { direction: 'RL' }, { root: 1 }, { mode: null }]) {
+    for (const options of [null, [], 42, { mode: 'free' }, { direction: 'up' }, { root: 1 }, { mode: null }, { previous:{} }]) {
       expect(() => layoutWorkspace(data, options as WorkspaceLayoutOptions)).toThrow(TypeError)
     }
     for (const options of [{ gapX: 0 }, { gapY: -1 }, { gapY: NaN }, { gapX: Infinity }, { root: 'missing' }, { gapX: Number.MAX_VALUE }]) {
       expect(() => layoutWorkspace(data, options)).toThrow(RangeError)
     }
+  })
+
+  it('reserves contiguous subtrees, prefers a directed source and supports re-rooting', () => {
+    const data = graph(['r','a','b','x','y','z'], [['r','a'],['r','b'],['a','x'],['a','y'],['b','z']])
+    const tree = layoutWorkspace(data, { mode:'tree' })
+    expect(tree.get('r')).toEqual({ x:0, y:0 })
+    expect(tree.get('x')!.x).toBe(464)
+    expect(tree.get('a')!.y).toBe((tree.get('x')!.y + tree.get('y')!.y) / 2)
+    expect(tree.get('y')!.y).toBeLessThan(tree.get('z')!.y)
+    expect(tree.get('b')!.y).toBe(tree.get('z')!.y)
+    const reverse = layoutWorkspace(data, { mode:'tree', direction:'BT', root:'z' })
+    expect(reverse.get('z')).toEqual({ x:0, y:0 })
+    expect(reverse.get('x')!.y).toBe(-480)
+    expect(layoutWorkspace(data, {mode:'force', root:'z'}).get('z')).toEqual({x:0,y:0})
+  })
+
+  it.each(modes)('%s mirrors the requested primary axis without changing spacing', mode => {
+    const data = graph(['r','a','b'], [['r','a'],['r','b']])
+    for (const [a, b] of [['LR','RL'],['TB','BT']] as const) {
+      const other = layoutWorkspace(data, {mode, direction:b})
+      for (const [id,p] of layoutWorkspace(data, {mode, direction:a})) {
+        expect(other.get(id)).toEqual({ x:a === 'LR' ? 0-p.x : p.x, y:a === 'TB' ? 0-p.y : p.y })
+      }
+    }
+  })
+
+  it.each(modes)('%s preserves exact centres, ignores removed ids, and packs new cards around occupied cells', mode => {
+    const data = graph(['s','t','a','b','c','lone'], [['s','a'],['s','b'],['b','c'],['c','a']])
+    const previous = new Map([['s',{x:.1,y:-3.14}],['t',{x:232.1,y:-3.14}],['removed',{x:NaN,y:NaN}]])
+    const snapshot = structuredClone(previous)
+    for (const direction of ['LR','RL','BT','TB'] as const) {
+      const layout = layoutWorkspace(data, {mode, direction, previous})
+      check(data, layout)
+      expect(layout.get('s')).toEqual(previous.get('s'))
+      expect(layout.get('t')).toEqual(previous.get('t'))
+      expect(layout.get('s')).not.toBe(previous.get('s'))
+      expect(layoutWorkspace(data, {mode, previous:layout})).toEqual(layout)
+    }
+    expect(previous).toEqual(snapshot)
+  })
+
+  it('fits a new downstream chain against a moved anchor without disturbing coincident pins', () => {
+    const data = graph(['s','a','b','c'], [['s','a'],['a','b'],['b','c']])
+    const previous = new Map([['s',{x:2000,y:600}], ['a',{x:2000,y:600}]])
+    const result = layoutWorkspace(data, {direction:'RL', previous})
+    expect(result.get('a')).toEqual(previous.get('a'))
+    expect(result.get('s')).toEqual(previous.get('s'))
+    expect(result.get('b')!.x).toBeCloseTo(1768, 9)
+    expect(result.get('c')!.x).toBeCloseTo(1536, 9)
+    expect(result.get('c')!.y).toBe(600)
+    previous.set('a', {x:Infinity,y:0})
+    expect(() => layoutWorkspace(data, {previous})).toThrow(RangeError)
   })
 
   it('handles a 10,000-node chain and a 30,000-link cyclic graph without recursion or collisions', () => {
@@ -141,6 +193,7 @@ describe('layoutWorkspace', () => {
     for (let i = 1; i < ids.length; i++) data.relations.push({ source: ids[i - 1], target: ids[i] })
     const chain = layoutWorkspace(data)
     expect(chain.get(ids.at(-1)!)!.x).toBe(9999 * 232)
+    expect(layoutWorkspace(data, {mode:'tree'})).toEqual(chain)
     data.relations.push({ source: ids.at(-1)!, target: ids[0] })
     let seed = 144
     for (const source of ids) for (let k = 0; k < 2; k++) {

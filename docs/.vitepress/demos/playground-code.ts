@@ -1,4 +1,4 @@
-import type { StrataData, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle, WorkspaceRouting } from 'dtjoy-graph/headless'
+import type { StrataData, WorkspaceDirection, WorkspaceLayout, WorkspaceEdgeStyle, WorkspaceFrame, WorkspaceNodeStyle, WorkspaceRouting } from 'dtjoy-graph/headless'
 
 export type ConnectionMode = 'free' | 'simple' | 'dag'
 
@@ -12,8 +12,8 @@ export function connectionRulesFor(mode: ConnectionMode = 'simple') {
 export type PlayOptions = {
   /** The host chooses this constraint. Graph files and drafts cannot replace it. */
   connectionMode?: ConnectionMode
-  mode: 'layered' | 'radial' | 'grid'
-  direction: 'LR' | 'TB'
+  mode: WorkspaceLayout
+  direction: WorkspaceDirection
   routing: WorkspaceRouting
   editable: boolean
   snap: boolean

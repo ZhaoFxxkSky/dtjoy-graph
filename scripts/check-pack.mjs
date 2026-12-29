@@ -37,7 +37,9 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // v0.26 reserves 1 KiB for DataIssue paths in shared validation and the layout worker.
 // v0.29 re-exports resolveWorkspaceOverlaps from the full and headless entries.
 // v0.30 adds the smart routing export and validates its saved mode.
-const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024 + 128 + 128
+// 0.32 adds two canvas modes, mirrored directions, pin snapshots and their worker bindings.
+const BASE_BYTES = 400_000 + 12_000 + 10_000 + 512 + 1_024 + 128 + 128 + 1_280
+const PLACEMENT_BYTES = 4_096
 const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
@@ -333,6 +335,8 @@ if (!decorationBytes) fail('Missing Vue decorations in build report')
 if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
 const toolsBytes = sourceBytes(CANVAS_TOOLS)
 const smartBytes = sourceBytes(['workspace-smart'])
+const placementBytes = sourceBytes(['workspace-placement'])
+if (!placementBytes) fail('Missing workspace placement in build report')
 if (!smartBytes) fail('Missing smart routing in build report')
 const overlapBytes = sourceBytes(['workspace-overlap'])
 if (!overlapBytes) fail('Missing workspace overlap resolver in build report')
@@ -343,7 +347,8 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes, BASE_BYTES],
+  ['树形、力导向和增量布局', placementBytes, PLACEMENT_BYTES],
   ['智能路由与障碍检测', smartBytes, SMART_BYTES],
   ['工作区节点重叠整理', overlapBytes, OVERLAP_BYTES],
   ['业务卡片读值与文本裁切', businessBytes, BUSINESS_BYTES],

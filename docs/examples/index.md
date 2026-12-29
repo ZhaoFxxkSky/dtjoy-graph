@@ -21,6 +21,7 @@ const groups = [
     ['业务卡片','panel=business','把告警改为正常，调整延迟指标','字段映射','/guide/business-cards.html'],
   ] },
   { name:'排列与布局', items:[
+    ['自动布局','panel=layout','切换树形和力导向，比较不同方向','增量布局','/guide/layout.html'],
     ['基准对齐','panel=align','保持支付服务不动，排齐三张卡片','对齐与分布','/guide/arrange.html'],
     ['位置锁定','panel=lock','拖动选区，观察哪些节点留在原位','位置锁','/components/canvas.html#锁定节点位置'],
     ['整理重叠','panel=overlap','比较全图和仅选中节点的整理结果','预览与应用','/guide/arrange.html#整理重叠节点'],

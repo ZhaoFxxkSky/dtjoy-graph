@@ -27,7 +27,7 @@ test('单画布全量显示万点三万边，切换布局、缩放、适应、�
   await expect(stat(page,'edges')).toHaveText('30,000')
   await expect(page.locator('.eco-surface canvas')).toHaveCount(1)
   await expect(page.locator('.ec-node')).toHaveCount(0)
-  for (const mode of ['layered','radial','grid','domain']) {
+  for (const mode of ['layered','radial','tree','force','grid','domain']) {
     await page.getByLabel('全图布局').selectOption(mode)
     await expect(stat(page,'nodes')).toHaveText('10,000')
     await expect(stat(page,'edges')).toHaveText('30,000')

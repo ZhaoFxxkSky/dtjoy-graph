@@ -19,7 +19,7 @@ const channel = values.browser === 'chromium' ? process.env.PLAYWRIGHT_CHANNEL :
 const browser = await ({chromium,firefox,webkit})[values.browser].launch({channel})
 const viewport = {width:1440,height:900}
 const results = []
-const modes = ['domain','layered','grid','radial']
+const modes = ['domain','layered','grid','tree','force','radial']
 try {
   for (let i=0; i<runs; i++) {
     const page = await browser.newPage({offline:true,viewport,deviceScaleFactor:1})

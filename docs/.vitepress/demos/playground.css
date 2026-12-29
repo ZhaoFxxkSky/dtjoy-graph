@@ -72,6 +72,9 @@
   border:1px solid var(--pg-line); border-radius:9px; flex-direction:column;
 }
 .pg-layouts button svg { width:23px; height:23px; stroke-width:1.6 }
+.pg-layouts.pg-algorithms { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px }
+.dt-play .pg-layouts.pg-algorithms button { font-size:12px; padding-inline:0 }
+.dt-play .pg-segments.pg-directions button { width:37px }
 .pg-layouts button:hover,.pg-layouts button[aria-pressed=true] { color:var(--pg-accent); border-color:var(--pg-accent) }
 .pg-layouts button[aria-pressed=true] { background:var(--pg-soft) }
 .pg-segments { display:flex; align-items:center; border-radius:8px; background:var(--pg-shelf); padding:3px; gap:2px }

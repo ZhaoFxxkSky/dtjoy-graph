@@ -432,8 +432,8 @@ console.log(reopened.view.canvas?.showLabels) // false
 
 | 设置 | 可选值和效果 |
 |---|---|
-| `mode` | `layered` 分层、`grid` 网格、`radial` 放射布局 |
-| `direction` | `LR` 从左到右、`TB` 从上到下 |
+| `mode` | `layered` 分层、`grid` 网格、`radial` 放射、`tree` 树形、`force` 力导向 |
+| `direction` | `LR` 从左到右、`TB` 从上到下、`RL` 从右到左、`BT` 从下到上 |
 | `light` | 布尔值，开启后使用浅色配色 |
 | `snap` | 布尔值，开启后拖动卡片时吸附对齐 |
 | `showEdges` | 布尔值，控制是否显示连线 |

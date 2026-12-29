@@ -206,11 +206,11 @@ function Scene(props: WorkspaceCanvasProps) {
   const gesture = useRef<Gesture | null>(null)
   const fingers = useRef(new Map<number, Point>())
   const hold = useRef(0)
-  const { mode, direction, root, gapX, gapY } = props.layout ?? {}
+  const { mode, direction, root, gapX, gapY, previous } = props.layout ?? {}
   const customLayout = props.layout !== undefined
   const initial = useMemo(() => customLayout
-    ? layoutWorkspace(data, { mode, direction, root, gapX, gapY })
-    : arrange(data, small), [data, small, customLayout, mode, direction, root, gapX, gapY])
+    ? layoutWorkspace(data, { mode, direction, root, gapX, gapY, previous })
+    : arrange(data, small), [data, small, customLayout, mode, direction, root, gapX, gapY, previous])
   const membership = JSON.stringify(data.nodes.map(n => n.id).sort())
   const nodesById = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data])
   const locked = new Set((props.lockedIds ?? props.view?.lockedIds)?.filter(id => nodesById.has(id)))

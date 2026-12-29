@@ -11,7 +11,7 @@ import { colors as palette, domains, keyOf, network, sizes, type Size } from './
 import { MAX_BYTES, readOverviewInput } from './load'
 import './large.css'
 
-const modes = { domain:'业务分区', layered:'分层布局', radial:'径向布局', grid:'网格布局' }
+const modes = { domain:'业务分区', layered:'分层布局', tree:'树形布局', force:'力导向布局', radial:'径向布局', grid:'网格布局' }
 const num = (n:number) => n.toLocaleString('en-US')
 const base = (n:Size) => keyOf(n / domains.length * domains.indexOf('支付'))
 const themes = {default:'青绿',ocean:'海蓝',sunset:'暖橙',orchid:'兰紫'}

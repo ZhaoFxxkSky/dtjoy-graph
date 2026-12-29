@@ -432,8 +432,8 @@ Keep `theme` and `routing` alongside `canvas`. The saved settings describe the v
 
 | Setting | Accepted values |
 |---|---|
-| `mode` | `layered`, `grid` or `radial` |
-| `direction` | `LR` or `TB` |
+| `mode` | `layered`, `grid`, `radial`, `tree` or `force` |
+| `direction` | `LR`, `TB`, `RL` or `BT` |
 | `light` | Boolean. Use the light palette when true. |
 | `snap` | Boolean. Snap cards to alignment guides while dragging. |
 | `showEdges` | Boolean. Show relations. |

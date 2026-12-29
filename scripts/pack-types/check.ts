@@ -418,10 +418,13 @@ export function workspaceLayout(graph: StrataData) {
   const radial: core.WorkspaceLayoutOptions = { mode: radialMode, root: 'payments', direction: 'TB' }
   const positions: Map<string, WorkspacePosition> = core.layoutWorkspace(graph, grid)
   const alternate: Map<string, core.WorkspacePosition> = layoutWorkspace(graph, radial)
-  // @ts-expect-error Workspace layouts support grid, layered and radial modes.
-  layoutWorkspace(graph, { mode: 'force' })
-  // @ts-expect-error Workspace layouts accept only LR and TB.
-  core.layoutWorkspace(graph, { direction: 'BT' })
+  const direction: core.WorkspaceDirection = 'BT'
+  layoutWorkspace(graph, { mode: 'force', direction, previous: positions })
+  core.layoutWorkspace(graph, { mode: 'tree', direction: 'RL' })
+  // @ts-expect-error Unsupported layout mode.
+  layoutWorkspace(graph, { mode: 'free' })
+  // @ts-expect-error Workspace directions are axis-aligned.
+  core.layoutWorkspace(graph, { direction: 'diagonal' })
   return { positions, alternate, defaults: layoutWorkspace(graph) }
 }
 

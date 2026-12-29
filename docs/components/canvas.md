@@ -104,7 +104,7 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | 属性 | 类型和默认值 | 用途 |
 | --- | --- | --- |
 | `data` | `StrataData`，必传 | 完整的 v2 图或已提取的局部图。 |
-| `layout` | `WorkspaceLayoutOptions` | 未指定位置的节点默认按 `layered` 从左到右排列。也可选 `grid` 或 `radial`。 |
+| `layout` | `WorkspaceLayoutOptions` | 默认按 `layered` 从左到右排列。也可选 `tree`、`force`、`grid`、`radial`，传入 `previous` 可[保留已有位置](/guide/layout.md)。 |
 | `positions` | `ReadonlyMap<string, WorkspacePosition>` | 按节点 ID 提供中心坐标。省略时由组件保留手动位置。 |
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |

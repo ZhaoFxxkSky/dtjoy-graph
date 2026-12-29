@@ -14,6 +14,17 @@ const canvas = {
 }
 const load = file => decodeDocument(JSON.stringify(file), defaults)
 
+test('tree and force with reverse directions round trip with edited positions', () => {
+  for (const [mode,direction] of [['tree','RL'],['force','BT']]) {
+    const doc = sample()
+    const text = encodeDocument({...doc, options:{...doc.options,mode,direction}})
+    const {document} = decodeDocument(text,defaults)
+    assert.equal(document.options.mode,mode)
+    assert.equal(document.options.direction,direction)
+    assert.deepEqual(document.points,doc.points)
+  }
+})
+
 test('smart routing stores the mode and port names while recomputing paths from the current positions', () => {
   const example = routingExample()
   const text = encodeDocument({...example,options:{...defaults,routing:'smart'}})
@@ -165,7 +176,7 @@ test('reject malformed files and references instead of silently dropping unsuppo
     [{ frames: [{ ...frame, members: ['missing'] }] }, /不存在/],
     [{ frames: [frame, { ...frame, id: 'two' }] }, /成员重复/],
     [{ theme: 'winter' }, /主题/], [{ routing: 'straight' }, /路由/],
-    [{ canvas: [] }, /画布/], [{ canvas: { direction: 'RL' } }, /方向/],
+    [{ canvas: [] }, /画布/], [{ canvas: { direction: 'diagonal' } }, /方向/],
     [{ canvas: { mode: 'auto' } }, /布局/],
     ...['snap', 'showEdges', 'showLabels', 'light'].map(key => [{ canvas: { [key]: 0 } }, /布尔/]),
   ]) assert.throws(() => load({ ...base, ...change }), reason)

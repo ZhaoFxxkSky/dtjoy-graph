@@ -1,6 +1,6 @@
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useData } from 'vitepress'
-import { pickText, relationId, type StrataData, type WorkspacePosition } from 'dtjoy-graph/headless'
+import { layoutWorkspace, pickText, relationId, type StrataData, type WorkspacePosition } from 'dtjoy-graph/headless'
 import { workspaceTokens, type WorkspaceCanvasHandle } from 'dtjoy-graph/vue/workspace'
 import type { PlayOptions } from './playground-code'
 import { presets, paymentDesign, portExample, businessExample, alignmentExample, overlapExample, routingExample } from './playground-data'
@@ -113,10 +113,12 @@ export function usePlayground() {
     const relayout = opts.mode !== options.value.mode || opts.direction !== options.value.direction
     if (Object.entries(patch).some(([k,v]) => options.value[k as keyof PlayOptions] !== v)) {
       const clearEdge = !opts.showEdges && current.value.edge !== undefined
+      const previous = relayout ? lockedPositions() : undefined
+      const placed = previous && layoutWorkspace(graph.value, { mode:opts.mode, direction:opts.direction, previous })
       commit({
-        options:opts, points:relayout ? lockedPositions() : current.value.points,
+        options:opts, points:relayout ? placed : current.value.points,
         ...(clearEdge ? { edge:undefined, ids:[graph.value.nodes[0].id] } : {}),
-      })
+      }, relayout)
     }
   }
   function setPositions(points: Map<string, WorkspacePosition> | null) {
@@ -144,7 +146,15 @@ export function usePlayground() {
     const existing = new Set(data.nodes.map(n => n.id))
     const keep = (key:string) => id === 'custom' && existing.has(key)
     const styles = new Map([...current.value.styles].filter(([key]) => keep(key)))
-    const points = new Map([...(current.value.points ?? [])].filter(([key]) => keep(key)))
+    let points = new Map([...(current.value.points ?? [])].filter(([key]) => keep(key)))
+    if (id === 'custom' && canvas.value) {
+      const previous = canvas.value.getPositions()
+      const shared = data.nodes.filter(n => previous.has(n.id)).length
+      if (shared && shared < data.nodes.length) {
+        const { mode, direction } = options.value
+        points = layoutWorkspace(data, { mode, direction, previous })
+      }
+    }
     const ids = current.value.ids.filter(keep)
     const extras = id === 'custom' ? retainExtras(current.value,data) : {}
     commit({ id, name:presets.find(p => p.id === id)?.name ?? current.value.name,
@@ -193,6 +203,9 @@ export function usePlayground() {
   onMounted(() => {
     current.value = { ...current.value, options:initial() }
     const view = new URLSearchParams(window.location.search).get('panel')
+    if (view === 'layout') {
+      current.value = { ...current.value, options:{ ...options.value, mode:'tree' } }
+    }
     if (view === 'align') {
       current.value = { ...current.value, ...alignmentExample(), options:{ ...options.value, direction:'LR' } }
       anchor.value = 'pay'

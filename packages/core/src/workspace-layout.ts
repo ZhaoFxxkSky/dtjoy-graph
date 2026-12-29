@@ -1,30 +1,37 @@
 import { relationId, validate } from './resolve.js'
+import { extend, force, tree } from './workspace-placement.js'
 import type { StrataData } from './types.js'
 import type { WorkspacePosition } from './workspace.js'
 
 /** Automatic placement strategies for the editing canvas. */
-export type WorkspaceLayout = 'grid' | 'layered' | 'radial'
+export type WorkspaceLayout = 'grid' | 'layered' | 'radial' | 'tree' | 'force'
+export type WorkspaceDirection = 'LR' | 'TB' | 'RL' | 'BT'
 
 export interface WorkspaceLayoutOptions {
   /** Defaults to layered. */
   mode?: WorkspaceLayout
   /** Primary axis for ranks, grid traversal and the first radial spoke. Defaults to LR. */
-  direction?: 'LR' | 'TB'
+  direction?: WorkspaceDirection
   /** Positive, finite horizontal centre spacing. Defaults to 232, with a minimum of 166. */
   gapX?: number
   /** Positive, finite vertical centre spacing. Defaults to 120, with a minimum of 86. */
   gapY?: number
-  /** Radial centre. Defaults to the node with the most distinct neighbours, then smallest id. */
+  /** Tree root, radial centre or force anchor. Trees prefer a source. Ties use degree then id. */
   root?: string
+  /** Preserve these centres exactly. Only new ids are placed. Removed ids are ignored. */
+  previous?: ReadonlyMap<string, WorkspacePosition>
 }
 
-interface Vertex extends WorkspacePosition {
+/** @internal */
+export interface Vertex extends WorkspacePosition {
   id: string
   outgoing: Vertex[]
   neighbours: Vertex[]
   depth: number
   finish: number
   score: number
+  parent?: Vertex
+  incoming?: boolean
 }
 
 const byId = (a: Vertex, b: Vertex) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
@@ -33,10 +40,12 @@ const byId = (a: Vertex, b: Vertex) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 const card = { width: 146, height: 74 }
 
 // Numeric coordinates below are in grid units. Scale and transpose only at the API boundary.
-function connect(vertices: Vertex[], links: Uint32Array) {
+function connect(vertices: Vertex[], links: Uint32Array, fixed?: Float64Array) {
   for (let i = 0; i < links.length; i += 2) {
+    if (fixed && !Number.isNaN(fixed[2*links[i]]) && !Number.isNaN(fixed[2*links[i+1]])) continue
     const from = vertices[links[i]], to = vertices[links[i + 1]]
     from.outgoing.push(to)
+    to.incoming = true
     from.neighbours.push(to)
     to.neighbours.push(from)
   }
@@ -159,7 +168,9 @@ function radial(component: Vertex[], step: number) {
 function arrange(vertices: Vertex[], mode: WorkspaceLayout, root: string | undefined, step: number) {
   // Each weak component has its own origin. Pack their bounding boxes in rows,
   // keeping the first component fixed, even when a requested root is isolated.
-  vertices.sort((a, b) => Number(b.id === root) - Number(a.id === root) || b.neighbours.length - a.neighbours.length || byId(a, b))
+  vertices.sort((a, b) => Number(b.id === root) - Number(a.id === root)
+    || (mode === 'tree' ? Number(!!a.incoming) - Number(!!b.incoming) : 0)
+    || b.neighbours.length - a.neighbours.length || byId(a, b))
   const boxes = []
   let area = 0
   for (const first of vertices) {
@@ -170,11 +181,14 @@ function arrange(vertices: Vertex[], mode: WorkspaceLayout, root: string | undef
       for (const v of nodes[i].neighbours) {
         if (v.depth >= 0) continue
         v.depth = nodes[i].depth + 1
+        if (mode === 'tree') v.parent = nodes[i]
         nodes.push(v)
       }
     }
     if (nodes.length > 1) {
       if (mode === 'layered') layered(nodes)
+      else if (mode === 'tree') tree(nodes)
+      else if (mode === 'force') force(nodes)
       else radial(nodes, step)
     }
     let left = 0, right = 0, top = 0, bottom = 0
@@ -216,7 +230,8 @@ export interface WorkspaceLayoutInput {
   ids: string[]
   links: Uint32Array
   mode: WorkspaceLayout
-  direction: 'LR' | 'TB'
+  direction: WorkspaceDirection
+  fixed?: Float64Array
   dx: number
   dy: number
   root?: string
@@ -225,9 +240,9 @@ export interface WorkspaceLayoutInput {
 /** @internal Keep labels, attributes, proxies and unrelated options out of the worker message. */
 export function workspaceLayoutInput(data: StrataData, options: WorkspaceLayoutOptions = {}): WorkspaceLayoutInput {
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Invalid workspace layout options')
-  const { mode = 'layered', direction = 'LR', gapX = 232, gapY = 120, root } = options
-  if (mode !== 'grid' && mode !== 'layered' && mode !== 'radial') throw new TypeError('Invalid workspace layout mode')
-  if (direction !== 'LR' && direction !== 'TB') throw new TypeError('Invalid workspace layout direction')
+  const { mode = 'layered', direction = 'LR', gapX = 232, gapY = 120, root, previous } = options
+  if (!['grid','layered','radial','tree','force'].includes(mode)) throw new TypeError('Invalid workspace layout mode')
+  if (!['LR','TB','RL','BT'].includes(direction)) throw new TypeError('Invalid workspace layout direction')
   if (root !== undefined && typeof root !== 'string') throw new TypeError('Invalid workspace root')
   const dx = spacing(gapX, card.width + 20, 'gapX'), dy = spacing(gapY, card.height + 12, 'gapY')
   const issues = validate(data)
@@ -236,6 +251,18 @@ export function workspaceLayoutInput(data: StrataData, options: WorkspaceLayoutO
   const ids: string[] = []
   for (const node of data.nodes) ids.push(node.id)
   if (root !== undefined && !ids.includes(root)) throw new RangeError('Unknown workspace root: ' + root)
+  let fixed: Float64Array | undefined
+  if (previous !== undefined) {
+    if (typeof previous?.get !== 'function' || typeof previous.has !== 'function') throw new TypeError('Invalid previous positions')
+    for (let i = 0; i < ids.length; i++) {
+      if (!previous.has(ids[i])) continue
+      const p = previous.get(ids[i])
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new RangeError('Invalid previous position: ' + ids[i])
+      fixed ??= new Float64Array(ids.length * 2).fill(NaN)
+      fixed[i*2] = p.x
+      fixed[i*2+1] = p.y
+    }
+  }
   const links = new Uint32Array(mode === 'grid' ? 0 : 2 * data.relations.length)
   let count = 0
   if (links.length) {
@@ -253,26 +280,41 @@ export function workspaceLayoutInput(data: StrataData, options: WorkspaceLayoutO
       links[count++] = index.get(edge.target)!
     }
   }
-  return { ids, links: links.subarray(0, count), mode, direction, dx, dy, root: mode === 'radial' ? root : undefined }
+  return { ids, links: links.subarray(0, count), mode, direction, dx, dy, fixed,
+    root: mode === 'radial' || mode === 'tree' || mode === 'force' ? root : undefined }
 }
 
 /** @internal Interleaved x/y coordinates, in original node order. */
 export function workspaceCoordinates(input: WorkspaceLayoutInput): Float64Array {
-  const { ids, links, mode, direction, dx, dy, root } = input
+  const { ids, links, mode, direction, dx, dy, root, fixed } = input
+  if (fixed && !fixed.includes(NaN)) return fixed.slice()
+  const vertical = direction === 'TB' || direction === 'BT'
+  const sx = direction === 'RL' ? -dx : dx, sy = direction === 'BT' ? -dy : dy
   const coords = new Float64Array(ids.length * 2)
   const vertices: Vertex[] = []
-  if (mode !== 'grid') {
-    for (const id of ids) vertices.push({ id, x: 0, y: 0, outgoing: [], neighbours: [], depth: -1, finish: -1, score: 0 })
-    connect(vertices, links)
-    const radialStep = Math.max(1, Math.hypot((card.width + 12) / dx, (card.height + 8) / dy))
-    arrange(vertices.slice(), mode, root, radialStep)
-  }
   const side = Math.ceil(Math.sqrt(ids.length))
+  if (mode !== 'grid' || fixed) {
+    for (const id of ids) vertices.push({ id, x: 0, y: 0, outgoing: [], neighbours: [], depth: -1, finish: -1, score: 0 })
+  }
+  if (mode !== 'grid') {
+    connect(vertices, links, fixed)
+    const radialStep = Math.max(1, Math.hypot((card.width + 12) / dx, (card.height + 8) / dy))
+    const active = fixed ? vertices.filter((v, i) => v.neighbours.length || Number.isNaN(fixed[2*i])) : vertices.slice()
+    arrange(active, mode, root, radialStep)
+  } else if (fixed) {
+    vertices.forEach((v, i) => { v.x = i % side; v.y = Math.floor(i / side) })
+  }
+  if (fixed) extend(vertices, fixed, sx, sy, vertical)
   for (let i = 0; i < ids.length; i++) {
-    const u = mode === 'grid' ? i % side : vertices[i].x
-    const v = mode === 'grid' ? Math.floor(i / side) : vertices[i].y
-    coords[2 * i] = (direction === 'LR' ? u : v) * dx
-    coords[2 * i + 1] = (direction === 'LR' ? v : u) * dy
+    if (fixed && !Number.isNaN(fixed[2*i])) {
+      coords[2*i] = fixed[2*i]
+      coords[2*i+1] = fixed[2*i+1]
+      continue
+    }
+    const u = vertices[i]?.x ?? i % side
+    const v = vertices[i]?.y ?? Math.floor(i / side)
+    coords[2 * i] = (vertical ? v : u) * sx + 0
+    coords[2 * i + 1] = (vertical ? u : v) * sy + 0
   }
   return coords
 }

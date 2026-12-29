@@ -103,7 +103,7 @@ function save(points: Map<string, WorkspacePosition> | null) {
 
 ## Data, appearance and navigation
 
-Both components require `data: StrataData`. Replace the graph or the relevant map when updating it. Use `shallowRef` for large graphs. The `layout` prop accepts `layered`, `grid` or `radial` as its mode. Entries in `positions` override automatic layout by node ID.
+Both components require `data: StrataData`. Replace the graph or the relevant map when updating it. Use `shallowRef` for large graphs. The `layout` prop accepts `layered`, `grid`, `radial`, `tree` or `force` as its mode. Set `layout.previous` to the last position map to preserve existing centers during layout. Entries in `positions` override automatic layout by node ID.
 
 English and a light background are the defaults. Set `locale="zh-CN"` for Chinese and `:light="false"` for dark mode. Pass partial `tokens` or use `workspaceTokens(theme, light, overrides)` to make an instance-specific palette. Themes include `default`, `ocean`, `sunset` and `orchid`.
 

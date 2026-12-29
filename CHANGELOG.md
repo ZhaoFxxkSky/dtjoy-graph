@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.32.0-alpha.0 · local preview
+
+- Add deterministic tree and force layouts, plus right-to-left and bottom-to-top directions for 2D workspaces, overviews and the layout worker.
+- Pass a `previous` map to retain existing centers when adding nodes. Entries for removed nodes are ignored. Existing overlaps are preserved.
+- Try both algorithms in the playground. For compatibility with 0.31 readers, save workspace files with `layered`, `radial` or `grid` and `LR` or `TB`.
+
 ## 0.31.0-alpha.0 · local preview
 
 - Add `GraphCanvas` in `dtjoy-graph/vue/graph` and `dtjoy-graph/react/graph`, also available through the corresponding scoped packages. Use the framework's existing workspace stylesheet.

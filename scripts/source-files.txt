@@ -64,6 +64,7 @@ docs/.vitepress/demos/CanvasDemo.vue
 docs/.vitepress/demos/CommerceGraph.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
+docs/.vitepress/demos/LayoutDemo.vue
 docs/.vitepress/demos/OverviewDemo.vue
 docs/.vitepress/demos/PlayArrange.vue
 docs/.vitepress/demos/PlayBusinessCard.vue
@@ -140,6 +141,7 @@ docs/guide/choosing.md
 docs/guide/connections.md
 docs/guide/import-checks.md
 docs/guide/installation.md
+docs/guide/layout.md
 docs/guide/node-palette.md
 docs/guide/packages.md
 docs/guide/ports.md
@@ -386,6 +388,7 @@ packages/core/src/workspace-layout.worker.ts
 packages/core/src/workspace-merge.ts
 packages/core/src/workspace-overlap.ts
 packages/core/src/workspace-patch.ts
+packages/core/src/workspace-placement.ts
 packages/core/src/workspace-port-route.ts
 packages/core/src/workspace-ports.ts
 packages/core/src/workspace-routing.ts

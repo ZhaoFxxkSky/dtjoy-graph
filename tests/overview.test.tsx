@@ -64,6 +64,16 @@ describe('WorkspaceOverview', () => {
     expect(sameGeometry(options, { data })).toBe(false)
   })
 
+  it('retains the camera for equivalent incremental layouts and detects a moved anchor', () => {
+    const options = { data, layout: { previous: new Map([['a', { x:-70, y:30 }]]) } }
+    const next = structuredClone(options)
+    expect(makeScene(options).byId.get('a')).toMatchObject({ x:-70, y:30 })
+    next.layout.previous.set('removed', { x:0, y:0 })
+    expect(sameGeometry(options, next)).toBe(true)
+    next.layout.previous.set('a', { x:150, y:30 })
+    expect(sameGeometry(options, next)).toBe(false)
+  })
+
   it('includes long edges passing through the viewport and culls offscreen geometry', () => {
     const scene = makeScene({ data, positions: new Map([['a', { x: -100, y: 25 }], ['b', { x: 1000, y: 25 }]]) })
     const ctx = context()

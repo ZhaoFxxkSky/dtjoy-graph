@@ -60,7 +60,7 @@ describe('工作区画布偏好', () => {
     for (const canvas of [{}, { mode: undefined }, { readOnly: true }]) {
       expect(readGraphWorkspace({ ...old, canvas }).view.canvas).toStrictEqual({})
     }
-    for (const canvas of [{}, { mode: 'grid' }, { mode: 'layered', direction: 'LR' }, { snap: false }] as const) {
+    for (const canvas of [{}, { mode: 'grid' }, { mode: 'layered', direction: 'LR' }, { mode:'tree', direction:'RL' }, { mode:'force', direction:'BT' }, { snap: false }] as const) {
       const snapshot = createGraphWorkspace(old.data, { canvas })
       expect(snapshot.canvas).toStrictEqual(canvas)
       expect(readGraphWorkspace(snapshot).view.canvas).toStrictEqual(canvas)

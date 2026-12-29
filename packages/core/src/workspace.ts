@@ -1,5 +1,6 @@
 import { relationId, validate } from './resolve.js'
 import type { StrataData } from './types.js'
+import type { WorkspaceDirection, WorkspaceLayout } from './workspace-layout.js'
 import { businessStyleText } from './workspace-business.js'
 
 export interface WorkspacePosition {
@@ -49,8 +50,8 @@ export type WorkspaceTheme = 'default' | 'ocean' | 'sunset' | 'orchid'
 
 /** Portable layout and display preferences. Missing fields use the host's defaults. */
 export interface WorkspaceCanvasSettings {
-  mode?: 'layered' | 'grid' | 'radial'
-  direction?: 'LR' | 'TB'
+  mode?: WorkspaceLayout
+  direction?: WorkspaceDirection
   light?: boolean
   snap?: boolean
   showEdges?: boolean
@@ -193,8 +194,8 @@ function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing'
   if (!record(value)) invalid('canvas')
   const canvas: WorkspaceCanvasSettings = {}
   const mode = field(value, 'mode', 'canvas.mode'), direction = field(value, 'direction', 'canvas.direction')
-  if (mode !== undefined) canvas.mode = choice(mode, ['layered', 'grid', 'radial'], 'canvas.mode')
-  if (direction !== undefined) canvas.direction = choice(direction, ['LR', 'TB'], 'canvas.direction')
+  if (mode !== undefined) canvas.mode = choice(mode, ['layered', 'grid', 'radial', 'tree', 'force'], 'canvas.mode')
+  if (direction !== undefined) canvas.direction = choice(direction, ['LR', 'TB', 'RL', 'BT'], 'canvas.direction')
   for (const key of ['light', 'snap', 'showEdges', 'showLabels'] as const) {
     const flag = field(value, key, 'canvas.' + key)
     if (flag === undefined) continue

@@ -110,7 +110,7 @@ React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className`
 
 ### 布局参数
 
-`layout.mode` 支持 `layered`、`grid`、`radial`。`direction` 可选 `LR` 或 `TB`。用 `gapX` 和 `gapY` 设置横纵中心间距。放射布局可传入 `root` 指定中心节点。
+`layout.mode` 支持 `layered`、`grid`、`radial`、`tree`、`force`。`direction` 可选 `LR`、`TB`、`RL` 或 `BT`。用 `gapX` 和 `gapY` 设置横纵中心间距。通过 `root` 指定树根、放射中心或力导向锚点。传入 `previous` 可[保留已有位置](/guide/layout.md)。
 
 大型网络可以提前计算坐标并传入 `positions`。局部更新时替换 Map，保留其他节点原有的位置。需要在后台计算布局时，可使用 [工作区布局 Worker](/workspace-worker.zh-CN.md)。
 

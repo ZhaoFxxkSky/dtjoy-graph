@@ -27,7 +27,7 @@ const guide = [
   { text:'数据与节点', items:[
     page('图数据格式','data.zh-CN'), page('定位导入问题','guide/import-checks'),
     page('节点素材库','guide/node-palette'), page('业务卡片','guide/business-cards'),
-    page('排列与整理节点','guide/arrange'),
+    page('自动与增量布局','guide/layout'), page('排列与整理节点','guide/arrange'),
   ]},
   { text:'连线与分组', items:[
     page('端口与连线规则','guide/connections'), page('多端口与改接','guide/ports'),

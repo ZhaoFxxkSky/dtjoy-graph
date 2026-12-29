@@ -95,7 +95,8 @@ function openFlat(tool:'image'|'show') {
   nextTick(() => tool==='image' ? image.value?.open(stage.value) : show.value?.open())
 }
 const emptyPoints = new Map()
-const layouts = [['layered','分层'],['radial','环形'],['grid','网格']] as const
+const layouts = [['layered','分层'],['tree','树形'],['force','力导向'],['radial','环形'],['grid','网格']] as const
+const directions = [['LR','从左到右'],['RL','从右到左'],['TB','从上到下'],['BT','从下到上']] as const
 const themes = [
   ['default','青绿'],['ocean','海蓝'],['orchid','兰紫'],['sunset','暖橙'],
 ] as const
@@ -284,16 +285,16 @@ function shortcut(e: KeyboardEvent) {
         <div v-else class="pg-body">
           <div class="pg-group">
             <h3>布局方式</h3>
-            <div class="pg-layouts" role="group" aria-label="布局方式">
+            <div class="pg-layouts pg-algorithms" role="group" aria-label="布局方式">
               <button v-for="[id,label] in layouts" :key="id" :aria-pressed="options.mode === id" @click="configure({mode:id})">
                 <PlayIcon :name="id" />{{ label }}
               </button>
             </div>
             <div class="pg-row">
               <span>排列方向</span>
-              <div class="pg-segments" role="group" aria-label="排列方向">
-                <button :aria-pressed="options.direction==='LR'" @click="configure({direction:'LR'})"><PlayIcon name="LR" />横向</button>
-                <button :aria-pressed="options.direction==='TB'" @click="configure({direction:'TB'})"><PlayIcon name="TB" />纵向</button>
+              <div class="pg-segments pg-directions" role="group" aria-label="排列方向">
+                <button v-for="[id,label] in directions" :key="id" :title="label" :aria-label="label"
+                  :aria-pressed="options.direction===id" @click="configure({direction:id})"><PlayIcon :name="id" /></button>
               </div>
             </div>
             <PlayRouting :frame="current" :canvas="canvas" @routing="configure({routing:$event})" @highlight="highlightRoute"

@@ -156,9 +156,11 @@ try {
       return worker
     } })
     try {
-      for (const mode of ['grid','layered','radial']) {
-        const options = { mode, root:'b', direction:'TB' }
-        assert.deepEqual(await threaded.run(data, options), { engine:'worker', positions:headless.layoutWorkspace(data, options) })
+      for (const mode of ['grid','layered','radial','tree','force']) {
+        for (const [direction, previous] of [['TB',undefined],['RL',new Map([['b',{x:4.5,y:-2}]])]]) {
+          const options = { mode, root:'b', direction, previous }
+          assert.deepEqual(await threaded.run(data, options), { engine:'worker', positions:headless.layoutWorkspace(data, options) })
+        }
       }
       assert.equal(created, 1)
     } finally {
@@ -421,7 +423,7 @@ try {
       assert.deepEqual(api.readGraphWorkspace({...saved,canvas:{}}).view.canvas,{})
       const untrusted = {showEdges:false,readOnly:false,editable:true,theme:'ocean',routing:'curve'}
       assert.deepEqual(api.readGraphWorkspace({...saved,canvas:untrusted}).view.canvas,{showEdges:false})
-      for (const canvas of [null,[],{mode:'circle'},{direction:'RL'},{snap:1},{light:null},{showEdges:'false'},{showLabels:0}]) {
+      for (const canvas of [null,[],{mode:'circle'},{direction:'diagonal'},{snap:1},{light:null},{showEdges:'false'},{showLabels:0}]) {
         assert.throws(() => api.createGraphWorkspace(staged,{canvas}),TypeError)
         assert.throws(() => api.readGraphWorkspace({...saved,canvas}),TypeError)
       }

@@ -8,7 +8,7 @@ import { transformWithOxc } from 'vite'
 import { createSSRApp } from 'vue'
 import { babelParse, compileScript, parse } from 'vue/compiler-sfc'
 import { renderToString } from 'vue/server-renderer'
-import { relationId, workspaceTokens } from 'dtjoy-graph/headless'
+import { layoutWorkspace, relationId, workspaceTokens } from 'dtjoy-graph/headless'
 import { generateSource } from '../docs/.vitepress/demos/playground-code.ts'
 import { parseGraph, presets, businessExample, routingExample } from '../docs/.vitepress/demos/playground-data.ts'
 import { inspectGraph } from '../docs/.vitepress/demos/playground-validation.ts'
@@ -280,6 +280,19 @@ for (const framework of ['vue', 'react']) {
       assert.ok(html.includes('--ec-base:' + workspaceTokens(opts.theme, opts.light).background))
       assert.equal(html.match(/class="ec-node"/g)?.length, data.nodes.length)
       assert.equal(html.match(/class="ec-edge"/g)?.length, data.relations.length)
+    }
+  })
+
+  test(framework + ' exports the tree and force layouts in reverse directions', async () => {
+    const data = presets[0].data
+    for (const [mode,direction] of [['tree','RL'],['force','BT']]) {
+      const html = await render(framework,data,{...options,mode,direction})
+      // React puts the translation on the parent group, Vue on the node itself.
+      const nodes = html.match(/(?:<g transform="translate\([^"]+\)"[^>]*>)?<g [^>]*data-node-id="[^"]+"[^>]*>/g) ?? []
+      for (const [id, p] of layoutWorkspace(data,{mode,direction})) {
+        const node = nodes.find(tag => tag.includes('data-node-id="' + id + '"'))
+        assert.ok(node?.includes('translate(' + p.x + ' ' + p.y + ')'), node)
+      }
     }
   })
 

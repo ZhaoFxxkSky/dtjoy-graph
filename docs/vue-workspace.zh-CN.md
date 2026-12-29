@@ -103,7 +103,7 @@ function save(points: Map<string, WorkspacePosition> | null) {
 
 ## 数据和外观
 
-两个组件都必传 `data: StrataData`。更新数据时替换对象，更新坐标时替换 `Map`。通过 `layout` 指定 `layered`、`grid` 或 `radial` 布局及方向、间距和中心。传入的 `positions` 按节点 ID 覆盖自动布局。建议大图使用 `shallowRef`，避免 Vue 为整个图创建深层代理。
+两个组件都必传 `data: StrataData`。更新数据时替换对象，更新坐标时替换 `Map`。通过 `layout` 指定 `layered`、`grid`、`radial`、`tree` 或 `force` 布局及方向、间距和中心。传入 `layout.previous` 可[保留原有坐标](guide/layout.md)。`positions` 按节点 ID 覆盖自动布局。建议大图使用 `shallowRef`，避免 Vue 为整个图创建深层代理。
 
 默认使用英文和浅色背景。指定 `locale="zh-CN"` 使用中文，深色界面传 `:light="false"`。可直接传部分 `tokens`，也可调用 `workspaceTokens(theme, light, overrides)` 生成完整配色。主题可选 `default`、`ocean`、`sunset`、`orchid`。样式仅作用于当前实例。容器可通过原生 `class` 和 `style` 设置尺寸，默认最小高度为 320px。
 

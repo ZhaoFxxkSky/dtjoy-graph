@@ -55,14 +55,14 @@ export function Network({ data }: { data: StrataData }) {
 
 ### 自动布局与业务样式
 
-- `layoutWorkspace(data, options)` 从主入口或 `dtjoy-graph/headless` 导入，返回按原节点顺序排列的新坐标 Map。默认分层向右。可选 `mode` 为 `layered`、`radial`、`grid`。方向 `LR`、`TB` 控制分层轴、径向起始方向和网格遍历。径向可用 `root` 指定中心。节点中心间距 `gapX` 和 `gapY` 默认 232、120，最小 166、86。
+- `layoutWorkspace(data, options)` 从主入口或 `dtjoy-graph/headless` 导入，返回按原节点顺序排列的新坐标 Map。默认分层向右。`mode` 可选 `layered`、`radial`、`grid`、`tree` 和 `force`，方向可选 `LR`、`TB`、`RL`、`BT`。通过 `root` 指定树根、放射中心或力导向锚点。传入 `previous` 可[只排布新增节点](guide/layout.md)。节点中心间距 `gapX` 和 `gapY` 默认 232、120，最小 166、86。
 - 分层布局合并强连通分量再排序，径向按无向跳数扩展，网格适合快速浏览。布局运行在调用线程。可在宿主 Worker 中预计算坐标后传入。极长单向链会生成很宽的布局。SVG 编辑器对绝对值超过 100,000 的手工坐标改用默认格子。
 - SVG 组件可传 `layout` 设置自动位置，不传时保持原布局。已有位置优先。通过 `tokens` 设置 background、grid、card、border、text、muted、accent、active、edge 和 layerColors。只传入可信的 CSS 颜色。
 - `renderBadge` 在节点右上角绘制 SVG 角标，参数与 `renderNode` 相同，可叠加在默认或自定义卡片上。`renderEdgeLabel` 的原点是连线标签中心，参数为 relation、id、label、width、height、selected、near、small、style。返回 null 隐藏标注。宿主回调不随工作区文件保存。
 
 ### 性能复测
 
-在仓库根目录依次运行 `pnpm build`、`pnpm build:workspace` 和 `pnpm bench:overview --browser chromium --runs 5`。需安装对应 Playwright 浏览器，已有 Edge 时可将环境变量 `PLAYWRIGHT_CHANNEL` 设为 msedge。也可选 firefox 或 webkit。记录保存在 artifacts。每轮在新页面用固定模拟图分别验证四种布局的实际节点和连线计数，再聚焦到邻域。业务分区使用预设坐标，其他三种布局由 Worker 计算。workerWallMs 包含主线程校验、索引构建、启动、计算和通信，sceneMs 记录主线程收到坐标后的场景准备。不同图结构与设备表现会有差异。
+在仓库根目录依次运行 `pnpm build`、`pnpm build:workspace` 和 `pnpm bench:overview --browser chromium --runs 5`。需安装对应 Playwright 浏览器，已有 Edge 时可将环境变量 `PLAYWRIGHT_CHANNEL` 设为 msedge。也可选 firefox 或 webkit。记录保存在 artifacts。每轮在新页面用固定模拟图分别验证六种布局的实际节点和连线计数，再聚焦到邻域。业务分区使用预设坐标，其他五种布局由 Worker 计算。workerWallMs 包含主线程校验、索引构建、启动、计算和通信，sceneMs 记录主线程收到坐标后的场景准备。不同图结构与设备表现会有差异。
 
 ## 最小接入
 

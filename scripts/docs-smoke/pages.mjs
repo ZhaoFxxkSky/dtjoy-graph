@@ -21,6 +21,42 @@ export async function choosing(page) {
   await expect(code.locator('pre:visible')).toContainText('dtjoy-graph/react/workspace')
 }
 
+export async function layout(page) {
+  const demo = page.locator('.layout-demo')
+  const button = name => demo.getByRole('button', { name, exact:true })
+  const nodes = demo.locator('.ec-node')
+  const transforms = () => nodes.evaluateAll(items => Object.fromEntries(items.map(node =>
+    [node.getAttribute('data-node-id'),node.getAttribute('transform')])))
+  await expect(nodes).toHaveCount(5)
+  const pay = demo.locator('[data-node-id="pay"]')
+  await pay.scrollIntoViewIfNeeded()
+  const initial = await pay.getAttribute('transform')
+  const box = await pay.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 22, box.y + box.height / 2 + 10, {steps:5})
+  await page.mouse.up()
+  await expect(pay).not.toHaveAttribute('transform',initial)
+  const edited = await transforms()
+  await button('接入退款服务').click()
+  await expect(nodes).toHaveCount(6)
+  await expect(demo.getByRole('status')).toContainText('已保留 5 个节点位置')
+  const next = await transforms()
+  expect(next).toMatchObject(edited)
+  expect(new Set(Object.values(next)).size).toBe(6)
+  await button('重新排布').click()
+  await expect(pay).not.toHaveAttribute('transform',edited.pay)
+  await demo.getByLabel('根节点').selectOption('stock')
+  await demo.getByLabel('方向').selectOption('BT')
+  await button('力导向').click()
+  await expect(button('力导向')).toHaveAttribute('aria-pressed','true')
+  await button('移除退款服务').click()
+  await expect(nodes).toHaveCount(5)
+  const code = page.locator('.vp-code-group').filter({hasText:'dtjoy-graph/react/workspace'})
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('previous')
+}
+
 export async function graph(page) {
   const demo = page.locator('.graph-demo')
   await demo.getByRole('combobox').selectOption('1800')
@@ -59,10 +95,10 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'多人冲突合并'}).click()
   await expect(doc.locator('.sync-demo .ec-node')).toHaveCount(7)
   await doc.getByRole('button',{name:'排列与布局'}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(3)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(14)
-  for (const panel of ['lock','overlap','routing','diagnostics']) {
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(15)
+  for (const panel of ['layout','lock','overlap','routing','diagnostics']) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')

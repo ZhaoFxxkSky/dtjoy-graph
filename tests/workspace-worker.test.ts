@@ -91,7 +91,7 @@ describe('createWorkspaceLayoutRunner', () => {
     const data = reactive(graph() as object) as StrataData
     const attrs = new Proxy({}, { ownKeys() { throw new Error('do not clone business attributes') } })
     data.nodes[0].attrs = attrs
-    const modes = ['layered', 'radial', 'grid'] as const
+    const modes = ['layered', 'radial', 'grid', 'tree', 'force'] as const
     for (const [i, mode] of modes.entries()) {
       const options = reactive({ mode, root: '', direction: 'TB' as const, gapX: 189, gapY: 91, unused: () => {} })
       const pending = runner.run(data, options)
@@ -108,6 +108,20 @@ describe('createWorkspaceLayoutRunner', () => {
     runner.dispose()
     runner.dispose()
     expect(workers[0].terminate).toHaveBeenCalledTimes(1)
+  })
+
+  it('copies only relevant prior coordinates before yielding to a worker', async () => {
+    const { runner, workers } = harness()
+    const previous = reactive(new Map([['a', { x:-500, y:180 }], ['private id', { x:0, y:0 }]]))
+    const options = { mode:'tree', direction:'BT', previous } as const
+    const expected = layoutWorkspace(graph(), options)
+    const pending = runner.run(graph(), options)
+    previous.get('a')!.x = 700
+    await Promise.resolve()
+    expect(JSON.stringify(workers[0].messages)).not.toContain('private id')
+    workers[0].deliver()
+    await expect(pending).resolves.toEqual({ positions:expected, engine:'worker' })
+    runner.dispose()
   })
 
   it('cancels in-flight work and ignores a late response, error and timeout from the retired worker', async () => {

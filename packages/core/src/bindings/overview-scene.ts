@@ -31,9 +31,12 @@ export function sameGeometry(a: WorkspaceOverviewProps, b: WorkspaceOverviewProp
     const other = y.relations[i]
     return r.source !== other.source || r.target !== other.target
   })) return false
-  if (a.positions !== b.positions) for (const { id } of y.nodes) {
-    const before = a.positions?.get(id), after = b.positions?.get(id)
-    if (before?.x !== after?.x || before?.y !== after?.y) return false
+  for (const [left, right] of [[a.positions, b.positions], [p?.previous, q?.previous]]) {
+    if (left === right) continue
+    for (const { id } of y.nodes) {
+      const before = left?.get(id), after = right?.get(id)
+      if (before?.x !== after?.x || before?.y !== after?.y) return false
+    }
   }
   return true
 }
