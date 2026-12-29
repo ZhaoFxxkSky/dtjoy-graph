@@ -14,7 +14,7 @@ const { isDark } = useData()
 
 用 SVG 查看和编辑一小组节点。适合服务依赖、数据血缘和订单链路，每张图最多显示 **60 个节点、200 条关系**。更大的网络可以先用 [WorkspaceOverview](./overview.md) 定位。
 
-拖动「支付服务」，观察连线如何跟随卡片。切换到「正交」可查看绕行效果。按住 Alt 拖动可临时关闭吸附，按住 Shift 点击可多选。要修改节点的模板、外形或图标，可直接[打开节点设计面板 →](/playground.md?panel=node)。
+拖动「支付服务」，观察连线如何跟随卡片。切换「曲线」「正交」「智能」比较绕行效果。按住 Alt 拖动可临时关闭吸附，按住 Shift 点击可多选。要修改节点的模板、外形或图标，可直接[打开节点设计面板 →](/playground.md?panel=node)。
 
 <ClientOnly>
   <CanvasDemo :dark="isDark" />
@@ -30,30 +30,13 @@ const { isDark } = useData()
 :::
 ::::
 
-## 画布配置器
-
-[打开画布配置器](/playground.md)，从支付链路、数据血缘或服务部署中选择一张图，也可以点击「编辑数据」导入自己的 [v2 JSON](/data.zh-CN.md)。文件上限为 256 KiB。导入失败时原图会保留。
-
-1. 选择分层、环形或网格布局，再调整方向、连线和配色。切换布局或方向会重新排列节点。
-2. 点击「节点」或「连线」添加内容。点选节点可改名称、图层、模板、图标、颜色和外形。按住 Shift 多选后，可批量改样式、对齐或等距分布。
-3. 在[连线属性](/playground.md?panel=edge)中选中「发起支付」，试改名称、线型、线宽、颜色和流动速度。「自动」跟随选中状态，「关闭」保持静止。选择慢速、常速或快速，可看到粒子沿箭头从起点流向终点。
-4. 打开[分组框](/playground.md?panel=frames)，拖动「核心服务」标题一起移动支付和库存服务。要创建新框，可先多选尚未分组的节点，再点击「新建分组框」或在画布内按 Ctrl / ⌘ + G。每个节点只能属于一个框。「解散」保留成员和连线。
-5. 右键打开菜单，或聚焦节点后按 Shift + F10。用 F2 重命名、Ctrl / ⌘ + D 复制、Delete 删除。复制会保留选区内部的连线和样式。选中框内全部成员时，分组框也会复制。
-6. 撤销和重做可回看最近 30 步。「重置」恢复默认画布设置和自动布局，保留图、节点及连线样式和分组框。「恢复外观」只清除选中节点或连线的样式。
-
-「下载数据」只保存图结构和属性。「导出源码」生成的 `App.vue` 或 `App.tsx` 还包含画布参数、节点及连线样式、分组框和手动位置，初始选中第一个节点。属性面板和菜单由配置器提供。两种框架使用各自的默认卡片和工具栏，外观略有差异。完整操作见[画布设计指南](/guide/canvas-design.md)。
-
-要批量搭建拓扑，可从[节点素材库](/guide/node-palette.md)拖入常用业务节点。「导出源码」可以选择[分包](/guide/packages.md)或全量包的导入方式。
-
-在[启用小地图的配置器](/playground.md?panel=edge&map=1)中，点击「全屏」调整布局。评审时可以[直接演示交易流向图](/playground.md?panel=edge&mode=present)，也可以[导出 PNG 或 SVG](/guide/sharing.md)。小地图开关、全屏状态和演示进度只影响当前视图，不写入导出的源码。
-
-要保留当前排版并在下次继续编辑，可点击「保存」下载[工作区文件](/guide/workspaces.md)。切换示例或打开另一份文件后，仍可通过撤销回到之前的状态。开启「自动暂存」后，刷新同一标签页会恢复最近的草稿。
-
 ## 快速接入
 
-[安装组件包](/guide/installation.md) 后，在 Vue 3.5 项目中从 `dtjoy-graph/vue/workspace` 导入组件，样式只需加载一次。下面的示例打开编辑模式，把拖动结果交给宿主保存。
+[安装组件](/guide/installation.md)后，按框架选择代码和样式入口。下面的示例允许拖动卡片，并将更新后的坐标保存在应用中。
 
-```vue
+::: code-group
+
+```vue [Vue]
 <script setup lang="ts">
 import { shallowRef } from 'vue'
 import type { StrataData, WorkspaceEdgeStyle, WorkspaceFrame, WorkspacePosition } from 'dtjoy-graph/headless'
@@ -88,6 +71,31 @@ function save(next: Map<string, WorkspacePosition> | null) {
     @positions="save" />
 </template>
 ```
+
+```tsx [React]
+import { useState } from 'react'
+import type { StrataData, WorkspaceView } from 'dtjoy-graph/headless'
+import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
+import 'dtjoy-graph/react/workspace.css'
+
+export function Editor({ data }: { data: StrataData }) {
+  const [ids, select] = useState<string[]>([])
+  const [view, setView] = useState<WorkspaceView>({
+    positions: new Map(), nodeStyles: new Map(),
+  })
+  return <WorkspaceCanvas data={data} view={view} light locale="zh-CN"
+    readOnly={false} routing="orthogonal" snap selectedIds={ids} onSelect={select}
+    onPositions={positions => setView(v => ({ ...v, positions: positions ?? new Map() }))} />
+}
+```
+
+:::
+
+### React 接入
+
+React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与Vue 示例中的 Map 相同。React 局部画布默认暗色，下面显式使用浅色。
+
+React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel` 和 `onConnect`。Vue 的 `#node`、`@select` 和直接传入的 `positions` 属于 Vue 接口。更多 React 用法见 [工作区组件](/workspace.zh-CN.md)。
 
 ## Props
 
@@ -127,13 +135,15 @@ function save(next: Map<string, WorkspacePosition> | null) {
 
 当前选中状态可以由组件自行管理。传入选择属性后，宿主应同步相应事件。选择节点时清空旧的 `edgeId`，否则关系仍会优先高亮。
 
-## 业务卡片
+## 节点与连线
+
+### 业务卡片
 
 在[业务监控示例](/playground.md?panel=business)中，选中支付服务，修改「状态值」和「指标值」，点击「应用卡片」。两项修改可一起撤销。在「字段映射」中切换到 `owner` 就可以改为显示负责人，原来的延迟数据会保留。
 
 使用 `template: 'business'` 开启内置渲染。Vue 传入 `nodeStyles`，React 传入 `view.nodeStyles`。完整代码和状态色说明见[业务卡片指南](/guide/business-cards.md)。
 
-## 端口与连线规则
+### 端口与连线规则
 
 编辑模式下提供 `onConnect(from, to, ports?)`，每张卡片右侧默认显示一个输出端口。可以拖动、点选或用键盘建立连线。节点的 `ports.inputs` 和 `ports.outputs` 各支持 1 至 3 个命名端口。把回调中的 `ports` 展开到新关系中，即可保存实际选中的端口。
 
@@ -141,7 +151,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 
 [试用支付接口](/playground.md?panel=ports) · [多端口与改接](/guide/ports.md) · [连线校验示例](/guide/connections.md)
 
-## 连线样式和分组框
+### 连线样式和分组框
 
 `WorkspaceEdgeStyle` 各字段均可省略。显式关系 ID 可直接作为键，没有 ID 时用 `dtjoy-graph/headless` 的 `relationId` 计算。两条相同端点、相同类型的关系应分别设置 ID。
 
@@ -158,7 +168,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 
 点击分组框标题或聚焦后按 Enter、空格，可选择框内可见成员。编辑模式下可拖动标题整体移动成员，按住 Alt 暂停吸附。要修改成员列表，请更新 `frames`。移动卡片不会自动改变分组。
 
-## 节点插槽
+### 节点插槽
 
 `#node` 替换默认图标和文字，保留边框、选中样式和交互。插槽位于 SVG 组内，坐标原点是 **146 × 60** 卡片的中心。
 
@@ -174,7 +184,7 @@ function save(next: Map<string, WorkspacePosition> | null) {
 
 插槽参数类型为 `WorkspaceNodeRenderProps`。还可以读取原始 `node` 的业务属性、可选节点样式 `style`、卡片 `width` 和 `height`。使用 `text`、`path`、`circle` 等 SVG 元素绘制内容。
 
-## 智能避障
+### 智能避障
 
 打开[智能避障示例](/playground.md?panel=routing)，点击「核对流水」高亮跨越支付服务的路线。点击「模拟端口遮挡」，两条受阻的连线会显示为红色虚线。选择「检查节点重叠」和「应用整理」，观察路线恢复。切换连线样式不会移动卡片。
 
@@ -182,7 +192,9 @@ Vue 和 React 都可传入 `routing="smart"`。渲染后调用画布实例的 `g
 
 工作区保存智能模式需要 0.30 或更高版本。分享给旧版本前先切回曲线或正交模式。
 
-## 锁定节点位置
+## 位置与布局
+
+### 锁定节点位置
 
 打开[位置锁定示例](/playground.md?panel=lock)，拖动商城收银台。支付流水会跟着移动，带锁标记的支付服务会留在原位。点击「全部解锁」后可以一起拖动三张卡片。在配置器里也可以右键选择「锁定位置」，或在画布上按 `L`。混合选区第一次按 `L` 会锁住其余节点，再按一次全部解锁。
 
@@ -190,7 +202,7 @@ Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设�
 
 位置锁只限制画布内的移动操作。宿主仍可主动替换坐标或删除节点。若要跨布局固定位置，请把锁定时从 `getPositions()` 读到的坐标连同 `lockedIds` 一起保存。复制出来的新卡片默认可移动，导出的静态图片不含锁图标。
 
-## 多选与对齐
+### 多选与对齐
 
 提供 `selectedIds` 和 `@selection-change` 后，按住 Shift、Ctrl 或 ⌘ 增减选择。拖动选中的可移动卡片时，选区内其余未锁定的卡片会一起移动。Vue 模板引用和 React 的 `handleRef` 都提供 `align(command, anchorId?: string)`。坐标变化时返回 `true`，并触发一次 `@positions` 或 `onPositions`。
 
@@ -204,7 +216,7 @@ Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设�
 
 `WorkspaceCanvasHandle` 还提供 `getPositions()` 获取当前可见节点的位置副本，`fit()` 重新适应画布并保留手动位置。参见 [Vue 模板引用和坐标合并](/vue-workspace.zh-CN.md)及[不同高度卡片的对齐计算](/workspace-align.zh-CN.md)。
 
-## 整理重叠节点
+### 整理重叠节点
 
 在[整理练习](/playground.md?panel=overlap)中对比全图和仅选中的结果。Vue 模板引用和 React 的 `handleRef` 都提供 `resolveOverlaps(options?)`，按当前可见卡片的矩形计算。边缘相接不算重叠，连线、标签和分组框不参与检测。
 
@@ -219,28 +231,28 @@ Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设�
 
 查看[配置器操作步骤](/guide/arrange.md#整理重叠节点)或[直接在 Node.js 中计算](/headless.zh-CN.md#整理重叠节点)。
 
-## React 接入
+## 画布配置器
 
-React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与上例中的 Map 相同。React 局部画布默认暗色，下面显式使用浅色。
+在[画布配置器](/playground.md)里编辑数据和外观，下载 Vue 或 React 代码。属性面板、快捷菜单和撤销历史由配置器提供。
 
-```tsx
-import { useState } from 'react'
-import type { StrataData, WorkspaceView } from 'dtjoy-graph/headless'
-import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
-import 'dtjoy-graph/react/workspace.css'
+::: details 查看配置器操作与快捷键
+[打开画布配置器](/playground.md)，从支付链路、数据血缘或服务部署中选择一张图，也可以点击「编辑数据」导入自己的 [v2 JSON](/data.zh-CN.md)。文件上限为 256 KiB。导入失败时原图会保留。
 
-export function Editor({ data }: { data: StrataData }) {
-  const [ids, select] = useState<string[]>([])
-  const [view, setView] = useState<WorkspaceView>({
-    positions: new Map(), nodeStyles: new Map(),
-  })
-  return <WorkspaceCanvas data={data} view={view} light locale="zh-CN"
-    readOnly={false} routing="orthogonal" snap selectedIds={ids} onSelect={select}
-    onPositions={positions => setView(v => ({ ...v, positions: positions ?? new Map() }))} />
-}
-```
+1. 选择分层、环形或网格布局，再调整方向、连线和配色。切换布局或方向会重新排列节点。
+2. 点击「节点」或「连线」添加内容。点选节点可改名称、图层、模板、图标、颜色和外形。按住 Shift 多选后，可批量改样式、对齐或等距分布。
+3. 在[连线属性](/playground.md?panel=edge)中选中「发起支付」，试改名称、线型、线宽、颜色和流动速度。「自动」跟随选中状态，「关闭」保持静止。选择慢速、常速或快速，可看到粒子沿箭头从起点流向终点。
+4. 打开[分组框](/playground.md?panel=frames)，拖动「核心服务」标题一起移动支付和库存服务。要创建新框，可先多选尚未分组的节点，再点击「新建分组框」或在画布内按 Ctrl / ⌘ + G。每个节点只能属于一个框。「解散」保留成员和连线。
+5. 右键打开菜单，或聚焦节点后按 Shift + F10。用 F2 重命名、Ctrl / ⌘ + D 复制、Delete 删除。复制会保留选区内部的连线和样式。选中框内全部成员时，分组框也会复制。
+6. 撤销和重做可回看最近 30 步。「重置」恢复默认画布设置和自动布局，保留图、节点及连线样式和分组框。「恢复外观」只清除选中节点或连线的样式。
 
-React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel` 和 `onConnect`。Vue 的 `#node`、`@select` 和直接传入的 `positions` 属于 Vue 接口。更多 React 用法见 [工作区组件](/workspace.zh-CN.md)。
+「下载数据」只保存图结构和属性。「导出源码」生成的 `App.vue` 或 `App.tsx` 还包含画布参数、节点及连线样式、分组框和手动位置，初始选中第一个节点。两种框架使用各自的默认卡片和工具栏，外观略有差异。完整操作见[画布设计指南](/guide/canvas-design.md)。
+
+要批量搭建拓扑，可从[节点素材库](/guide/node-palette.md)拖入常用业务节点。「导出源码」可以选择[分包](/guide/packages.md)或全量包的导入方式。
+
+在[启用小地图的配置器](/playground.md?panel=edge&map=1)中，点击「全屏」调整布局。评审时可以[直接演示交易流向图](/playground.md?panel=edge&mode=present)，也可以[导出 PNG 或 SVG](/guide/sharing.md)。小地图开关、全屏状态和演示进度只影响当前视图，不写入导出的源码。
+
+要保留当前排版并在下次继续编辑，可点击「保存」下载[工作区文件](/guide/workspaces.md)。切换示例或打开另一份文件后，仍可通过撤销回到之前的状态。开启「自动暂存」后，刷新同一标签页会恢复最近的草稿。
+:::
 
 ## 常见问题
 

@@ -1,8 +1,8 @@
-# API 参考
+# Strata 三维引擎 API
 
-[English](api.md)
+[全部 API](./reference/index.md) · [三维组件](./components/strata.md) · [图数据格式](./data.zh-CN.md) · [插件开发](./plugins.zh-CN.md) · [English](api.md)
 
-这篇列出 `Strata` 的全部公开成员、选项、视图状态、事件和镜头，以 `packages/core/src/engine/`（`index.ts`、`types.ts`）、`packages/core/src/plugin.ts` 为准。插件见 [plugins.zh-CN.md](plugins.zh-CN.md)，React 见 [react.zh-CN.md](react.zh-CN.md)，数据的形状见 [data.zh-CN.md](data.zh-CN.md)。
+`Strata` 负责三维场景、图层和镜头。下面列出构造参数、实例方法、视图状态和事件。要在 Vue 或 React 中使用二维组件，请查看[局部画布](./components/canvas.md)或[全图总览](./components/overview.md)。
 
 ```ts
 import { Strata, StrataError, type StrataOptions, type StrataView } from 'dtjoy-graph'

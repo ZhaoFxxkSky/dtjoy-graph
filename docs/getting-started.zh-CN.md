@@ -6,23 +6,7 @@
 
 ## 安装
 
-本地预览版，尚未发布到 npm。在源码根目录运行以下命令。
-
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm pack
-```
-
-把生成的压缩包复制到应用根目录，执行以下命令。
-
-```sh
-npm install ./dtjoy-graph-0.30.0-alpha.0.tgz three
-```
-
-React 入口另装 `react react-dom`。只有版本对比入口需要 `@kgdiff/*`。
-
-按需再装：
+按[安装指南](./guide/installation.md)准备 `dtjoy-graph` 和 `three`。原生 TypeScript 项目无需安装 Vue 或 React。
 
 | 想用 | 另装 |
 |---|---|

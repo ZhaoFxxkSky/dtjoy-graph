@@ -1,6 +1,6 @@
 # 更新记录
 
-dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立维护。请按[安装指南](/guide/installation.md)下载预览包并锁定版本。
+dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立维护。本页按版本列出组件功能和对应示例。
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
@@ -24,6 +24,6 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 ## 许可证与更新记录
 
-dtjoy-graph 采用 MIT 许可证。下载包内附许可证和第三方说明。
+dtjoy-graph 采用 MIT 许可证。
 
 [查看许可证](/source/LICENSE.txt) · [第三方说明](/source/THIRD_PARTY_NOTICES.md.txt) · [完整更新记录](/source/CHANGELOG.md.txt)

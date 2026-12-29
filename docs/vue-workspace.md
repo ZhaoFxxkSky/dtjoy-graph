@@ -172,7 +172,7 @@ All templates share a **146 × 60** box. The `#node` slot replaces the built-in 
 
 Server rendering produces static SVG. After mount, the canvas follows the system's reduced motion preference. Set `:show-labels="false"` to hide edge captions and secondary card text. Set `:show-edges="false"` to hide the edges and particles while keeping frames visible.
 
-Routing defaults to `curve`. Set `routing="orthogonal"` to route around visible cards. If space is tight, a path may intersect a card. Look for `.ec-edge[data-blocked="true"]` and move nearby cards farther apart.
+Routing defaults to `curve`. Set `routing="orthogonal"` to route around visible cards. Set `routing="smart"` for rounded routes around named ports and call `getRoutingReport()` on the template ref to inspect blocked edges. If space is tight, a path may intersect a card. Look for `.ec-edge[data-blocked="true"]` and move nearby cards farther apart.
 
 ## Frames and partial graphs
 

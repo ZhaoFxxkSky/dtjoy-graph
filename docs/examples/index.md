@@ -9,24 +9,48 @@ import { withBase } from 'vitepress'
 
 # 示例中心
 
-先在文档内操作组件，展开示例下方的源码就能看到对应实现。完整应用使用模拟数据，随文档一同部署。
+想看组件源码，先打开[局部画布](/components/canvas.md)、[全图总览](/components/overview.md)或[三维分层](/components/strata.md)。想直接动手，选择下方任务，配置器会打开对应的示例数据和面板。
 
 ## 交互示例
 
-| 示例 | 试一试 |
-| --- | --- |
-| [画布配置器](/playground.md) | 调整布局和主题，导入自己的 JSON，导出 Vue 3 或 React 源码。 |
-| [批量排列节点](/playground.md?panel=align) | 以支付服务为基准排齐三张卡片，再让相邻卡片的间距相等。 |
-| [节点素材库](/playground.md?panel=palette) | 选择目标图层，搜索并拖入网关、缓存或数据库，生成带样式的节点。 |
-| [节点设计面板](/playground.md?panel=node) | 选中支付服务，调整外形、图标和模板，复制选区并编辑连线。 |
-| [交易流向与分组](/guide/canvas-design.md) | 试调支付连线速度，创建分组框，导出带流动动画的工作区。 |
-| [小地图与图片导出](/playground.md?panel=edge&map=1) | 放大后拖动小地图中的视窗，预览并下载透明背景的 PNG。 |
-| [交易流向演示](/playground.md?panel=edge&mode=present) | 用方向键逐个查看节点，或点击播放自动切换。 |
-| [局部拓扑画布](/components/canvas.md) | 切换曲线与正交连线，拖动卡片查看吸附参考线。 |
-| [全图导航](/components/overview.md) | 输入节点名进行定位，切换标签和连线。 |
-| [三维分层图](/components/strata.md) | 在应用、服务和数据层之间切换，重播入场动画。 |
-| [最短路径与影响分析](/examples/analysis.md) | 查看业务调用路径，反向查找受影响的服务。 |
-| [多人编辑与冲突合并](/examples/sync.md) | 挑选要保留的名称与团队，把两份草稿合并为新版本。 |
+### 数据与节点
+
+| 打开示例 | 操作 | 接入说明 |
+| --- | --- | --- |
+| [导入校验](/playground.md?panel=diagnostics) | 点击错误路径，修复两处 JSON 字段 | [定位问题](/guide/import-checks.md) |
+| [节点素材库](/playground.md?panel=palette) | 选择图层，添加网关或缓存 | [节点模板](/guide/node-palette.md) |
+| [节点设计](/playground.md?panel=node) | 修改支付服务的外形和图标 | [节点插槽](/components/canvas.md#节点插槽) |
+| [业务卡片](/playground.md?panel=business) | 把告警改为正常，调整延迟指标 | [字段映射](/guide/business-cards.md) |
+
+### 排列与布局
+
+| 打开示例 | 操作 | 接入说明 |
+| --- | --- | --- |
+| [基准对齐](/playground.md?panel=align) | 保持支付服务不动，排齐三张卡片 | [对齐与分布](/guide/arrange.md) |
+| [位置锁定](/playground.md?panel=lock) | 拖动选区，观察哪些节点留在原位 | [位置锁](/components/canvas.md#锁定节点位置) |
+| [整理重叠](/playground.md?panel=overlap) | 比较全图和仅选中节点的整理结果 | [预览与应用](/guide/arrange.md#整理重叠节点) |
+
+### 连线与分组
+
+| 打开示例 | 操作 | 接入说明 |
+| --- | --- | --- |
+| [无环连线](/playground.md?panel=connections) | 尝试让支付服务连回收银台 | [校验规则](/guide/connections.md) |
+| [多端口改接](/playground.md?panel=ports) | 区分支付和退款路径，修改端口 | [命名端口](/guide/ports.md) |
+| [智能避障](/playground.md?panel=routing) | 模拟端口遮挡，恢复受阻路线 | [路线报告](/components/canvas.md#智能避障) |
+| [流动动画](/playground.md?panel=edge) | 改变支付连线的方向提示和流速 | [连线样式](/guide/canvas-design.md) |
+| [分组框](/playground.md?panel=frames) | 拖动框标题，一起移动组内节点 | [分组与复制](/guide/canvas-design.md#把交易入口放进一个框) |
+
+### 导出与演示
+
+| 打开示例 | 操作 | 接入说明 |
+| --- | --- | --- |
+| [小地图与导出](/playground.md?panel=edge&map=1) | 拖动视窗，下载透明背景的 PNG | [图片导出](/guide/sharing.md#下载-png-或-svg) |
+| [交易演示](/playground.md?panel=edge&mode=present) | 用方向键切换节点，或自动播放 | [演示模式](/guide/sharing.md#逐个节点演示) |
+
+## 分析与协作
+
+- [最短路径与影响分析](/examples/analysis.md)　沿路径查看调用链，反向查找受影响的服务。
+- [多人编辑与冲突合并](/examples/sync.md)　选择要保留的名称与团队，把两份草稿合并为新版本。
 
 ## 完整应用
 
@@ -48,7 +72,7 @@ import { withBase } from 'vitepress'
 
 ## 接到自己的应用
 
-从[安装页](/guide/installation.md)取得本地包，按[快速开始](/guide/quick-start.md)替换示例数据。接入已有服务时，可参考 [HTTP 条件保存](/workspace-http.zh-CN.md)和[服务端实现](/source/server.mjs.txt)。
+先看[安装说明](/guide/installation.md)，再按[第一张图](/guide/quick-start.md#换成业务数据)替换示例数据。接入已有服务时，可参考 [HTTP 条件保存](/workspace-http.zh-CN.md)和[服务端实现](/source/server.mjs.txt)。
 
 ### 运行本地 HTTP 服务
 

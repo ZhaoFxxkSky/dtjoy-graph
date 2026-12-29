@@ -6,12 +6,7 @@
 
 `dtjoy-graph/vue` 提供基于 Vue 3.5 的原生 Three.js 图谱组件。使用这个入口只需 Vue 和 Three.js，无需安装 React、React 类型或单独引入样式表。
 
-从本地发布包安装。TypeScript 项目请使用 5.4.5 或更高版本，并安装与 Three.js 版本一致的类型声明。Vue 3.5.44 用到了内置的 `NoInfer` 类型，TypeScript 5.2 缺少该类型。
-
-```sh
-npm install ./dtjoy-graph-0.30.0-alpha.0.tgz vue@3.5.44 three@0.187.0
-npm install -D @types/three@0.187.0
-```
+按[安装指南](./guide/installation.md)准备 `dtjoy-graph` 和 `three`。TypeScript 项目请使用 5.4.5 或更高版本，并安装与 Three.js 版本一致的类型声明。Vue 3.5.44 用到了内置的 `NoInfer` 类型，TypeScript 5.2 缺少该类型。
 
 ## 挂载图谱
 

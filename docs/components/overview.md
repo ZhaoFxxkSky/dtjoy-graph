@@ -34,9 +34,11 @@ const { isDark } = useData()
 
 ## 快速接入
 
-[安装组件包](/guide/installation.md) 后，在 Vue 3.5 项目中只需传入一份 `StrataData`。这个组件把选择和镜头分开管理，避免浏览详情时画面反复跳动。
+[安装组件](/guide/installation.md)后，按框架选择代码和样式入口。传入一份 `StrataData`，监听选中节点和绘制指标。选中与定位分开控制，查看详情时镜头保持原位。
 
-```vue
+::: code-group
+
+```vue [Vue]
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 import type { StrataData } from 'dtjoy-graph/headless'
@@ -63,6 +65,31 @@ function locate() {
   <span>当前可见 {{ metrics?.visibleNodes ?? 0 }} 个节点</span>
 </template>
 ```
+
+```tsx [React]
+import { useState } from 'react'
+import type { StrataData } from 'dtjoy-graph/headless'
+import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/react/workspace'
+import 'dtjoy-graph/react/workspace.css'
+
+export function Network({ data }: { data: StrataData }) {
+  const [id, select] = useState<string>()
+  const [metrics, report] = useState<WorkspaceOverviewMetrics>()
+  return <>
+    <WorkspaceOverview data={data} locale="zh-CN" style={{ height: 440 }}
+      selectedId={id} onSelect={select} onMetrics={report} />
+    <span>当前可见 {metrics?.visibleNodes ?? 0} 个节点</span>
+  </>
+}
+```
+
+:::
+
+### React 接入
+
+React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className` 和 `style` 设置外观，用函数接收选择和指标。两个入口都默认浅色，`onSelect` 接收单个 ID。
+
+继续阅读 [Vue 全图与局部联动](/vue-workspace.zh-CN.md) 或 [React 工作区组件](/workspace.zh-CN.md)。
 
 ## Props
 
@@ -116,29 +143,6 @@ function locate() {
 | 选中节点 | 点击或轻触，Enter 选择离视口中心最近的节点 |
 
 全图在一个 Canvas 中批量绘制，没有逐节点插槽。需要展示图标、业务指标或自定义卡片时，可在选中后用 `extractNeighborhood` 提取局部图，再使用 [局部画布的节点插槽](./canvas.md#节点插槽)。
-
-## React 接入
-
-React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className` 和 `style` 设置外观，用函数接收选择和指标。两个入口都默认浅色，`onSelect` 接收单个 ID。
-
-```tsx
-import { useState } from 'react'
-import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/react/workspace'
-import 'dtjoy-graph/react/workspace.css'
-
-export function Network({ data }: { data: StrataData }) {
-  const [id, select] = useState<string>()
-  const [metrics, report] = useState<WorkspaceOverviewMetrics>()
-  return <>
-    <WorkspaceOverview data={data} locale="zh-CN" style={{ height: 440 }}
-      selectedId={id} onSelect={select} onMetrics={report} />
-    <span>当前可见 {metrics?.visibleNodes ?? 0} 个节点</span>
-  </>
-}
-```
-
-继续阅读 [Vue 全图与局部联动](/vue-workspace.zh-CN.md) 或 [React 工作区组件](/workspace.zh-CN.md)。
 
 ## 常见问题
 

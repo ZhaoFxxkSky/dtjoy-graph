@@ -1,6 +1,6 @@
 # dtjoy-graph
 
-[简体中文](README.zh-CN.md) · [组件文档](https://zhaofxxksky.github.io/dtjoy-graph/) · [在线画布](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=business) · [Examples](https://zhaofxxksky.github.io/dtjoy-graph/examples/) · [Download](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html)
+[简体中文](README.zh-CN.md) · [组件文档](https://zhaofxxksky.github.io/dtjoy-graph/) · [在线画布](https://zhaofxxksky.github.io/dtjoy-graph/playground.html?panel=business) · [Examples](https://zhaofxxksky.github.io/dtjoy-graph/examples/) · [Installation](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html)
 
 **dtjoy-graph is an open-source graph component library for Vue 3, React and TypeScript, independently maintained by [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky).** Map service dependencies, trace data lineage and compare graph revisions using one data model.
 
@@ -19,10 +19,10 @@
 
 ## Use it in your app
 
-Get the public preview from the [download page](https://zhaofxxksky.github.io/dtjoy-graph/guide/installation.html), or run `pnpm docs:prepare` in an installed checkout to build this version in `docs/public/downloads/`. Packages are not on npm yet. Copy the full `.tgz` archive to your Vue or React project root and use its actual filename.
+The packages are not on npm yet. Try the [playground](https://zhaofxxksky.github.io/dtjoy-graph/playground.html) now. After the npm release, run this command in your project.
 
 ```sh
-pnpm add ./dtjoy-graph-0.30.0-alpha.0.tgz three@0.187.0
+pnpm add dtjoy-graph three@0.187.0
 ```
 
 This React component shows a service writing to a table. See the [quick start](https://zhaofxxksky.github.io/dtjoy-graph/guide/quick-start.html) for Vue and React examples with selection handlers.
@@ -56,7 +56,7 @@ export default function App() {
 | [`@dtjoy-graph/react`](packages/react) | React workspaces, 3D views, path playback and comparison panels |
 | [`@dtjoy-graph/workspace-image`](packages/workspace-image) | Browser-side PNG and SVG export |
 
-The [package guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/packages.html) covers individual archives and their dependencies. Choose either scoped packages or the full bundle per application. The 2D canvas works without WebGL.
+The [package guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/packages.html) covers individual packages and their dependencies. Choose either scoped packages or the full bundle per application. The 2D canvas works without WebGL.
 
 [Data format](https://zhaofxxksky.github.io/dtjoy-graph/data.html) · [Connection rules](https://zhaofxxksky.github.io/dtjoy-graph/guide/connections.html) · [Named ports](https://zhaofxxksky.github.io/dtjoy-graph/guide/ports.html) · [Versioned saves](https://zhaofxxksky.github.io/dtjoy-graph/workspace-sync.zh-CN.html) · [API reference](https://zhaofxxksky.github.io/dtjoy-graph/reference/)
 

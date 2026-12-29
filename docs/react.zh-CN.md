@@ -4,9 +4,7 @@
 
 这篇讲 `dtjoy-graph/react`：`<StrataCanvas>` 组件、hooks、每个面板和它的 props、样式表和 CSS 变量，以及服务端渲染。
 
-```sh
-npm install ./dtjoy-graph-0.30.0-alpha.0.tgz three react react-dom
-```
+依赖与样式入口见[安装组件](./guide/installation.md)。
 
 peer 依赖接受 React 18 和 19，实测过 18.3 和 19。
 

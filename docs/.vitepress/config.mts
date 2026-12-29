@@ -19,41 +19,71 @@ const anchors:Record<string,string> = {
   'auditpanel-dtjoy-graphreactaudit':'auditpanel-dtjoy-graph-react-audit',
   '例子接管模式':'例子-接管模式',
 }
-const sidebar = [
-  {text:'开始使用',items:[
-    page('快速开始','guide/quick-start'),page('安装','guide/installation'),page('分包安装与迁移','guide/packages'),
-    page('选择组件','guide/choosing'),page('画布配置器','playground'),
-    page('定位导入问题','guide/import-checks'),page('批量排列节点','guide/arrange'),
-    page('节点素材库','guide/node-palette'),page('业务卡片','guide/business-cards'),
-    page('端口与连线规则','guide/connections'),page('多端口与改接','guide/ports'),
-    page('连线与分组框','guide/canvas-design'),page('导出图片与演示','guide/sharing'),
-    page('工作区文件','guide/workspaces'),page('图数据格式','data.zh-CN'),
+const guide = [
+  { text:'快速上手', items:[
+    page('安装组件','guide/installation'), page('画出第一张图','guide/quick-start'),
+    page('分包安装与迁移','guide/packages'),
   ]},
-  {text:'可视化组件',items:[
+  { text:'数据与节点', items:[
+    page('图数据格式','data.zh-CN'), page('定位导入问题','guide/import-checks'),
+    page('节点素材库','guide/node-palette'), page('业务卡片','guide/business-cards'),
+    page('排列与整理节点','guide/arrange'),
+  ]},
+  { text:'连线与分组', items:[
+    page('端口与连线规则','guide/connections'), page('多端口与改接','guide/ports'),
+    page('连线动画与分组框','guide/canvas-design'),
+  ]},
+  { text:'保存与分享', items:[
+    page('工作区文件','guide/workspaces'), page('导出图片与演示','guide/sharing'),
+  ]},
+]
+const components = [
+  { text:'组件', items:[
+    page('选择组件','guide/choosing'),
     page('局部画布 · WorkspaceCanvas','components/canvas'),
     page('全图总览 · WorkspaceOverview','components/overview'),
     page('三维分层 · StrataCanvas','components/strata'),
   ]},
-  {text:'示例与实践',items:[
-    page('示例中心','examples/'),page('最短路径与影响分析','examples/analysis'),page('多人编辑与冲突合并','examples/sync'),
+  { text:'Vue', items:[
+    page('二维工作区','vue-workspace.zh-CN'), page('三维图谱','vue.zh-CN'),
   ]},
-  {text:'框架接入',collapsed:false,items:[
-    page('Vue 二维工作区','vue-workspace.zh-CN'),page('React 二维工作区','workspace.zh-CN'),
-    page('Vue 三维图谱','vue.zh-CN'),page('React 三维图谱','react.zh-CN'),
-    page('原生 TypeScript','getting-started.zh-CN'),
+  { text:'React', items:[
+    page('二维工作区','workspace.zh-CN'), page('三维图谱','react.zh-CN'),
   ]},
-  {text:'工作区进阶',collapsed:true,items:[
-    page('正交连线与避障','workspace-routing.zh-CN'),page('对齐、吸附与分布','workspace-align.zh-CN'),
-    page('后台布局','workspace-worker.zh-CN'),page('增量更新','workspace-patch.zh-CN'),
-    page('版本同步','workspace-sync.zh-CN'),page('HTTP 条件保存','workspace-http.zh-CN'),page('三方合并','workspace-merge.zh-CN'),
-  ]},
-  {text:'API 参考',collapsed:false,items:[
-    page('模块与导入路径','reference/'),page('Strata 引擎','api.zh-CN'),
-    page('Headless 图分析','headless.zh-CN'),page('插件开发','plugins.zh-CN'),
-    page('主题与国际化','theming-and-i18n.zh-CN'),page('分层设计','design.zh-CN'),
-    page('更新记录','releases'),
-  ]},
+  { text:'原生 TypeScript', items:[page('挂载三维引擎','getting-started.zh-CN')] },
 ]
+const examples = [
+  { text:'示例中心', items:[
+    page('全部示例','examples/'), page('最短路径与影响分析','examples/analysis'),
+    page('多人编辑与冲突合并','examples/sync'),
+  ]},
+  { text:'在线工具', items:[page('画布配置器','playground')] },
+]
+const reference = [
+  { text:'API 参考', items:[
+    page('按功能查找 API','reference/'), page('Headless 图分析','headless.zh-CN'),
+    page('Strata 引擎','api.zh-CN'), page('插件开发','plugins.zh-CN'),
+    page('主题与国际化','theming-and-i18n.zh-CN'),
+  ]},
+  { text:'布局与连线', items:[
+    page('吸附、对齐与分布','workspace-align.zh-CN'), page('正交与智能避障','workspace-routing.zh-CN'),
+    page('Web Worker 布局','workspace-worker.zh-CN'),
+  ]},
+  { text:'更新与同步', items:[
+    page('增量更新','workspace-patch.zh-CN'), page('版本同步','workspace-sync.zh-CN'),
+    page('HTTP 条件保存','workspace-http.zh-CN'), page('三方合并','workspace-merge.zh-CN'),
+  ]},
+  { text:'项目', items:[page('分层设计','design.zh-CN'), page('更新记录','releases')] },
+]
+
+// Keep long-standing URLs while giving each section its own reading order.
+// VitePress matches sidebar keys by path prefix, with the first match winning at equal depth.
+const sidebar = {
+  '/guide/choosing': components, '/guide/': guide, '/data.': guide,
+  '/components/': components, '/vue': components, '/react.': components,
+  '/workspace.': components, '/getting-started.': components,
+  '/examples/': examples, '/': reference,
+}
 
 export default defineConfig({
   lang:'zh-CN',
@@ -125,12 +155,12 @@ export default defineConfig({
     logo:'/graph.svg',
     socialLinks:[{ icon:'github', link:'https://github.com/ZhaoFxxkSky/dtjoy-graph' }],
     nav:[
-      {...page('指南','guide/quick-start'),activeMatch:'^/guide/'},
-      {...page('组件','components/canvas'),activeMatch:'^/components/'},
+      {...page('指南','guide/installation'), activeMatch:'^/(guide/(?!choosing)|data\\.)'},
+      {...page('组件','guide/choosing'), activeMatch:'^/(guide/choosing|components/|vue|react\\.|workspace\\.|getting-started\\.)'},
+      {...page('示例','examples/'), activeMatch:'^/examples/'},
+      {...page('API 参考','reference/'), activeMatch:'^/(reference/|api\\.|headless\\.|plugins\\.|theming-|workspace-|design\\.)'},
       page('配置器','playground'),
-      {...page('示例','examples/'),activeMatch:'^/examples/'},
-      {...page('API 参考','reference/'),activeMatch:'^/(reference/|api\\.|headless\\.)'},
-      {text:'v'+version,items:[page('下载组件包','guide/installation'),page('更新记录','releases')]},
+      page('v'+version,'releases'),
     ],
     sidebar,
     search:{provider:'local',options:{

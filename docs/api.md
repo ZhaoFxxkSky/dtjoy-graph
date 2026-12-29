@@ -1,8 +1,8 @@
-# API reference
+# Strata engine API
 
-[简体中文](api.zh-CN.md)
+[简体中文](api.zh-CN.md) · [Data model](data.md) · [Plugins](plugins.md) · [React](react.md) · [Vue](vue.md)
 
-This page lists every public member of `Strata`, its options, the view state, the events and the camera shots, as defined in `packages/core/src/engine/` (`index.ts`, `types.ts`) and `packages/core/src/plugin.ts`. Plugins are in [plugins.md](plugins.md), React in [react.md](react.md), the data shape in [data.md](data.md).
+This page covers the 3D engine, including its options, public methods, view state, events and camera shots.
 
 ```ts
 import { Strata, StrataError, type StrataOptions, type StrataView } from 'dtjoy-graph'

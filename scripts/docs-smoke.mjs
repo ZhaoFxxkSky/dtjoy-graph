@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { base, dist } from './docs-smoke/paths.mjs'
-import { home, strata, canvas, overview, analysis, sync } from './docs-smoke/pages.mjs'
+import { home, choosing, exampleIndex, reference, strata, canvas, overview, analysis, sync } from './docs-smoke/pages.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
   businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide,
@@ -15,7 +15,7 @@ import {
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.tgz': 'application/gzip',
+  '.png': 'image/png',
 }
 // Only serve regular files from the build. No request path is passed to the filesystem.
 const files = new Map()
@@ -43,6 +43,7 @@ const server = createServer(async (req, res) => {
 const checks = {
   '': home, 'playground': playground, 'components/strata': strata,
   'components/canvas': canvas, 'components/overview': overview,
+  'guide/choosing': choosing, 'examples/index': exampleIndex, 'reference/index': reference,
   'examples/analysis': analysis, 'examples/sync': sync,
   'guide/business-cards': businessGuide,
   'guide/ports': portsGuide,

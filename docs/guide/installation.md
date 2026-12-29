@@ -1,22 +1,29 @@
-<script setup>
-import { version } from '../../package.json'
-</script>
+# 安装组件
 
-# 安装
+在已有的 Vue 3 或 React 项目中使用 `dtjoy-graph`。只需要某个框架、图分析或图片导出时，可以[按需安装分包](./packages.md)。
 
-当前版本为 {{ version }}。可直接从本站下载预览包，尚未发布到 npm。
+> 当前版本尚未发布到 npm，以下命令在发布后可用。现在可以直接[试用第一张图](./quick-start.md)或[打开画布配置器](/playground.md)。
 
-本页介绍全量包 `dtjoy-graph`，适合直接运行[快速开始](/guide/quick-start.md)和配置器按「全量包」导出的源码。只需要图分析、某个框架或图片导出时，参阅[分包安装与迁移](/guide/packages.md)。同一个应用建议选用一套包。
+## 安装依赖
 
-## 下载安装包
+::: code-group
 
-<PackageDownload />
+```sh [pnpm]
+pnpm add dtjoy-graph three@0.187.0
+```
 
-保留下载时的文件名，无需解压。已有 Vue 或 React 项目的开发者可以直接跳到[安装依赖](#安装依赖)。
+```sh [npm]
+npm install dtjoy-graph three@0.187.0
+```
 
-## 准备一个空项目
+:::
 
-建议使用 Node.js 24。以下命令通过 Vite 创建 TypeScript 项目，选择一个框架即可。若脚手架提示立即启动开发服务器，可以稍后再启动。
+全量包将 `three` 声明为同级依赖。项目已有[兼容版本](#已有项目的版本要求)时，可去掉命令中的 `three@0.187.0`。二维画布与图分析在运行时不会加载它。
+
+<details id="准备一个空项目" class="details custom-block">
+<summary>还没有项目？用 Vite 创建一个</summary>
+
+建议使用 Node.js 24。选一个 TypeScript 模板，创建项目后先进入目录，稍后再启动开发服务器。
 
 ::: code-group
 
@@ -32,37 +39,27 @@ cd billing-graph
 
 :::
 
-## 安装依赖
+</details>
 
-把下载的 `.tgz` 放在目标应用的 `package.json` 旁边。在这个目录选择项目正在使用的包管理器，执行对应命令。
+## 引入组件
+
+选择框架，导入画布及对应样式。每个应用只需加载一次样式。
 
 ::: code-group
 
-```sh-vue [npm]
-npm install ./dtjoy-graph-{{ version }}.tgz three@0.187.0
+```ts [Vue]
+import { WorkspaceCanvas } from 'dtjoy-graph/vue/workspace'
+import 'dtjoy-graph/vue/workspace.css'
 ```
 
-```sh-vue [pnpm]
-pnpm add ./dtjoy-graph-{{ version }}.tgz three@0.187.0
+```ts [React]
+import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
+import 'dtjoy-graph/react/workspace.css'
 ```
 
 :::
 
-二维组件和 `headless` 入口运行时都不加载 Three.js。全量包声明了 `three` 作为同级依赖，因此命令一并安装了示例使用的版本。项目已经安装兼容版本时，可以从命令中去掉 `three@0.187.0`。使用[独立分包](/guide/packages.md)时，只有三维功能需要安装 `three`。
-
-::: tip 在团队和 CI 中使用
-包管理器会记录本地文件路径。提交依赖清单和锁文件时，请确保其他开发者及 CI 在安装前也能从相同相对路径读到该文件。创建新项目、下载框架和补齐其他依赖仍可能需要访问包仓库。
-:::
-
-## 确认安装
-
-在应用根目录运行下面的命令，检查 Node.js 能否按包名加载公开入口。
-
-```sh
-node -e "import('dtjoy-graph/headless').then(m => console.log(m.workspaceNodeTemplates('zh-CN').length))"
-```
-
-输出 `8` 表示当前预览版的八个节点模板可以读取。接下来打开[快速开始](/guide/quick-start.md)，把示例复制到应用中。
+[画出第一张图 →](./quick-start.md)　查看完整的 Vue 和 React 示例，试试节点选择和数据替换。
 
 ## 已有项目的版本要求
 
@@ -76,14 +73,13 @@ node -e "import('dtjoy-graph/headless').then(m => console.log(m.workspaceNodeTem
 
 Vue 和 React 依赖可按项目选装。使用 Vue 3.5.44 时建议 TypeScript 5.4.5 或更高版本。组件包自带类型声明，Vite 项目建议使用 `moduleResolution: "bundler"`。样式按组件入口单独引入，具体路径见[选择组件](/guide/choosing.md)。
 
-### 从源码打包
+<details id="确认安装" class="details custom-block">
+<summary>无法解析包名时，如何确认安装？</summary>
 
-如果你正在修改组件源码，可用 Node.js 24 和 pnpm 11.25.0 在组件仓库根目录执行以下命令，再将生成的 `.tgz` 复制到应用中。
+在应用根目录执行以下命令，能输出模板数量就表示 Node.js 可以解析组件入口。
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm pack
+node -e "import('dtjoy-graph/headless').then(m => console.log(m.workspaceNodeTemplates('zh-CN').length))"
 ```
 
-`pnpm build` 会先构建四个分包，再生成兼容原有导入路径的全量包。要单独开发某个框架的组件，参阅[在仓库中开发](/guide/packages.md#在仓库中开发)。
+</details>

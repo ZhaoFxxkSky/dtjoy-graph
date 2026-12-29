@@ -84,6 +84,7 @@ docs/.vitepress/demos/PlayRouting.vue
 docs/.vitepress/demos/PlayShow.vue
 docs/.vitepress/demos/PlayTemplateDialog.vue
 docs/.vitepress/demos/Playground.vue
+docs/.vitepress/demos/QuickStart.vue
 docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue

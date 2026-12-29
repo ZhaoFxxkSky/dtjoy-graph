@@ -44,10 +44,22 @@
 .vp-doc h2 { margin-top:36px; padding-top:28px }
 .vp-doc :not(pre)>code { overflow-wrap:anywhere }
 .vp-doc td,.vp-doc th { font-size:14px; line-height:1.65 }
-.vp-doc a.dt-download { display:inline-flex; flex-wrap:wrap; align-items:center; gap:9px; color:white; background:#007f69;
-  border-radius:9px; font-size:14px; font-weight:600; padding:11px 18px; text-decoration:none; margin-top:14px }
-.vp-doc a.dt-download:hover { background:#006d5b }
-.vp-doc a.dt-download svg { flex-shrink:0 }
+.dt-choices { display:grid; gap:12px; margin:20px 0 }
+.vp-doc .dt-choices a { display:flex; align-items:center; gap:18px; padding:18px; border-radius:12px;
+  border:1px solid var(--vp-c-divider); text-decoration:none; color:var(--vp-c-text-1) }
+.vp-doc .dt-choices a:hover, .dt-choices a:focus-visible { border-color:var(--vp-c-brand-1) }
+.dt-choices svg { flex:none; width:24%; --tile:var(--vp-c-bg) }
+.vp-doc .dt-choices code { display:inline-block; padding:0; margin-left:10px; color:var(--vp-c-brand-1); background:none; font-size:14px }
+.dt-choices small { display:block; font-size:14px; line-height:1.65; margin-top:4px; color:var(--vp-c-text-2) }
+.dt-choices [aria-hidden="true"]:last-child { margin-left:auto; color:var(--vp-c-brand-1) }
+.dt-first-graph { margin-top:20px; border:1px solid var(--vp-c-divider); border-radius:12px; overflow:hidden }
+.dt-first-graph p { margin:0; padding:10px 16px; background:var(--vp-c-bg-alt); font-size:14px }
+.dt-first-graph p code { color:var(--vp-c-brand-1); margin-left:4px }
+@media(max-width:640px) {
+  .vp-doc .dt-choices a { padding:14px; gap:10px }
+  .dt-choices svg { display:none }
+  .vp-doc .dt-choices code { display:block; margin:1px 0 }
+}
 .VPDoc.has-aside .container .content-container { max-width:810px }
 @media(min-width:1440px) { .VPDoc.has-aside .container { max-width:1150px } }
 @media(max-width:640px) { .vp-doc h1 { overflow-wrap:anywhere } }

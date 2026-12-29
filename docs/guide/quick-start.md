@@ -1,57 +1,22 @@
-# 快速开始
+<script setup>
+import QuickStart from '../.vitepress/demos/QuickStart.vue'
+</script>
 
-用 `WorkspaceCanvas` 在业务页面画出一条支付链路。订单服务调用支付服务，支付服务写入支付流水。点选卡片后，页面上方会同步显示所选节点的 ID。
+# 画出第一张图
 
-也可以打开[画布配置器](/playground.md)，用自己的数据预览，再下载可直接替换的 `App.vue` 或 `App.tsx`。
+点选「订单服务」，再按住 Shift 点「支付服务」。画布上方的 ID 会跟着变化。下面的 Vue 示例就是这张图的源码。
+
+<ClientOnly>
+  <div class="vp-raw dt-first-graph"><QuickStart /></div>
+</ClientOnly>
 
 ## 运行第一张图
 
-先按[安装指南](/guide/installation.md)添加本地预览包。下面两份代码各自包含数据、组件和样式引用。在对应的 Vite TypeScript 项目中，完整替换 `src/App.vue` 或 `src/App.tsx`，保留原来的应用挂载入口。
+[安装组件](./installation.md)后，选择框架，替换对应的 `src/App.vue` 或 `src/App.tsx`。保留 Vite 项目的挂载入口。如果使用分包，只需[更换三行导入](./packages.md#引入组件和样式)。
 
 ::: code-group
 
-```vue [Vue · src/App.vue]
-<script setup lang="ts">
-import { ref } from 'vue'
-import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceCanvas } from 'dtjoy-graph/vue/workspace'
-import 'dtjoy-graph/vue/workspace.css'
-
-const data: StrataData = {
-  version: 2,
-  layers: [
-    { id: 'service', name: '业务服务' },
-    { id: 'db', name: '数据表' },
-  ],
-  nodes: [
-    { id: 'order', layer: 'service', label: '订单服务' },
-    { id: 'pay', layer: 'service', label: '支付服务' },
-    { id: 'ledger', layer: 'db', label: '支付流水' },
-  ],
-  relations: [
-    { id: 'charge', source: 'order', target: 'pay', label: '调用' },
-    { id: 'write', source: 'pay', target: 'ledger', label: '写入' },
-  ],
-}
-
-const ids = ref<string[]>(['pay'])
-</script>
-
-<template>
-  <main style="width: min(92vw, 860px)">
-    <p>已选节点 <code>{{ ids.join('、') || '无' }}</code></p>
-    <WorkspaceCanvas
-      :data="data"
-      :layout="{ mode: 'layered', direction: 'LR' }"
-      :selected-ids="ids"
-      locale="zh-CN"
-      light
-      style="height: 420px"
-      @selection-change="ids = $event"
-    />
-  </main>
-</template>
-```
+<<< ../.vitepress/demos/QuickStart.vue [Vue · src/App.vue]
 
 ```tsx [React · src/App.tsx]
 import { useState } from 'react'
@@ -79,8 +44,8 @@ const data: StrataData = {
 export default function App() {
   const [ids, setIds] = useState<string[]>(['pay'])
   return (
-    <main style={{ width: 'min(92vw, 860px)' }}>
-      <p>已选节点 <code>{ids.join('、') || '无'}</code></p>
+    <section style={{ width: '100%', maxWidth: 860 }}>
+      <p role="status">已选节点 <code>{ids.join('、') || '无'}</code></p>
       <WorkspaceCanvas
         data={data}
         layout={{ mode: 'layered', direction: 'LR' }}
@@ -89,9 +54,9 @@ export default function App() {
         onEdge={() => setIds([])}
         locale="zh-CN"
         light
-        style={{ height: 420 }}
+        style={{ height: 340 }}
       />
-    </main>
+    </section>
   )
 }
 ```
@@ -106,7 +71,7 @@ export default function App() {
 
 ## 换成业务数据
 
-保留 `version: 2` 和三个数组，把订单、支付与流水替换为自己的业务对象。
+保留 `version: 2` 和三个数组，把订单、支付与流水替换为自己的业务对象。也可以在[画布配置器](/playground.md)里导入 JSON，直接导出 `App.vue` 或 `App.tsx`。
 
 | 字段 | 如何填写 |
 | --- | --- |
@@ -120,7 +85,7 @@ export default function App() {
 
 **导入后找不到节点或关系。** 在配置器的「编辑数据」里点击问题路径，直接跳到原始 JSON 的字段。可跟着[定位练习](./import-checks.md)修复一份支付链路数据。
 
-**画布很窄或高度不对。** 示例给画布设置了 420 像素高度。放进自己的卡片时，让父容器有可用宽度。使用百分比高度时，父容器也要有明确高度。组件默认最小高度为 320 像素，更矮的面板还需要覆盖 `min-height`。
+**画布很窄或高度不对。** 示例给画布设置了 340 像素高度。放进自己的卡片时，让父容器有可用宽度。使用百分比高度时，父容器也要有明确高度。组件默认最小高度为 320 像素，更矮的面板还需要覆盖 `min-height`。
 
 **样式缺失。** 检查是否导入了与框架对应的 `workspace.css`。若服务端直接使用 Node.js 加载组件，把 CSS 导入放在客户端打包入口。
 

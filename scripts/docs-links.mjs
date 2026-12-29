@@ -3,7 +3,6 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse, parseCache } from 'vue/compiler-sfc'
-import { packageArchives } from './pack-packages.mjs'
 
 const dist = fileURLToPath(new URL('../docs/.vitepress/dist/', import.meta.url))
 const origin = 'https://docs.invalid'
@@ -86,10 +85,8 @@ function verify(source, link) {
 }
 
 inventory('')
-const downloads = new Set((await packageArchives(true)).map(({ archive }) => 'downloads/' + archive))
-for (const file of downloads) if (!files.has(file)) errors.push('Missing archive ' + file)
 for (const file of [...files].sort()) {
-  if (file.startsWith('downloads/') && file.endsWith('.tgz') && !downloads.has(file)) errors.push('Unexpected archive ' + file)
+  if (/\.(?:tgz|tar\.gz)$/i.test(file)) errors.push('Package archive in documentation output: ' + file)
   if (/\.html$/i.test(file) && !file.startsWith('previews/')) pages.set(file, inspect(file))
 }
 if (!pages.has('index.html')) errors.push('Missing documentation index.html in ' + dist)

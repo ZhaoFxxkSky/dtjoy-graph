@@ -19,7 +19,7 @@ import StrataDemo from '../.vitepress/demos/StrataDemo.vue'
 <<< @/.vitepress/demos/StrataDemo.vue
 :::
 
-## 挂载组件
+## 快速接入 {#挂载组件}
 
 先[安装组件包](/guide/installation.md)。本示例使用 `three@0.187.0`，浏览器需支持 WebGL 2。容器要有确定的高度。用一张新的数据对象替换旧数据，组件会保留引擎实例。
 

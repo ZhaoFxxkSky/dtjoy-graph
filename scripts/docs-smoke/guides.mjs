@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
-import { base, dist } from './paths.mjs'
+import { base } from './paths.mjs'
 
 export async function businessGuide(page) {
   const doc = page.locator('.vp-doc')
@@ -17,30 +16,43 @@ export async function portsGuide(page) {
   await expect(doc).toContainText('nodeRenderers')
 }
 
+async function verifyInstallPage(page) {
+  const doc = page.locator('.vp-doc')
+  await expect(doc.locator('a[download]')).toHaveCount(0)
+  await expect(doc).not.toContainText('.tgz')
+  return doc.locator('.vp-code-group').first()
+}
+
 export async function packageGuide(page) {
-  const cards = page.locator('.dt-packages')
-  await expect(cards.locator('a[download]')).toHaveCount(4)
-  const snippets = await page.locator('.vp-doc pre').allTextContents()
-  assert.ok(snippets.every(s => !s.includes('{{')))
-  for (const name of ['core','vue','react','workspace-image']) {
-    const link = cards.locator('a[download^="dtjoy-graph-'+name+'-"]')
-    const filename = await link.getAttribute('download')
-    assert.equal(await link.getAttribute('href'),base+'downloads/'+filename)
-    assert.ok(snippets.some(s => s.includes(filename)), filename+' missing from install guide')
-    const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
-    assert.equal(download.suggestedFilename(), filename)
-    assert.deepEqual(await readFile(await download.path()),await readFile(join(dist,'downloads',filename)))
+  const group = await verifyInstallPage(page)
+  for (const manager of ['pnpm', 'npm']) {
+    for (const framework of ['Vue','React']) {
+      await group.getByText(manager+' · '+framework, { exact:true }).click()
+      const command = manager === 'pnpm' ? 'pnpm add' : 'npm install'
+      await expect(group.locator('pre:visible')).toHaveText(
+        command+' @dtjoy-graph/core @dtjoy-graph/'+framework.toLowerCase())
+    }
   }
 }
 
 export async function installation(page) {
-  const link = page.locator('a[download$=".tgz"]')
-  const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
-  assert.equal(download.suggestedFilename(), await link.getAttribute('download'))
-  assert.ok((await stat(await download.path())).size > 0, 'Empty package download')
+  const group = await verifyInstallPage(page)
+  const active = group.locator('pre:visible')
+  await expect(active).toContainText('pnpm add dtjoy-graph three@')
+  await group.locator('label[data-title="npm"]').click()
+  await expect(active).toContainText('npm install dtjoy-graph three@')
+  await expect(page.locator('.VPSidebar')).not.toContainText('Strata 引擎')
+  await page.locator('.vp-doc').getByRole('link', {name:'试用第一张图'}).click()
+  await expect(page).toHaveURL(new URL(base+'guide/quick-start.html',page.url()).href)
 }
 
 export async function quickStart(page) {
+  const demo = page.locator('.dt-first-graph')
+  await expect(demo.locator('p[role="status"]')).toHaveText('已选节点 pay')
+  await demo.locator('[data-node-id="order"]').click()
+  await expect(demo.locator('p[role="status"]')).toHaveText('已选节点 order')
+  await demo.locator('[data-node-id="pay"]').click({ modifiers:['Shift'] })
+  await expect(demo.locator('p[role="status"]')).toHaveText('已选节点 order、pay')
   const group = page.locator('.vp-code-group').first()
   const active = group.locator('pre:visible')
   await expect(active).toContainText('dtjoy-graph/vue/workspace')

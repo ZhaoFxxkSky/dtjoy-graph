@@ -11,6 +11,31 @@ export async function home(page) {
   await expect(modal).toBeHidden()
 }
 
+export async function choosing(page) {
+  await expect(page.locator('.dt-choices a')).toHaveCount(3)
+  await expect(page.locator('.VPSidebar')).toContainText('WorkspaceOverview')
+  await expect(page.locator('.VPSidebar')).not.toContainText('分包安装与迁移')
+  await page.locator('.dt-choices a').filter({ hasText:'WorkspaceCanvas' }).click()
+  const code = page.locator('.vp-code-group').filter({ hasText:'dtjoy-graph/react/workspace' })
+  await code.getByText('React', { exact:true }).click()
+  await expect(code.locator('pre:visible')).toContainText('dtjoy-graph/react/workspace')
+}
+
+export async function exampleIndex(page) {
+  const doc = page.locator('.vp-doc')
+  for (const panel of ['lock','overlap','routing','diagnostics']) {
+    await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
+  }
+  await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function reference(page) {
+  await expect(page.locator('.VPSidebar')).toContainText('Strata 引擎')
+  await expect(page.locator('.vp-doc')).toContainText('getRoutingReport()')
+  await page.locator('.vp-doc').getByRole('link', {name:'智能避障', exact:true}).click()
+  await expect(page.getByRole('heading', {name:'智能避障'})).toBeVisible()
+}
+
 export async function strata(page) {
   const demo = page.locator('.strata-demo')
   await expect(demo.locator('canvas, .fallback').first()).toBeVisible({ timeout: 10_000 })

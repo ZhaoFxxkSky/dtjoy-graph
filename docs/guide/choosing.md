@@ -1,16 +1,27 @@
+<script setup>
+import { withBase } from 'vitepress'
+import ComponentArt from '../.vitepress/theme/ComponentArt.vue'
+</script>
+
 # 选择组件
 
-画订单到支付的调用链，先用 `WorkspaceCanvas`。如果首页要浏览全部服务，先用 `WorkspaceOverview` 找到目标，再打开局部画布。需要把业务层、服务层和物理表分层展示时，选择 `StrataCanvas`。
+三种画布共用一份 [图数据](/data.zh-CN.md)，都提供 Vue 和 React 示例。点击组件即可试用、复制代码或查看参数。
 
 ## 按任务选择
 
-| 业务任务 | 推荐入口 | 能力与边界 |
-| --- | --- | --- |
-| [展示或调整局部拓扑](/components/canvas.md) | `WorkspaceCanvas` | SVG 卡片和连线，可选中、拖动、吸附、对齐。每张图最多 60 个节点、200 条关系。 |
-| [从大图定位一个服务](/components/overview.md) | `WorkspaceOverview` | Canvas 2D 浏览全图，支持定位、平移、缩放和选中。可将选中的节点交给局部画布编辑。 |
-| [追踪跨层映射](/components/strata.md) | `StrataCanvas` 或 `Strata` | 基于 Three.js 和 WebGL，适合分层、折叠、展开与跨层对应关系展示。 |
-| [查询依赖和影响范围](/examples/analysis.md) | `dtjoy-graph/headless` | 在浏览器或 Node.js 里计算最短路径、环路和影响范围，无需渲染。 |
-| [多人保存同一工作区](/examples/sync.md) | `dtjoy-graph/headless` | 保存图和视图，按版本提交，冲突后做三方合并。持久化服务由宿主提供。 |
+<div class="dt-choices">
+  <a v-for="[id,task,name,description] in [
+    ['canvas','编辑局部拓扑','WorkspaceCanvas','拖动卡片、锁定位置、设置连线避障。每张图最多 60 个节点、200 条关系。'],
+    ['overview','浏览整张大图','WorkspaceOverview','用 Canvas 2D 平移、缩放、搜索定位，再把选中的节点交给局部画布编辑。'],
+    ['strata','追踪跨层关系','StrataCanvas','用 Three.js 分层展示业务、服务和数据表，查看跨层映射。需要 WebGL 2。'],
+  ]" :key="id" :href="withBase('/components/' + id + '.html')">
+    <ComponentArt :id="id" />
+    <span><strong>{{ task }}</strong><code>{{ name }}</code><small>{{ description }}</small></span>
+    <span aria-hidden="true">→</span>
+  </a>
+</div>
+
+只做[路径与影响分析](/examples/analysis.md)或[多人保存与冲突合并](/examples/sync.md)，可直接用 `headless`，无需挂载画布。持久化服务由宿主提供。
 
 ## 按框架导入
 
@@ -44,7 +55,7 @@ import {
 
 :::
 
-如果只在服务端做校验或分析，直接从 `dtjoy-graph/headless` 导入所需函数。无需加载框架、创建画布或引入 CSS。原生 JavaScript 页面可按[三维入门](/getting-started.zh-CN.md)将 `Strata` 挂到指定元素，离开页面时调用 `dispose()`。
+原生 JavaScript 页面可按[三维入门](/getting-started.zh-CN.md)将 `Strata` 挂到指定元素，离开页面时调用 `dispose()`。
 
 ### Vue 和 React 的二维交互
 
@@ -85,4 +96,4 @@ export function openDetail(graph: StrataData, selectedId: string) {
 
 局部编辑结束后，按节点 ID 将位置更新合并回全图。保存前保留完整业务图和未显示节点的坐标。需要频繁切换中心节点时，可复用 [邻域索引](/headless.zh-CN.md#局部子图)，原图换版后再重建。
 
-第一次接入可从[安装](/guide/installation.md)和[快速开始](/guide/quick-start.md)开始，先确认一张小图能正确显示和选中。
+第一次接入可先[安装组件](/guide/installation.md)，用示例数据[画出第一张图](/guide/quick-start.md)。

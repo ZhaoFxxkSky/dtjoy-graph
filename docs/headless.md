@@ -8,13 +8,7 @@ This page shows how to use validation, layout and bridge computation from `dtjoy
 import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph/headless'
 ```
 
-`dtjoy-graph/headless` does not import three.js or kgdiff and touches no browser globals. Its only runtime dependency is `d3-force`. Install just the package:
-
-```sh
-npm install ./dtjoy-graph-0.30.0-alpha.0.tgz
-```
-
-`three` is declared as a peer dependency, so your package manager may install it anyway. Nothing reachable from `dtjoy-graph/headless` imports it.
+`dtjoy-graph/headless` depends only on `d3-force` at runtime and uses no browser globals or Three.js. For a [core-only installation](./guide/packages.md), import from `@dtjoy-graph/core/headless` instead.
 
 ## What is in it
 

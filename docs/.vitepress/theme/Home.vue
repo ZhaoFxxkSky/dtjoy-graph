@@ -4,7 +4,7 @@ import LayerDiagram from './LayerDiagram.vue'
 import ComponentArt from './ComponentArt.vue'
 import { version } from '../../../package.json'
 const items=[
-  ['canvas','WorkspaceCanvas','拓扑编辑','拖动节点、吸附对齐，用正交连线梳理局部关系。'],
+  ['canvas','WorkspaceCanvas','局部画布','拖动、对齐和锁定节点，让连线自动绕开卡片。'],
   ['overview','WorkspaceOverview','全图总览','在大规模关系网络中搜索、定位并查看邻域。'],
   ['strata','StrataCanvas','三维分层','把应用、服务和数据表分层展示，追踪跨层依赖。'],
 ]
@@ -23,7 +23,7 @@ const resources=[
         <h1>多层<span>关系图</span>组件</h1>
         <p>从服务拓扑到数据血缘，用同一份图数据完成<br class="wide-only"/>可视化编辑、依赖分析与版本比较。</p>
         <div class="dt-ctas">
-          <a :href="withBase('/guide/quick-start.html')">快速开始 <svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+          <a :href="withBase('/guide/installation.html')">开始使用 <svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
           <a :href="withBase('/playground.html')"><svg viewBox="0 0 20 20"><path d="M7 5l-5 5 5 5m6-10 5 5-5 5"/></svg> 在线配置</a>
         </div>
         <div class="dt-stack">

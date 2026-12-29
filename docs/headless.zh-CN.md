@@ -8,13 +8,7 @@
 import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph/headless'
 ```
 
-`dtjoy-graph/headless` 不引入 three.js，也不引入 kgdiff，不碰浏览器的全局对象。运行时只依赖 `d3-force`。只装这个包就行：
-
-```sh
-npm install ./dtjoy-graph-0.30.0-alpha.0.tgz
-```
-
-`three` 声明成了 peer 依赖，包管理器可能还是会装上它；但 `dtjoy-graph/headless` 能走到的代码都不引入它。
+`dtjoy-graph/headless` 运行时只依赖 `d3-force`，不会加载 Three.js 或访问浏览器全局对象。只做数据计算时，可[单独安装核心包](./guide/packages.md#单独安装图分析或图片导出)，将导入路径改为 `@dtjoy-graph/core/headless`。
 
 ## 里面有什么
 

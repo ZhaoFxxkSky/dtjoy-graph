@@ -6,23 +6,7 @@ This page takes you from an empty page to a 3D view of two layers, and covers si
 
 ## Install
 
-Local alpha. This package has not been published to npm. Run these commands in the source directory.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm pack
-```
-
-Copy the generated tarball to the root of your application, then run the following command.
-
-```sh
-npm install ./dtjoy-graph-0.30.0-alpha.0.tgz three
-```
-
-Install `react react-dom` for React. Only the diff entries require the `@kgdiff/*` peers.
-
-Optional extras:
+See the [installation guide](./guide/installation.md) for `dtjoy-graph` and `three`. The native engine works without Vue or React.
 
 | You want | Also install |
 |---|---|

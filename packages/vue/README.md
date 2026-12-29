@@ -2,7 +2,7 @@
 
 Components for Vue 3.5. This local preview depends on the same version of @dtjoy-graph/core.
 For a workspace build, run `pnpm --filter @dtjoy-graph/vue... build` from the repository root.
-Install both local archives using the pnpm override in the VitePress package guide.
+See the [package guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/packages.html) for imports and framework requirements.
 
 ## 2D workspace
 

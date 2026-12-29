@@ -1,7 +1,6 @@
-// Build the documentation against the package users can download. Never copy arbitrary workspace files.
+// Publish only the examples and the source files referenced by the documentation.
 import { copyFile, mkdir, readdir, unlink } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import { packPackages } from './pack-packages.mjs'
 
 const target=resolve('docs/public')
 const pub=async (file,dest)=>{
@@ -9,13 +8,13 @@ const pub=async (file,dest)=>{
   await mkdir(dirname(output),{recursive:true})
   await copyFile(file,output)
 }
-const downloads=join(target,'downloads')
-const tarballs=await packPackages(downloads, true)
-// VitePress copies the entire public directory, including past builds.
+// VitePress copies public/ in full. Retire archives left by earlier documentation builds.
 const generated = /^dtjoy-graph(?:-(?:core|react|vue|workspace-image))?-\d+\.\d+\.\d+(?:-[\w.-]+)?\.tgz$/
-for (const entry of await readdir(downloads, { withFileTypes: true })) {
-  if (entry.isFile() && generated.test(entry.name) && !tarballs.includes(entry.name)) {
-    await unlink(join(downloads, entry.name))
+for (const entry of await readdir(target, { withFileTypes: true })) {
+  if (!entry.isDirectory() || entry.name !== 'downloads') continue
+  const folder = join(target, entry.name)
+  for (const file of await readdir(folder, { withFileTypes: true })) {
+    if (file.isFile() && generated.test(file.name)) await unlink(join(folder, file.name))
   }
 }
 
@@ -38,4 +37,4 @@ for (const file of [
   'examples/workspace/server.mjs','examples/plugin/src/highlight-type.ts',
   'examples/plugin/src/neighbourhood.ts','CONTRIBUTING.md','CHANGELOG.md','LICENSE','THIRD_PARTY_NOTICES.md',
 ]) await pub(file,'source/'+basename(file)+'.txt')
-console.log('Documentation assets ready',tarballs.join(', '),assets.length,'demo assets')
+console.log('Documentation assets ready',assets.length,'demo assets')

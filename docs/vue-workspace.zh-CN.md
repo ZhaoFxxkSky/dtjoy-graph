@@ -216,7 +216,7 @@ const { view } = readGraphWorkspace(JSON.parse(JSON.stringify(file)))
 
 ## 正交连线与吸附
 
-默认使用 `routing="curve"` 绘制曲线。改为 `routing="orthogonal"` 后，连线沿水平和垂直方向绕开可见卡片。卡片重叠或空间不足时，路由可能穿过卡片，相应的 `.ec-edge` 上会标记 `data-blocked="true"`。可以拖开卡片再检查连线。保存工作区时把 `routing` 传给 `createGraphWorkspace`，重新载入时将同名字段传回组件。
+默认使用 `routing="curve"` 绘制曲线。改为 `routing="orthogonal"` 后，连线沿水平和垂直方向绕开可见卡片。需要命名端口绕行和圆角路径时，使用 `routing="smart"`，通过模板引用调用 `getRoutingReport()` 查看[路线报告](./components/canvas.md#智能避障)。卡片重叠或空间不足时，路由可能穿过卡片，相应的 `.ec-edge` 上会标记 `data-blocked="true"`。可以拖开卡片再检查连线。保存工作区时把 `routing` 传给 `createGraphWorkspace`，重新载入时将同名字段传回组件。
 
 `snap` 默认关闭。编辑时开启它，拖动节点靠近其他卡片的边缘或中心会显示辅助线并吸附。按住 Alt 可暂时自由拖动，松开 Alt 恢复吸附。`snapThreshold` 默认是 6 个 CSS 像素，缩放画布不改变屏幕上的触发距离。方向键始终按步长移动，方便精调。
 
