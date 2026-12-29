@@ -62,6 +62,7 @@ docs/.vitepress/config.mts
 docs/.vitepress/demos/AnalysisDemo.vue
 docs/.vitepress/demos/CanvasDemo.vue
 docs/.vitepress/demos/CommerceGraph.vue
+docs/.vitepress/demos/FilterDemo.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
@@ -141,6 +142,7 @@ docs/guide/business-cards.md
 docs/guide/canvas-design.md
 docs/guide/choosing.md
 docs/guide/connections.md
+docs/guide/filtering.md
 docs/guide/folding.md
 docs/guide/import-checks.md
 docs/guide/installation.md
@@ -297,6 +299,7 @@ packages/core/package.json
 packages/core/src/analysis.ts
 packages/core/src/audit/compute.ts
 packages/core/src/audit/index.ts
+packages/core/src/bindings/graph-filter.ts
 packages/core/src/bindings/graph-flight.ts
 packages/core/src/bindings/graph-search.ts
 packages/core/src/bindings/graph-space.ts
@@ -388,6 +391,7 @@ packages/core/src/workspace-business.ts
 packages/core/src/workspace-catalog.ts
 packages/core/src/workspace-connections.ts
 packages/core/src/workspace-copy.ts
+packages/core/src/workspace-filter.ts
 packages/core/src/workspace-fold.ts
 packages/core/src/workspace-history.ts
 packages/core/src/workspace-http.ts
@@ -557,6 +561,7 @@ tests/workspace-canvas.test.tsx
 tests/workspace-connections.test.ts
 tests/workspace-copy.test.ts
 tests/workspace-data.test.ts
+tests/workspace-filter.test.ts
 tests/workspace-fold.test.ts
 tests/workspace-history.test.ts
 tests/workspace-http.test.ts

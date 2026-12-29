@@ -2,7 +2,7 @@ import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect,
 import {
   alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold,
-  cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions,
+  cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
   type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeStyle,
@@ -84,6 +84,8 @@ export interface WorkspaceCanvasProps {
   handleRef?: Ref<WorkspaceCanvasHandle>
   /** A graph or neighborhood of up to 60 nodes and 200 relations. */
   data: StrataData
+  /** Read-only result of filterWorkspace on this data. Omit to restore the original view. */
+  projection?: WorkspaceFilterResult
   /** Controlled positions and visual overrides. Replace changed maps on updates. */
   view?: WorkspaceView
   /** Prevent position edits without disabling selection or ports. Overrides view.lockedIds, including with an empty list. */
@@ -169,13 +171,15 @@ export function WorkspaceCanvas(props: WorkspaceCanvasProps) {
       : (locale === 'zh-CN' ? '暂无节点。' : 'No nodes to display.')
     return <div {...surfaceProps(props)}><p className="ec-status" role="status">{message}</p></div>
   }
-  return <Scene {...props} />
+  return <Scene {...props} readOnly={props.projection ? true : props.readOnly} />
 }
 
 function Scene(props: WorkspaceCanvasProps) {
   const { data:source, collapsedIds, locale = 'en', readOnly = true, onMenu, renderNode, renderBadge, renderEdgeLabel } = props
-  const fold = useMemo(() => collapsedIds === undefined ? undefined : foldWorkspace(source, collapsedIds), [source, collapsedIds])
-  const data = fold?.data ?? source
+  const { projection } = props
+  const baseFold = useMemo(() => collapsedIds === undefined ? undefined : foldWorkspace(source, collapsedIds), [source, collapsedIds])
+  const fold = projection ? undefined : baseFold
+  const data = projection?.data ?? fold?.data ?? source
   const palette = props.tokens?.layerColors
   const zh = locale === 'zh-CN'
   const { nodeStyles = empty, edgeStyles = empty, frames = empty } = props.view ?? {}
@@ -208,7 +212,10 @@ function Scene(props: WorkspaceCanvasProps) {
   const [draft, setDraft] = useState<Positions>()
   const [guides, setGuides] = useState<WorkspaceGuide[]>([])
   const [held, setHeld] = useState<Positions>()
-  const [view, setView] = useState<View>()
+  const [baseView, setBaseView] = useState<View>()
+  const [previewView, setPreview] = useState<View>()
+  const view = projection ? previewView : baseView
+  const setView = projection ? setPreview : setBaseView
   const [link, setLink] = useState<WorkspacePortSelection & { from: string, to?: string, end?: Point }>()
   const [rejection, setRejection] = useState<WorkspaceConnectionIssue>()
   const [boxing, setBoxing] = useState(false)
@@ -223,12 +230,12 @@ function Scene(props: WorkspaceCanvasProps) {
   const initial = useMemo(() => customLayout
     ? layoutWorkspace(source, { mode, direction, root, gapX, gapY, previous })
     : arrange(source, small), [source, small, customLayout, mode, direction, root, gapX, gapY, previous])
-  const membership = JSON.stringify(data.nodes.map(n => n.id).sort())
+  const membership = JSON.stringify((baseFold?.data ?? source).nodes.map(n => n.id).sort())
   const nodesById = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data])
   const locked = new Set((props.lockedIds ?? props.view?.lockedIds)?.filter(id => nodesById.has(id)))
   const lockKey = JSON.stringify([...locked].sort())
   const allPositions = useMemo(() => placeNew(initial, positions.size ? positions : held ?? positions, card), [initial, held, positions, card])
-  const layout = useMemo(() => visiblePositions(allPositions, fold), [allPositions, fold])
+  const layout = useMemo(() => visiblePositions(allPositions, fold, projection), [allPositions, fold, projection])
   useEffect(() => animateWorkspaceFold(svg.current, fold, layout), [fold, layout])
   const points = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
@@ -238,7 +245,7 @@ function Scene(props: WorkspaceCanvasProps) {
   const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart),
     [data,points,small,zh,heights,groups,boxes,routing,smart])
   const selected = paths.find(path => path.id === edgeId)
-  const activeIds = new Set(edgeId !== undefined ? [] : selectedIds.filter(id => !fold?.hiddenBy.has(id)))
+  const activeIds = new Set(edgeId !== undefined ? [] : selectedIds.filter(id => layout.has(id)))
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
   const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) ?? n.id]))
   const camera = useMemo(() => view ?? fit(points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
@@ -282,7 +289,8 @@ function Scene(props: WorkspaceCanvasProps) {
       height = y
       cancelWorkspaceFocus(el)
       setSize({ x, y })
-      setView(undefined)
+      setBaseView(undefined)
+      setPreview(undefined)
     }
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined
@@ -296,12 +304,17 @@ function Scene(props: WorkspaceCanvasProps) {
     }
   }, [])
   useEffect(() => { cancel() }, [readOnly, canConnect, cancel])
+  useIsomorphicLayoutEffect(() => {
+    cancel()
+    setPreview(undefined)
+  }, [projection, cancel])
   useEffect(() => {
     if (gesture.current?.mode === 'node') cancel()
   }, [lockKey, cancel])
   useEffect(() => {
     cancel()
-    setView(undefined)
+    setBaseView(undefined)
+    setPreview(undefined)
     setHeld(undefined)
   }, [membership, small, cancel, customLayout, mode, direction, root, gapX, gapY])
 
@@ -309,7 +322,7 @@ function Scene(props: WorkspaceCanvasProps) {
     const k = clamp(base.zoom * factor, 0.001, 3)
     const p = world(center, base)
     setView({ x: target.x - p.x * k, y: target.y - p.y * k, zoom: k })
-  }, [camera, size])
+  }, [camera, size, setView])
   useEffect(() => {
     const el = svg.current!
     const wheel = (e: WheelEvent) => {
@@ -650,6 +663,7 @@ function Scene(props: WorkspaceCanvasProps) {
 
   return (
     <div {...surfaceProps(props)} onKeyDown={e => { if (e.key === 'Escape') { cancel(); setBoxing(false) } }}>
+      {!data.nodes.length && <p className="ec-status" role="status">{zh ? '没有符合条件的节点' : 'No matching nodes'}</p>}
       <svg className="ec-canvas" ref={svg} role="group" tabIndex={0} data-boxing={boxing} onKeyDown={keyboard}
         aria-label={readOnly ? (zh ? '图谱画布' : 'Graph canvas') : (zh ? '图编辑画布' : 'Graph editor')}
         onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={cancel}

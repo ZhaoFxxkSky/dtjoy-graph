@@ -10,6 +10,7 @@ export { alignWorkspace, snapWorkspace, type WorkspaceAlignment, type WorkspaceG
 export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult } from '../workspace-overlap.js'
 export { layoutWorkspace, type WorkspaceLayoutOptions } from '../workspace-layout.js'
 export { foldWorkspace } from '../workspace-fold.js'
+export type { WorkspaceFilterResult } from '../workspace-filter.js'
 export * from './workspace-fold.js'
 export * from './workspace-focus.js'
 export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute } from '../workspace-routing.js'

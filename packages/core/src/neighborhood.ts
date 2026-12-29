@@ -36,7 +36,7 @@ interface Vertex {
 }
 
 // 存原关系的下标，既能按方向访问邻居，也能还原输入顺序。单次查询只建需要的方向。
-function buildIndex(data: StrataData, direction: NeighborhoodQuery['direction']) {
+export function buildIndex(data: StrataData, direction: NeighborhoodQuery['direction']) {
   const error = validate(data).find(issue => issue.level === 'error')
   if (error) throw new TypeError(error.message)
   const byId = new Map<string, Vertex>()
@@ -102,7 +102,7 @@ function visit({ byId, data }: Index, query: NeighborhoodQuery, matches: Matches
 }
 
 // 父节点没有入选时将子节点提升到原层的顶层，不额外占用名额。每个缺失维度取最近祖先的有效归属。
-function copyNode(node: NodeSpec, { byId, groups }: Index, selected: Set<string>): NodeSpec {
+export function copyNode(node: NodeSpec, { byId, groups }: Index, selected: Set<string>): NodeSpec {
   const copy = { ...node }
   if (node.groups) copy.groups = { ...node.groups }
   if (node.parent === undefined || selected.has(node.parent)) return copy

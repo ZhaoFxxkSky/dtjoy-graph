@@ -5,8 +5,8 @@ export type ScreenPoints = Map<string, { x: number; y: number }>
 
 // Measure the card's local origin, including SVG viewBox, nested transforms, zoom and pan.
 // Store offsets in fractions of the viewport, independent of the GPU pixel ratio.
-export function cardCenters(root: HTMLElement): ScreenPoints {
-  const bounds = root.getBoundingClientRect()
+export function cardCenters(root: HTMLElement, viewport = root): ScreenPoints {
+  const bounds = viewport.getBoundingClientRect()
   const points: ScreenPoints = new Map()
   if (!bounds.width || !bounds.height) return points
   for (const g of root.querySelectorAll<SVGGElement>('.ec-node[data-node-id]')) {

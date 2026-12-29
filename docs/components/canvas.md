@@ -107,6 +107,7 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | `layout` | `WorkspaceLayoutOptions` | 默认按 `layered` 从左到右排列。也可选 `tree`、`force`、`grid`、`radial`，传入 `previous` 可[保留已有位置](/guide/layout.md)。 |
 | `positions` | `ReadonlyMap<string, WorkspacePosition>` | 按节点 ID 提供中心坐标。省略时由组件保留手动位置。 |
 | `collapsedIds` | `readonly string[]` | 传入父节点 ID 收起其后代，传入空数组全部展开。用 [折叠与展开节点](/guide/folding.md) 中的绑定方式启用交互。 |
+| `projection` | `WorkspaceFilterResult` | 预览由同一份 `data` 计算的[筛选结果](/guide/filtering.md#独立计算)，期间保留原图位置并暂停编辑和折叠。移除后恢复原视图。 |
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
 | `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度和流动效果。 |

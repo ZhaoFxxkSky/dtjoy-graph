@@ -32,7 +32,7 @@ type Input = {
 export function useWorkspaceConnections(props: WorkspaceCanvasProps, input: Input) {
   const { width, height, svg, positions, cancel } = input
   const marker = 'ec-connect-' + useId()
-  const enabled = computed(() => !props.readOnly && typeof props.onConnect === 'function')
+  const enabled = computed(() => !props.projection && !props.readOnly && typeof props.onConnect === 'function')
   const nodes = computed(() => new Map(props.data.nodes.map(node => [node.id, node])))
   const link = shallowRef<WorkspacePortSelection & { from: string; to?: string; end?: Point }>()
   const rejected = shallowRef<WorkspaceConnectionIssue>()

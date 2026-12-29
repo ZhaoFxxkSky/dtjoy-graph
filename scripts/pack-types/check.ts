@@ -135,6 +135,18 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function filterGraph(data: StrataData) {
+  const filter: import('dtjoy-graph/headless').WorkspaceFilter = {
+    roots:['pay','order'], direction:'incoming', maxHops:2, types:['api'], relationTypes:['call'],
+  }
+  const projection: core.WorkspaceFilterResult = core.filterWorkspace(data,filter)
+  const onFilterChange = (next:core.WorkspaceFilter | null) => next?.roots
+  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data,filterable:true,filter,onFilterChange}
+  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data,filterable:true,filter,'onUpdate:filter':onFilterChange}
+  const flatReact: import('dtjoy-graph/react/workspace').WorkspaceCanvasProps = {data,projection}
+  const flatVue: import('dtjoy-graph/vue/workspace').WorkspaceCanvasProps = {data,projection}
+  return {react,vue,flatReact,flatVue,distance:projection.distances.get('order')}
+}
 export function searchGraph(data: StrataData) {
   const search = { from:'checkout', fuzzy:true }
   const onLocate = (result: core.WorkspaceLocation | null) => result?.path?.relations

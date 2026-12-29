@@ -9,7 +9,7 @@ import {
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard,
   createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
   workspaceBusinessText as businessText, type WorkspaceBusinessCard, type WorkspaceOverviewMetrics,
-  type WorkspaceOverviewProps, type NodeSpec, type StrataData, type WorkspaceAlignment,
+  type WorkspaceOverviewProps, type NodeSpec, type StrataData, type WorkspaceAlignment, type WorkspaceFilterResult,
   type WorkspaceGuide, type WorkspaceLayoutOptions, type WorkspaceTokens, type WorkspaceEdgeStyle,
   type WorkspaceFrame, type WorkspaceNodeStyle, type WorkspacePosition, type WorkspaceConnectionRules,
   type WorkspaceConnectionIssue, type WorkspacePortSelection,
@@ -43,6 +43,8 @@ export interface WorkspaceCanvasHandle {
 }
 
 export interface WorkspaceCanvasProps {
+  /** Read-only result of filterWorkspace on this data. Omit to restore the original view. */
+  projection?: WorkspaceFilterResult
   /** A graph or neighborhood of up to 60 nodes and 200 relations. */
   data: StrataData
   layout?: WorkspaceLayoutOptions
@@ -364,6 +366,7 @@ export const WorkspaceCanvas = defineComponent({
   name: 'WorkspaceCanvas',
   props: {
     ...common, readOnly: enabled, edgeId: String,
+    projection: Object as PropType<WorkspaceFilterResult>,
     collapsedIds: Array as PropType<readonly string[]>,
     'onUpdate:collapsedIds': Function as PropType<(ids: string[]) => void>,
     nodeStyles: Object as PropType<WorkspaceCanvasProps['nodeStyles']>,
@@ -389,9 +392,10 @@ export const WorkspaceCanvas = defineComponent({
     const selection = shallowRef<{ selectedIds?: string[], edgeId?: string }>({})
     const controlled = computed(() => props.selectedId !== undefined || props.edgeId !== undefined || props.selectedIds !== undefined)
     const oversized = computed(() => props.data.nodes.length > 60 || props.data.relations.length > 200)
-    const fold = computed(() => !oversized.value && props.collapsedIds !== undefined
+    const readonlyView = computed(() => props.readOnly || !!props.projection)
+    const fold = computed(() => !oversized.value && !props.projection && props.collapsedIds !== undefined
       ? foldWorkspace(toRaw(props.data), props.collapsedIds) : undefined)
-    const visible = computed(() => fold.value?.data ?? props.data)
+    const visible = computed(() => props.projection?.data ?? fold.value?.data ?? props.data)
     const automatic = computed(() => oversized.value || !props.data.nodes.length
       ? new Map<string, Point>() : layoutWorkspace(toRaw(props.data), props.layout))
     const allPositions = computed(() => {
@@ -403,7 +407,7 @@ export const WorkspaceCanvas = defineComponent({
       }
       return result
     })
-    const positions = computed(() => visiblePositions(allPositions.value, fold.value))
+    const positions = computed(() => visiblePositions(allPositions.value, fold.value, props.projection))
     watchPostEffect(() => {
       if (svg.value) animateWorkspaceFold(svg.value, fold.value, positions.value)
     })
@@ -477,13 +481,20 @@ export const WorkspaceCanvas = defineComponent({
       guides.value = []
     }
     onBeforeUnmount(cancel)
-    watch(() => props.readOnly, cancel)
+    watch(readonlyView, cancel)
+    let savedCamera: View | undefined
+    watch(() => props.projection, (next, previous) => {
+      if (!previous) savedCamera = camera.value
+      reset()
+      if (!next) camera.value = savedCamera
+    })
     watch(() => JSON.stringify(fold.value?.collapsedIds), cancel)
     watch(() => JSON.stringify([...locked.value].sort()), () => {
       if (gesture?.id !== undefined && !connections.active) cancel()
     })
     watch(() => oversized.value ? '' : JSON.stringify([props.data.nodes.map(n => n.id), props.layout]), () => {
       held.value = undefined
+      savedCamera = undefined
       reset()
     })
     function select(id: string, toggle = false) {
@@ -511,7 +522,7 @@ export const WorkspaceCanvas = defineComponent({
       emit('edge', id)
     }
     function commit(points: Positions | null) {
-      if (props.readOnly) return
+      if (readonlyView.value) return
       if (fold.value?.hiddenBy.size) points = restoreHidden(points ?? new Map(), allPositions.value, fold.value)
       held.value = undefined
       if (!props.positions) local.value = points ?? undefined
@@ -525,7 +536,7 @@ export const WorkspaceCanvas = defineComponent({
     function align(command: WorkspaceAlignment, anchorId?: string) {
       const distribute = command === 'distributeX' || command === 'distributeY'
       const ids = movable(active.value, distribute ? undefined : anchorId)
-      if (props.readOnly || ids.length < (distribute ? 3 : 2)) return false
+      if (readonlyView.value || ids.length < (distribute ? 3 : 2)) return false
       cancel()
       const before = positions.value
       const next = alignWorkspace(boxes(before), ids, command, anchorId)
@@ -545,7 +556,7 @@ export const WorkspaceCanvas = defineComponent({
       const result = resolveWorkspaceOverlaps(boxes(draft.value ?? positions.value), {
         ids, gap, lockedIds: Array.isArray(lockedIds) ? [...locked.value, ...lockedIds] : lockedIds,
       })
-      if (!preview && !props.readOnly && result.movedIds.length) {
+      if (!preview && !readonlyView.value && result.movedIds.length) {
         for (const p of result.positions.values()) if (!inBounds(p)) throw new RangeError('Position outside canvas bounds')
         cancel()
         camera.value = view.value
@@ -608,7 +619,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     function preview(alt: boolean) {
       const g = gesture
-      if (!g?.ids.length || props.readOnly || connections.active) return
+      if (!g?.ids.length || readonlyView.value || connections.active) return
       const threshold = Number.isFinite(props.snapThreshold) ? Math.max(0, props.snapThreshold) : 6
       const result = props.snap && !alt ? snapWorkspace(boxes(g.points), g.ids, g.raw, threshold / g.scale) : undefined
       guides.value = result?.guides ?? []
@@ -627,7 +638,7 @@ export const WorkspaceCanvas = defineComponent({
       if (connections.active) { connections.track(e); return }
       const x = dx / g.scale, y = dy / g.scale
       if (g.id === undefined) camera.value = { ...g.view, x: g.view.x - x, y: g.view.y - y }
-      else if (!props.readOnly && g.ids.length) {
+      else if (!readonlyView.value && g.ids.length) {
         camera.value = g.view
         g.raw = { x, y }
         preview(e.altKey)
@@ -659,7 +670,7 @@ export const WorkspaceCanvas = defineComponent({
       e.preventDefault()
       const p = positions.value.get(id)!
       const { x:dx, y:dy } = direction
-      if (!props.readOnly && !connections.active) {
+      if (!readonlyView.value && !connections.active) {
         const ids = moving(id)
         if (!ids.length) return
         const step = e.shiftKey ? 40 : 10
@@ -683,7 +694,8 @@ export const WorkspaceCanvas = defineComponent({
     }
 
     return () => {
-      const { light, tokens, locale, readOnly, showEdges, showLabels } = props
+      const { light, tokens, locale, showEdges, showLabels } = props
+      const readOnly = readonlyView.value
       const data = visible.value
       const zh = locale === 'zh-CN'
       const host = { class: 'ec-surface ec-vue', 'data-readonly': String(readOnly), 'data-routing': props.routing,
@@ -692,7 +704,7 @@ export const WorkspaceCanvas = defineComponent({
       if (oversized.value || !data.nodes.length) {
         const message = oversized.value
           ? (zh ? '画布最多显示 60 个节点和 200 条关系，请先提取局部子图。' : 'Pass a subgraph of up to 60 nodes and 200 relations.')
-          : (zh ? '暂无节点。' : 'No nodes to display.')
+          : props.projection ? (zh ? '没有符合条件的节点' : 'No matching nodes') : (zh ? '暂无节点。' : 'No nodes to display.')
         return h('div', host, [h('p', { class: 'ec-status', role: 'status' }, message)])
       }
       const points = draft.value ?? positions.value

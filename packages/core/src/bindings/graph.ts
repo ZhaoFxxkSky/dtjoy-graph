@@ -3,6 +3,9 @@ import type { StrataData } from '../types.js'
 import { relationId } from '../resolve.js'
 import type { Space } from './graph-space.js'
 import { attachGraphSearch } from './graph-search.js'
+import { attachGraphFilter } from './graph-filter.js'
+import type { WorkspaceFilter } from '../workspace-filter.js'
+export { filterWorkspace, type WorkspaceFilter } from '../workspace-filter.js'
 import type { WorkspaceLocation } from '../workspace-locate.js'
 export type { WorkspaceLocation }
 
@@ -20,6 +23,11 @@ export interface GraphTransition {
   duration?: number
 }
 export interface GraphOptions {
+  /** Show the optional filter and isolation toolbar. */
+  filterable?: boolean
+  /** Controlled filter. Use null for the original workspace. */
+  filter?: WorkspaceFilter | null
+  onFilterChange?: (filter: WorkspaceFilter | null) => void
   /** Opt in to search across the entire input, including collapsed branches. */
   search?: boolean | GraphSearchOptions
   /** Selected search result or null after clearing the search. */
@@ -38,6 +46,7 @@ export interface GraphOptions {
 }
 
 export interface GraphFrame extends GraphOptions {
+  source: StrataData
   data: StrataData
   pathRelations?: readonly string[]
   collapsedIds?: readonly string[]
@@ -91,6 +100,8 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
   let live: Space | undefined
   let raw: GraphFrame
   let finder: ReturnType<typeof attachGraphSearch> | undefined
+  let toolbar: ReturnType<typeof attachGraphFilter> | undefined
+  let original: StrataView | undefined
   let result: WorkspaceLocation | undefined
   const pending = new Set<GraphMode>()
   let focusFrame = 0
@@ -137,10 +148,11 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     raw.onLocate?.(plan)
     update(raw)
   }
-  function clearSearch() {
+  function clearSearch(notify = !!result) {
     result = undefined
     pending.clear()
     finder?.reset()
+    if (notify) raw.onLocate?.(null)
   }
   function close() {
     ++ticket
@@ -174,12 +186,19 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
   function update(frame: GraphFrame) {
     const prev = latest
     raw = frame
+    const bar = frame.filterable && root.querySelector<HTMLElement>('.dg-filter')
+    if (bar) {
+      if (!toolbar) toolbar = attachGraphFilter(bar,frame)
+      else toolbar.sync(frame)
+    } else if (toolbar) {
+      toolbar.dispose()
+      toolbar = undefined
+    }
     const host = frame.search && supportsGraph(frame.data) && root.querySelector<HTMLElement>('.dg-search')
     if (host) {
       if (!finder) {
         finder = attachGraphSearch(host,frame,choose,() => {
-          clearSearch()
-          raw.onLocate?.(null)
+          clearSearch(true)
           update(raw)
         })
       }
@@ -197,7 +216,17 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     }
     latest = frame
     const replaced = prev && (prev.data !== frame.data || prev.spatialLayout !== frame.spatialLayout)
-    if (replaced) snapshot = undefined
+    let restore: StrataView | undefined
+    if (replaced) {
+      const previousView = snapshot
+      snapshot = undefined
+      if (prev.source !== frame.source || prev.spatialLayout !== frame.spatialLayout) original = undefined
+      else if (!prev.filter && frame.filter) original = live?.capture() ?? previousView
+      else if (prev.filter && !frame.filter) {
+        restore = snapshot = original
+        original = undefined
+      }
+    }
     if (frame.mode === '2d' || replaced) failed = false
     if (!supportsGraph(frame.data)) {
       close()
@@ -206,7 +235,7 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     decorate(root, frame)
     if (live) {
       try {
-        live.update(frame)
+        live.update(frame,restore)
       } catch (cause) {
         fail(cause)
       }
@@ -222,6 +251,7 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
       if (focusFrame) cancelAnimationFrame(focusFrame)
       pending.clear()
       finder?.dispose()
+      toolbar?.dispose()
       close()
     },
   }

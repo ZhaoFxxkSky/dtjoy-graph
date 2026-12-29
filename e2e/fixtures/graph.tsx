@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createApp, h, ref } from 'vue'
 import { GraphCanvas as ReactGraph, type GraphMode } from 'dtjoy-graph/react/graph'
 import { GraphCanvas as VueGraph } from 'dtjoy-graph/vue/graph'
-import type { StrataData } from 'dtjoy-graph/headless'
+import type { StrataData, WorkspaceFilter } from 'dtjoy-graph/headless'
 import 'dtjoy-graph/vue/workspace.css'
 
 const data: StrataData = {
@@ -15,6 +15,7 @@ const query = new URLSearchParams(location.search)
 const controlled = query.has('controlled')
 const fold = query.has('fold')
 const search = query.has('search')
+const filterable = query.has('filters')
 const initial = search ? ['a','c'] : []
 if (fold) {
   data.nodes.push({id:'c',label:'Payment',layer:'app',parent:'a'},
@@ -26,8 +27,12 @@ if (fold) {
     data.nodes.push({id:'orphan',layer:'db',label:'Archive'})
   }
 }
+if (filterable) {
+  for (const node of data.nodes) node.type = node.layer === 'app' ? 'service' : 'table'
+  for (const edge of data.relations) edge.type ??= 'call'
+}
 const shared = {
-  data, readOnly:false, light:true, pathIds:['a', 'b'],
+  data, filterable, readOnly:false, light:true, pathIds:['a', 'b'],
   ...(search && {search:{from:'a'}}),
   ...(fold && {layout:{mode:'tree' as const, root:'a'},routing:'smart' as const}),
   transition:{ duration: Number(query.get('ms') ?? 1200) },
@@ -38,14 +43,19 @@ function Host() {
   const [mode, change] = useState<GraphMode>('2d')
   const [closed, setClosed] = useState<string[]>(initial)
   const [ids, select] = useState<string[]>([])
+  const [filter, setFilter] = useState<WorkspaceFilter | null>(null)
   return <ReactGraph {...shared} {...fold && {collapsedIds:closed, onCollapsedChange:setClosed}}
+    {...filterable && controlled && {filter,onFilterChange:setFilter}}
     {...controlled && { mode, onModeChange: change, selectedIds: ids, onSelect: select }} />
 }
 if (query.has('vue')) {
   const mode = ref<GraphMode>('2d'), ids = ref<string[]>([])
   const closed = ref<string[]>(initial)
+  const filter = ref<WorkspaceFilter | null>(null)
   createApp({
-    render: () => h(VueGraph, { ...shared, ...fold && {
+    render: () => h(VueGraph, { ...shared,
+      ...filterable && controlled && {filter:filter.value, 'onUpdate:filter':(next:WorkspaceFilter|null) => { filter.value = next }},
+      ...fold && {
       collapsedIds:closed.value, 'onUpdate:collapsedIds':(next: string[]) => { closed.value = next },
     }, ...controlled && {
       mode: mode.value, 'onUpdate:mode': (next: GraphMode) => { mode.value = next },

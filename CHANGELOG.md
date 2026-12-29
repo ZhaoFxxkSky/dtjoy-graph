@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.35.0-alpha.0 · local preview
+
+- Enable `filterable` on GraphCanvas for a shared Vue and React toolbar. Combine node and relation filters, isolate multiple selections, and inspect their upstream or downstream neighbors in 2D and 3D.
+- Control the preview through `filter` or use `filterWorkspace` with a standalone WorkspaceCanvas via `projection`. The preview keeps the original coordinates and temporarily disables edits. Restore the original folds and camera by clearing the filter.
+
 ## 0.34.0-alpha.0 · local preview
 
 - Enable `search` on GraphCanvas in Vue and React to find nodes across collapsed branches, reveal results and focus them in either dimension. Set `search.from` to highlight a directed shortest path.

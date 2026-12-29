@@ -97,13 +97,44 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(17)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(18)
+  await expect(doc.locator('.example-tasks a[href$="guide/filtering.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/search.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/folding.html"]')).toHaveCount(1)
   for (const panel of ['layout','lock','overlap','routing','diagnostics']) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function filterGuide(page) {
+  const demo = page.locator('.filter-demo')
+  const btn = name => demo.getByRole('button',{name,exact:true})
+  const summary = demo.locator('.summary')
+  await expect(summary).toContainText('全图 · 9 个节点 · 8 条关系')
+  await btn('支付上游').click()
+  await expect(summary).toContainText('只读预览 · 3 个节点 · 2 条关系')
+  await expect(demo.locator('[data-node-id="shop"]')).toHaveCount(1)
+  await btn('下游写入').click()
+  await expect(summary).toContainText('只读预览 · 4 个节点 · 3 条关系')
+  await expect(demo.locator('[data-node-id="audit"]')).toHaveCount(1)
+  await btn('恢复全图').click()
+  await demo.locator('[data-node-id="order"]').click()
+  await btn('隔离选中').click()
+  await btn('筛选').click()
+  await demo.getByLabel('关系方向',{exact:true}).selectOption('outgoing')
+  await demo.getByLabel('跳数',{exact:true}).selectOption('2')
+  await btn('调用').click()
+  await btn('写入').click()
+  await expect(demo.locator('.dg-filter-footer')).toContainText('6 个节点 · 5 条关系')
+  await btn('应用筛选').click()
+  await expect(demo.locator('.ec-node')).toHaveCount(6)
+  await btn('恢复全图').click()
+  await expect(demo.locator('.ec-node')).toHaveCount(9)
+  const code = page.locator('.vp-code-group').filter({hasText:'onFilterChange'})
+  await expect(code.locator('pre:visible')).toContainText('v-model:filter')
+  await code.getByText('React',{exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onFilterChange')
 }
 
 export async function searchGuide(page) {

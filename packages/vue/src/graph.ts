@@ -3,12 +3,13 @@ import {
   type ComponentPublicInstance, type PropType, type PublicProps, type VNode,
 } from 'vue'
 import {
-  attachGraph, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase,
+  attachGraph, filterWorkspace, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
 import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceNodeRenderProps } from './workspace.js'
 
-export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation } from '@dtjoy-graph/core/graph'
-export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
+export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
+export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
+  'onUpdate:filter'?: GraphOptions['onFilterChange']
   'onUpdate:mode'?: (mode: GraphMode) => void
 }
 
@@ -28,13 +29,15 @@ export const GraphCanvas = defineComponent({
     collapsedIds: Array as PropType<readonly string[]>,
     'onUpdate:collapsedIds': Function as PropType<(ids:string[]) => void>,
     search: [Boolean,Object] as PropType<GraphOptions['search']>,
+    filterable: Boolean,
+    filter: Object as PropType<WorkspaceFilter | null>,
     edgeId: String,
     light: { type: Boolean, default: true },
     showEdges: { type: Boolean, default: true },
     locale: String as PropType<WorkspaceCanvasProps['locale']>,
     tokens: Object as PropType<WorkspaceCanvasProps['tokens']>,
   },
-  emits: ['update:mode', 'select', 'selectionChange', 'edge', 'graphError', 'locate'],
+  emits: ['update:mode', 'update:filter', 'filterChange', 'select', 'selectionChange', 'edge', 'graphError', 'locate'],
   setup(props, { attrs, emit, expose, slots }) {
     const root = shallowRef<HTMLElement>()
     const space = shallowRef<HTMLElement>()
@@ -42,7 +45,13 @@ export const GraphCanvas = defineComponent({
     const local = shallowRef<GraphMode>('2d')
     const phase = shallowRef<GraphPhase>('2d')
     const failed = shallowRef(false)
-    const available = computed(() => supportsGraph(props.data))
+    const localFilter = shallowRef<WorkspaceFilter | null>(null)
+    const supported = computed(() => supportsGraph(props.data))
+    const filter = computed(() => supported.value
+      ? props.filter === undefined ? props.filterable ? localFilter.value : null : props.filter : null)
+    const projection = computed(() => filter.value ? filterWorkspace(props.data,filter.value) : undefined)
+    const data = computed(() => projection.value?.data ?? props.data)
+    const available = computed(() => supportsGraph(data.value))
     const wanted = computed(() => available.value ? props.mode ?? local.value : '2d')
     const controlled = computed(() => props.selectedIds !== undefined || props.selectedId !== undefined || props.edgeId !== undefined)
     const selection = shallowRef<{ ids: string[]; edge?: string }>({ ids: [] })
@@ -67,8 +76,13 @@ export const GraphCanvas = defineComponent({
     }
     function update() {
       controller?.update({
-        mode: wanted.value, data: props.data, selectedIds: ids.value, edgeId: edgeId.value,
-        collapsedIds:props.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
+        mode: wanted.value, data:data.value, source:props.data, selectedIds: ids.value, edgeId: edgeId.value,
+        filterable:props.filterable, filter:filter.value, onFilterChange(next) {
+          if (props.filter === undefined) localFilter.value = next
+          emit('update:filter',next)
+          emit('filterChange',next)
+        },
+        collapsedIds:filter.value ? [] : props.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
         light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
         transition: props.transition, pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
@@ -123,8 +137,9 @@ export const GraphCanvas = defineComponent({
       }, mode.toUpperCase())
       return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
+        props.filterable && supported.value && h('div', {class:'dg-filter'}),
         h(WorkspaceCanvas, {
-          ...workspace, ref: canvas, data: props.data, light: props.light, locale: props.locale, tokens: props.tokens,
+          ...workspace, ref: canvas, data: props.data, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           'onUpdate:collapsedIds':props['onUpdate:collapsedIds'],
           selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
           onSelect: (id: string) => emit('select', id), onEdge: edge,

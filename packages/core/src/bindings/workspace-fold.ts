@@ -1,9 +1,18 @@
 import type { WorkspaceFold } from '../workspace-fold.js'
+import type { WorkspaceFilterResult } from '../workspace-filter.js'
 import type { WorkspacePosition } from '../workspace.js'
 
 type Positions = Map<string, WorkspacePosition>
 
-export function visiblePositions(all: Positions, fold?: WorkspaceFold) {
+export function visiblePositions(all: Positions, fold?: WorkspaceFold, projection?: WorkspaceFilterResult) {
+  if (projection) {
+    const points: Positions = new Map()
+    for (const { id } of projection.data.nodes) {
+      const point = all.get(id)
+      if (point) points.set(id,point)
+    }
+    return points
+  }
   if (!fold?.hiddenBy.size) return all
   return new Map([...all].filter(([id]) => !fold.hiddenBy.has(id)))
 }

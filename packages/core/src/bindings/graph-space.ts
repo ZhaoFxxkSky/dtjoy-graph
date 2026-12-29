@@ -13,7 +13,8 @@ interface Events {
   fail(error: unknown): void
 }
 export interface Space {
-  update(frame: GraphFrame): void
+  update(frame: GraphFrame, restore?: StrataView): void
+  capture(): StrataView
   focus(id: string): void
   reset(): void
   dispose(): void
@@ -25,7 +26,7 @@ const darkColors = ['#84acff', '#4edabf', '#b59cff', '#ffbf82']
 // A nested field normally shares its parent's compact label cluster. Give
 // searchable nodes their own positions so the camera can frame them separately.
 function projectBranches(frame: GraphFrame) {
-  return !!frame.search && !frame.spatialLayout && frame.data.nodes.some(n => n.parent !== undefined)
+  return !!(frame.search || frame.filter) && !frame.spatialLayout && frame.data.nodes.some(n => n.parent !== undefined)
 }
 
 /** Loaded only for the first spatial request. Layout is synchronous for workspace-sized graphs. */
@@ -105,7 +106,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
       rig.idleRotate = false
     }
     function sync() {
-      selected = new Set(frame.edgeId === undefined ? frame.selectedIds : [])
+      selected = new Set(frame.edgeId === undefined ? frame.selectedIds.filter(id => frame.data.nodes.some(node => node.id === id)) : [])
       ranks = new Map(frame.pathIds?.map((id, i) => [id, i]))
       route = frame.pathRelations && new Set(frame.pathRelations)
       const id = selected.values().next().value ?? null
@@ -130,7 +131,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
           project = flight(rig.camera, rig.controls.target)
         }
         if (!points || width !== renderer.width || height !== renderer.height) {
-          points = cardCenters(root)
+          points = cardCenters(root,space)
           width = renderer.width
           height = renderer.height
         }
@@ -167,9 +168,10 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
       sync()
     })
     return {
+      capture: () => renderer.projectFrame && endView ? endView : engine.view,
       reset() { if (!renderer.projectFrame) engine.shot('overview') },
       focus(id) { if (!renderer.projectFrame) engine.fitNodes([id]) },
-      update(next) {
+      update(next,restore) {
         const prev = frame
         frame = next
         if (prev.light !== next.light) engine.setTheme(next.light ? LIGHT : DARK)
@@ -181,6 +183,8 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
           folds = closed
           if (rebound || projectBranches(next)) bindData()
           engine.setExpanded(expanded())
+          if (restore) engine.setView({ ...restore, expanded:expanded() })
+          else if (rebound && (prev.filter || next.filter)) engine.shot('overview',{duration:0})
           if (renderer.projectFrame) start()
         }
         sync()

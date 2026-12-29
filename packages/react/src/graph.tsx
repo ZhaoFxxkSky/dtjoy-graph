@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  attachGraph, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase,
+  attachGraph, filterWorkspace, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
 import { WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps } from './workspace.js'
 
-export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation } from '@dtjoy-graph/core/graph'
-export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
+export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
+export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
 }
@@ -13,7 +13,7 @@ export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps) {
   const { mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
-    className, style, handleRef, search, onLocate, ...workspace } = props
+    className, style, handleRef, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
   const bind = useCallback((value: WorkspaceCanvasHandle | null) => {
     canvas.current = value
@@ -31,7 +31,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const selectedIds = controlled ? props.selectedIds ?? [] : selection.ids
   const edgeId = controlled ? props.edgeId : selection.edge
   const text = graphText(props.locale)
-  const available = supportsGraph(props.data)
+  const [localFilter, setFilter] = useState<WorkspaceFilter | null>(null)
+  const supported = supportsGraph(props.data)
+  const filter = supported ? controlledFilter === undefined ? filterable ? localFilter : null : controlledFilter : null
+  const filterKey = JSON.stringify(filter)
+  const projection = useMemo(() => filter ? filterWorkspace(props.data,filter) : undefined, [props.data,filterKey])
+  const data = projection?.data ?? props.data
+  const available = supportsGraph(data)
   const wanted = available ? mode ?? local : '2d'
 
   function choose(next: GraphMode) {
@@ -77,15 +83,20 @@ export function GraphCanvas(props: GraphCanvasProps) {
   }, [])
   useEffect(() => {
     controller.current?.update({
-      mode: wanted, data: props.data, selectedIds, edgeId, light: props.light ?? false,
-      collapsedIds:props.collapsedIds, search, onLocate,
+      mode: wanted, data, source:props.data, selectedIds, edgeId, light: props.light ?? false,
+      filterable, filter, onFilterChange(next) {
+        if (controlledFilter === undefined) setFilter(next)
+        onFilterChange?.(next)
+      },
+      collapsedIds:filter ? [] : props.collapsedIds, search, onLocate,
       locale: props.locale, layerColors: props.tokens?.layerColors, transition, pathIds, spatialLayout,
     })
   })
 
   return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
     style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
-    <WorkspaceCanvas {...workspace} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
+    {filterable && supported && <div className="dg-filter" />}
+    <WorkspaceCanvas {...workspace} projection={projection} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
     <div className="dg-space" ref={space} />
     {search && available && <div className="dg-search" />}
     {!hideModeControls && <div className="dg-modes" role="group" aria-label={text.group}>

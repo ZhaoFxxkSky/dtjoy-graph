@@ -73,6 +73,9 @@ export function Diagram({ data }: { data: StrataData }) {
 | `pathIds` | 按顺序传入节点 ID，同时标出路径节点与相邻节点间的正向连线。平行边会一起高亮。 |
 | `search` | 默认关闭。传 `true` 启用[搜索与定位](/guide/search.md)，或传 `{ from?: string, fuzzy?: boolean }` 指定路径起点和是否接受间隔匹配。 |
 | `@locate` / `onLocate` | 选中搜索结果时收到 `WorkspaceLocation`，包含 `id`、`expandedIds`、`collapsedIds` 和有向最短路径 `path`。清除搜索时收到 `null`，恢复 `pathIds`。 |
+| `filterable` | 默认关闭。开启后显示[筛选与隔离工具栏](/guide/filtering.md)，支持选区隔离和一键恢复。 |
+| `filter` | 传 `WorkspaceFilter` 进入只读预览，传 `null` 恢复。省略时由内置工具栏管理。也可以不显示工具栏，只用外部按钮控制。 |
+| `v-model:filter` / `onFilterChange` | 接收下一组条件或 `null`。Vue 也可以用 `@filter-change` 监听工具栏操作。 |
 | `spatialLayout` | 可选的三维布局函数，类型为 `LayoutProvider`。上例的 `serviceLayout` 用它指定各层上的落点。 |
 | `hideModeControls` | 隐藏内置切换和重置视角按钮，适合由外部工具栏控制模式。 |
 | `@graph-error` / `onGraphError` | 加载失败、数据无法渲染或 WebGL 上下文丢失时收到原因。组件保留二维工作区并请求切回 `'2d'`。 |
