@@ -76,3 +76,14 @@
 @media(max-width:900px) {
   .vp-doc table { max-width:100% }
 }
+
+.dt-cases .VPDoc .container { max-width:1224px }
+.dt-cases .VPDoc .content { min-width:0 }
+.dt-cases .vp-doc>div>p { max-width:80ch }
+@media(min-width:960px) and (max-width:1350px) {
+  .dt-cases .VPDoc { padding-inline:24px }
+  .dt-cases .VPDoc .content { padding-inline:0 }
+}
+@media(max-width:640px) {
+  .dt-cases .case-board { margin-inline:-12px }
+}

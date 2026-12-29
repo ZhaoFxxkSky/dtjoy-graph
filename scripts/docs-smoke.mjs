@@ -96,6 +96,13 @@ try {
   const source = page.locator('.vp-doc details').first()
   await source.locator('summary').click()
   await expect(source.locator('pre').first()).toBeVisible()
+  await page.goto(origin + base + 'examples/analysis.html')
+  const scene = page.locator('.scene-switch')
+  await scene.getByRole('button', {name:'3D 分层'}).click()
+  await expect(scene.getByRole('alert')).toContainText('WebGL')
+  await expect(scene.getByRole('button', {name:'2D 拓扑'})).toHaveAttribute('aria-pressed','true')
+  await page.locator('.case-stage [data-node-id="price"]').click()
+  await expect(page.locator('.case-focus')).toContainText('计价服务')
   assert.deepEqual(errors, [], 'WebGL fallback')
   console.log('Documentation smoke checks passed at desktop and mobile widths, including WebGL fallback')
 } finally {

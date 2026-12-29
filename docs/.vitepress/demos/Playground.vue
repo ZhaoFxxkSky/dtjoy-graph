@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useTemplateLibrary } from './playground-library'
-import type { WorkspacePortSelection } from 'dtjoy-graph/headless'
+import type { LayoutProvider } from 'dtjoy-graph'
+import { layoutStrata, type WorkspacePortSelection } from 'dtjoy-graph/headless'
 import { connectionRulesFor, type ConnectionMode } from './playground-code'
 import { withBase } from 'vitepress'
 import { WorkspaceCanvas, workspaceTokens } from 'dtjoy-graph/vue/workspace'
@@ -9,6 +10,7 @@ import 'dtjoy-graph/vue/workspace.css'
 import { presets } from './playground-data'
 import { usePlayground } from './playground-state'
 import { useEditorView } from './playground-view'
+import SceneSwitch from './SceneSwitch.vue'
 import PlayImage from './PlayImage.vue'
 import PlayShow from './PlayShow.vue'
 import PlayFrames from './PlayFrames.vue'
@@ -63,6 +65,35 @@ const inspector = ref<InstanceType<typeof PlayInspector>>()
 const arrange = ref<InstanceType<typeof PlayArrange>>()
 const overlap = ref<InstanceType<typeof PlayOverlap>>()
 const stage = ref<HTMLElement>()
+const spatial = ref(false)
+const scene = ref<InstanceType<typeof SceneSwitch>>()
+// Preserve each layer's ordering in the 2D workspace. A vertical column opens into a horizontal row.
+const spatialLayout: LayoutProvider = (data, defaults) => {
+  const positions = canvas.value?.getPositions()
+  if (!positions?.size) return
+  const layout = layoutStrata(data, defaults)
+  for (const [layer, radius] of layout.radii.entries()) {
+    const row = [...layout.nodes.values()].filter(n => n.layer === layer && positions.has(n.id))
+    if (row.length < 2) continue
+    const xs = row.map(n => positions.get(n.id)!.x)
+    const ys = row.map(n => positions.get(n.id)!.y)
+    const left = Math.min(...xs), top = Math.min(...ys)
+    const w = Math.max(...xs)-left, h = Math.max(...ys)-top
+    if (!w && !h) continue
+    const scale = 1.36 * radius / Math.hypot(w,h)
+    row.forEach((n,i) => {
+      const dx = (xs[i] - left - w/2) * scale
+      const dy = (ys[i] - top - h/2) * scale
+      n.x = w >= h ? dx : dy
+      n.z = (w >= h ? dy : dx) * .65
+    })
+  }
+  return layout
+}
+function openFlat(tool:'image'|'show') {
+  scene.value?.exit()
+  nextTick(() => tool==='image' ? image.value?.open(stage.value) : show.value?.open())
+}
 const emptyPoints = new Map()
 const layouts = [['layered','分层'],['radial','环形'],['grid','网格']] as const
 const themes = [
@@ -120,6 +151,10 @@ function shortcut(e: KeyboardEvent) {
   if (e.isComposing || e.defaultPrevented || e.altKey || !(e.target instanceof Element) ||
     e.target.closest('dialog,input,textarea,select,[contenteditable]') ||
     (e.currentTarget as HTMLElement).querySelector('dialog[open]')) return
+  if (spatial.value && stage.value?.contains(e.target)) {
+    if (e.key==='Escape' && !expanded.value) scene.value?.exit()
+    return
+  }
   const key = e.key.toLowerCase()
   const mod = e.metaKey || e.ctrlKey
   const item = current.value.ids.length || current.value.edge !== undefined
@@ -164,7 +199,7 @@ function shortcut(e: KeyboardEvent) {
 <template>
   <main ref="root" class="dt-play" :class="{'pg-expanded':expanded}" @keydown="shortcut" @dragover="files?.drag($event)" @drop="files?.drag($event)">
     <PlayFiles ref="files" :frame="current" :initial="initial" @open="openWorkspace" @name="nameWorkspace"
-      @image="image?.open(stage)" @data="dialog?.open('data')" @code="dialog?.open('code')" />
+      @image="openFlat('image')" @data="dialog?.open('data')" @code="dialog?.open('code')" />
 
     <div class="pg-workbench">
       <section class="pg-preview" aria-label="画布预览">
@@ -195,28 +230,30 @@ function shortcut(e: KeyboardEvent) {
           </div>
         </div>
         <div ref="stage" class="pg-stage" tabindex="-1" @pointerdown.self="message=''"
-          :class="{ 'pg-receiving': palette?.dragging }" @dragover="palette?.drag($event)" @drop="palette?.drag($event)">
-          <WorkspaceCanvas ref="canvas" :minimap="minimap" locale="zh-CN" :data="graph" :positions="current.points ?? emptyPoints" :node-styles="current.styles"
+          :class="{ 'pg-receiving': palette?.dragging && !spatial, spatial }" @dragover="!spatial && palette?.drag($event)" @drop="!spatial && palette?.drag($event)">
+          <WorkspaceCanvas ref="canvas" :inert="spatial" :minimap="minimap" locale="zh-CN" :data="graph" :positions="current.points ?? emptyPoints" :node-styles="current.styles"
             :on-connect="options.editable && options.showEdges ? connect : undefined" :connection-rules="rules"
             :frames="current.frames" :edge-styles="current.edgeStyles" :locked-ids="current.lockedIds"
             :layout="{ mode:options.mode, direction:options.direction }" :routing="options.routing"
             :tokens="tokens" :light="options.light" :read-only="!options.editable" :snap="options.snap"
             :show-edges="options.showEdges" :show-labels="options.showLabels" :selected-ids="current.ids" :edge-id="current.edge"
             @selection-change="select" @edge="select([], $event)" @positions="setPositions" @menu="menu" />
+          <SceneSwitch ref="scene" :data="graph" :layout="spatialLayout" :selected="current.ids[0]" :light="options.light"
+            @active="spatial=$event" @select="select([$event])" />
         </div>
         <div v-if="message" class="pg-alert" role="alert">{{ message }}<button aria-label="收起提示" @click="message=''"><PlayIcon name="close" /></button></div>
         <div class="pg-status">
           <span role="status" :title="selection"><i :style="{ background:tokens.accent }" />{{ selection }}</span>
           <span class="pg-counts">{{ graph.nodes.length }} 个节点 <b>·</b> {{ graph.relations.length }} 条关系</span>
           <div class="pg-view-tools" role="group" aria-label="画布视图">
-            <button aria-label="小地图" title="切换小地图 (M)" :aria-pressed="minimap" @click="minimap=!minimap">
+            <button v-if="!spatial" aria-label="小地图" title="切换小地图 (M)" :aria-pressed="minimap" @click="minimap=!minimap">
               <PlayIcon name="map" /><span>小地图</span>
             </button>
             <button class="pg-expand" :aria-label="expanded?'退出全屏':'全屏编辑'" :title="expanded?'退出全屏 (Esc)': '全屏编辑 (F)'"
               :aria-pressed="expanded" @click="toggle">
               <PlayIcon :name="expanded?'shrink':'fullscreen'" /><span>{{ expanded?'退出全屏':'全屏' }}</span>
             </button>
-            <button aria-label="开始演示" title="开始演示 (P)" @click="show?.open()">
+            <button aria-label="开始演示" title="开始演示 (P)" @click="openFlat('show')">
               <PlayIcon name="present" /><span>演示</span>
             </button>
           </div>
@@ -300,7 +337,8 @@ function shortcut(e: KeyboardEvent) {
       </aside>
     </div>
     <footer class="pg-hints" v-if="!expanded">
-      <p>{{ options.editable ? (options.showEdges ? '从节点右侧圆点拖到目标节点即可连线。' : '开启显示连线后可从节点拖出连线。') + '按住 Shift 多选，按 ? 查看快捷键。' : '当前画布为只读模式，仍可点选节点和平移画布。' }}按 Ctrl / ⌘ S 下载工作区。</p>
+      <p v-if="spatial">3D 预览与 2D 共用图数据。点选节点查看属性，切回 2D 可继续排版。图片、演示和导出源码使用二维画布。</p>
+      <p v-else>{{ options.editable ? (options.showEdges ? '从节点右侧圆点拖到目标节点即可连线。' : '开启显示连线后可从节点拖出连线。') + '按住 Shift 多选，按 ? 查看快捷键。' : '当前画布为只读模式，仍可点选节点和平移画布。' }}按 Ctrl / ⌘ S 下载工作区。</p>
       <a :href="withBase('/guide/installation.html')" target="_blank" rel="noopener">安装组件 <PlayIcon name="arrow" /></a>
     </footer>
     <div v-else class="pg-expanded-info">
@@ -321,6 +359,10 @@ function shortcut(e: KeyboardEvent) {
 .dt-play .pg-config-head { padding-inline:14px; gap:6px }
 .dt-play .pg-config .pg-panel-tabs { gap:12px }
 .dt-play .pg-config-head > button svg { display:none }
+.pg-stage { isolation:isolate }
+.pg-stage>.ec-surface { transition:opacity .34s ease,transform .44s cubic-bezier(.22,.65,.25,1) }
+.pg-stage.spatial>.ec-surface { opacity:0; transform:perspective(900px) rotateX(14deg) scale(.93); pointer-events:none }
+@media(prefers-reduced-motion:reduce) { .pg-stage>.ec-surface { transition:none } }
 .pg-stage.pg-receiving::after {
   content:''; position:absolute; inset:5px; border-radius:10px;
   border:2px dashed var(--pg-accent); pointer-events:none;

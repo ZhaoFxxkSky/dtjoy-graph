@@ -1,56 +1,81 @@
 ---
 title: 示例中心
-description: 在文档内试用局部拓扑、全图导航、三维分层、路径分析与并发保存。
+aside: false
+pageClass: dt-cases
+description: 在同一张订单履约图上切换二维拓扑与三维分层，验证数据表变更影响和多人编辑，再试用节点编辑、连线和导出示例。
 ---
 
 <script setup>
+import { ref } from 'vue'
 import { withBase } from 'vitepress'
+import AnalysisDemo from '../.vitepress/demos/AnalysisDemo.vue'
+import SyncDemo from '../.vitepress/demos/SyncDemo.vue'
+
+const scenario = ref('analysis')
+const filter = ref('全部')
+const groups = [
+  { name:'数据与节点', items:[
+    ['导入校验','panel=diagnostics','点击错误路径，修复两处 JSON 字段','定位问题','/guide/import-checks.html'],
+    ['节点素材库','panel=palette','选择图层，添加网关或缓存','节点模板','/guide/node-palette.html'],
+    ['节点设计','panel=node','修改支付服务的外形和图标','节点插槽','/components/canvas.html#节点插槽'],
+    ['业务卡片','panel=business','把告警改为正常，调整延迟指标','字段映射','/guide/business-cards.html'],
+  ] },
+  { name:'排列与布局', items:[
+    ['基准对齐','panel=align','保持支付服务不动，排齐三张卡片','对齐与分布','/guide/arrange.html'],
+    ['位置锁定','panel=lock','拖动选区，观察哪些节点留在原位','位置锁','/components/canvas.html#锁定节点位置'],
+    ['整理重叠','panel=overlap','比较全图和仅选中节点的整理结果','预览与应用','/guide/arrange.html#整理重叠节点'],
+  ] },
+  { name:'连线与分组', items:[
+    ['无环连线','panel=connections','尝试让支付服务连回收银台','校验规则','/guide/connections.html'],
+    ['多端口改接','panel=ports','区分支付和退款路径，修改端口','命名端口','/guide/ports.html'],
+    ['智能避障','panel=routing','模拟端口遮挡，恢复受阻路线','路线报告','/components/canvas.html#智能避障'],
+    ['流动动画','panel=edge','改变支付连线的方向提示和流速','连线样式','/guide/canvas-design.html'],
+    ['分组框','panel=frames','拖动框标题，一起移动组内节点','分组与复制','/guide/canvas-design.html#把交易入口放进一个框'],
+  ] },
+  { name:'导出与演示', items:[
+    ['小地图与导出','panel=edge&map=1','拖动视窗，下载透明背景的 PNG','图片导出','/guide/sharing.html#下载-png-或-svg'],
+    ['交易演示','panel=edge&mode=present','用方向键切换节点，或自动播放','演示模式','/guide/sharing.html#逐个节点演示'],
+  ] },
+]
 </script>
 
 # 示例中心
 
-想看组件源码，先打开[局部画布](/components/canvas.md)、[全图总览](/components/overview.md)或[三维分层](/components/strata.md)。想直接动手，选择下方任务，配置器会打开对应的示例数据和面板。
+<div class="examples-lead">
+  <div class="example-filters" role="group" aria-label="业务场景">
+    <button :aria-pressed="scenario==='analysis'" @click="scenario='analysis'">变更影响分析</button>
+    <button :aria-pressed="scenario==='sync'" @click="scenario='sync'">多人冲突合并</button>
+  </div>
+  <a :href="withBase('/examples/'+scenario+'.html')">查看接入说明 →</a>
+</div>
+
+<p>{{ scenario==='analysis' ? '库存表要改字段，哪些业务会受影响？点选图中的调用方，切换 2D 和 3D 追踪同一条路径。' : '两人同时修改了订单服务。对比版本，逐项选择名称和团队，核对合并后的超时上限。' }}</p>
+
+<ClientOnly>
+  <KeepAlive>
+    <component :is="scenario==='analysis' ? AnalysisDemo : SyncDemo" />
+  </KeepAlive>
+</ClientOnly>
 
 ## 交互示例
 
-### 数据与节点
-
-| 打开示例 | 操作 | 接入说明 |
-| --- | --- | --- |
-| [导入校验](/playground.md?panel=diagnostics) | 点击错误路径，修复两处 JSON 字段 | [定位问题](/guide/import-checks.md) |
-| [节点素材库](/playground.md?panel=palette) | 选择图层，添加网关或缓存 | [节点模板](/guide/node-palette.md) |
-| [节点设计](/playground.md?panel=node) | 修改支付服务的外形和图标 | [节点插槽](/components/canvas.md#节点插槽) |
-| [业务卡片](/playground.md?panel=business) | 把告警改为正常，调整延迟指标 | [字段映射](/guide/business-cards.md) |
-
-### 排列与布局
-
-| 打开示例 | 操作 | 接入说明 |
-| --- | --- | --- |
-| [基准对齐](/playground.md?panel=align) | 保持支付服务不动，排齐三张卡片 | [对齐与分布](/guide/arrange.md) |
-| [位置锁定](/playground.md?panel=lock) | 拖动选区，观察哪些节点留在原位 | [位置锁](/components/canvas.md#锁定节点位置) |
-| [整理重叠](/playground.md?panel=overlap) | 比较全图和仅选中节点的整理结果 | [预览与应用](/guide/arrange.md#整理重叠节点) |
-
-### 连线与分组
-
-| 打开示例 | 操作 | 接入说明 |
-| --- | --- | --- |
-| [无环连线](/playground.md?panel=connections) | 尝试让支付服务连回收银台 | [校验规则](/guide/connections.md) |
-| [多端口改接](/playground.md?panel=ports) | 区分支付和退款路径，修改端口 | [命名端口](/guide/ports.md) |
-| [智能避障](/playground.md?panel=routing) | 模拟端口遮挡，恢复受阻路线 | [路线报告](/components/canvas.md#智能避障) |
-| [流动动画](/playground.md?panel=edge) | 改变支付连线的方向提示和流速 | [连线样式](/guide/canvas-design.md) |
-| [分组框](/playground.md?panel=frames) | 拖动框标题，一起移动组内节点 | [分组与复制](/guide/canvas-design.md#把交易入口放进一个框) |
-
-### 导出与演示
-
-| 打开示例 | 操作 | 接入说明 |
-| --- | --- | --- |
-| [小地图与导出](/playground.md?panel=edge&map=1) | 拖动视窗，下载透明背景的 PNG | [图片导出](/guide/sharing.md#下载-png-或-svg) |
-| [交易演示](/playground.md?panel=edge&mode=present) | 用方向键切换节点，或自动播放 | [演示模式](/guide/sharing.md#逐个节点演示) |
+<div class="example-filters" role="group" aria-label="按功能筛选">
+  <button v-for="category in ['全部',...groups.map(g=>g.name)]" :key="category"
+    :aria-pressed="filter===category" @click="filter=category">{{ category }}</button>
+</div>
+<div class="example-tasks">
+  <template v-for="group in groups" :key="group.name">
+    <article v-for="[title,query,action,doc,href] in group.items" :key="query"
+      v-show="filter==='全部'||filter===group.name">
+      <a :href="withBase('/playground.html?'+query)"><strong>{{ title }} <span aria-hidden="true">→</span></strong>{{ action }}</a>
+      <a :href="withBase(href)">{{ doc }}</a>
+    </article>
+  </template>
+</div>
 
 ## 分析与协作
 
-- [最短路径与影响分析](/examples/analysis.md)　沿路径查看调用链，反向查找受影响的服务。
-- [多人编辑与冲突合并](/examples/sync.md)　选择要保留的名称与团队，把两份草稿合并为新版本。
+[最短路径与影响分析](/examples/analysis.md) · [多人编辑与冲突合并](/examples/sync.md) · [局部画布](/components/canvas.md) · [全图总览](/components/overview.md) · [三维分层](/components/strata.md)
 
 ## 完整应用
 
@@ -88,7 +113,19 @@ pnpm -C examples/workspace server
 在两个标签页中打开终端打印的地址，选择版本同步示例。先在一个标签页保存，再在另一个标签页提交不同的修改，查看冲突处理流程。服务默认使用本机 5274 端口，仅供本地演示。
 
 <style scoped>
-.dt-showcase { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px; margin-top:18px }
+.examples-lead,.example-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.examples-lead { justify-content:space-between; margin-top:20px; font-size:14px }
+.example-filters button { border-radius:8px; padding:6px 13px; font-size:14px; font-weight:550; color:var(--vp-c-text-2); background:var(--vp-c-bg-soft) }
+.example-filters button:hover { color:var(--vp-c-brand-1) }
+.example-filters button[aria-pressed=true] { background:var(--vp-c-brand-3); color:white }
+.example-tasks,.dt-showcase { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:12px; margin-top:18px }
+.example-tasks article { border:1px solid var(--vp-c-divider); border-radius:12px; display:grid; gap:12px; padding:16px 18px }
+.example-tasks article:hover { border-color:var(--vp-c-brand-1) }
+.example-tasks a:first-child { text-decoration:none; color:var(--vp-c-text-2); font-size:14px; line-height:1.65 }
+.example-tasks strong { display:block; margin-bottom:4px; font-size:16px; color:var(--vp-c-text-1) }
+.example-tasks span { float:right; color:var(--vp-c-brand-1) }
+.example-tasks a:last-child { font-size:13px; width:fit-content; align-self:end }
+@media(max-width:600px) { .example-filters button { font-size:13px; padding:6px 9px } }
 .dt-showcase a { display:block; border:1px solid var(--vp-c-divider); border-radius:12px; padding:18px; text-decoration:none; color:var(--vp-c-text-1) }
 .dt-showcase a:hover { color:var(--vp-c-brand-1); border-color:var(--vp-c-brand-1) }
 .dt-showcase small { display:block; margin-top:5px; font-size:13px; color:var(--vp-c-text-2); line-height:1.7 }

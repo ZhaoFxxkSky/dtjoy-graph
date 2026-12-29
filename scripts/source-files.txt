@@ -61,6 +61,7 @@ demo/vite.config.ts
 docs/.vitepress/config.mts
 docs/.vitepress/demos/AnalysisDemo.vue
 docs/.vitepress/demos/CanvasDemo.vue
+docs/.vitepress/demos/CommerceGraph.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/OverviewDemo.vue
 docs/.vitepress/demos/PlayArrange.vue
@@ -85,9 +86,12 @@ docs/.vitepress/demos/PlayShow.vue
 docs/.vitepress/demos/PlayTemplateDialog.vue
 docs/.vitepress/demos/Playground.vue
 docs/.vitepress/demos/QuickStart.vue
+docs/.vitepress/demos/SceneSwitch.vue
 docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
+docs/.vitepress/demos/cases.css
+docs/.vitepress/demos/commerce.ts
 docs/.vitepress/demos/json-location.ts
 docs/.vitepress/demos/playground-arrange.ts
 docs/.vitepress/demos/playground-business.ts

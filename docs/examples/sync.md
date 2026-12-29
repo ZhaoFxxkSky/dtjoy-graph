@@ -1,4 +1,6 @@
 ---
+aside: false
+pageClass: dt-cases
 title: 多人编辑与冲突合并
 description: 使用 dtjoy-graph 的工作区同步与三方合并 API，在浏览器里复现两人编辑同一节点、处理冲突和保存新版本。
 ---
@@ -17,9 +19,13 @@ A 和 B 同时打开订单服务的工作区。两人都改了服务名称和负
 
 ## 试一试
 
+先在图上切换原始版本、草稿 A 和共享版本，比较订单服务的名称、负责人和超时设置。切换 **2D / 3D** 不会丢失当前版本和合并选择。
+
 1. 服务名称选 A 的「订单中心」，负责团队选 B 的「平台组」。只选一项时仍无法保存。
 2. 查看合并预览，确认超时时间是 3 秒，重试次数是 2 次。可以随时改变上面的选择。
 3. 点击「确认合并并保存」，共享版本从 `v2` 更新为 `v3`。点击「重新演示」可以尝试另一组选择。
+
+累计超时上限按「单次超时 ×（1 + 重试次数）」估算，假设每次都超时且没有退避等待。本例把 1 秒改成 3 秒，又新增两次重试，合并后累计上限会升到 9 秒。
 
 示例在浏览器内创建两个独立的 `createWorkspaceSync` 实例，共用一份内存存储。页面打开时会自动执行两次保存，复现真实的版本检查流程。数据仅存在于当前演示中，刷新页面即重置。
 
@@ -50,13 +56,69 @@ export function preview(state: WorkspaceSyncState, choices = new Map<string, 'lo
 
 `sync.resolve(result.workspace)` 将远端版本设为新基线，把合并结果放进本地草稿。接着调用 `await sync.save()`，从 `sync.snapshot()` 检查结果。状态为 `ready` 且 `dirty` 为假时，本地内容已和存储一致。如果有其他人在此期间提交，版本检查会再次生效。
 
-## 完整 Vue 源码
+## 在界面中复核冲突
 
-下面的单文件组件包含演示数据、内存存储、两个客户端和冲突选择界面。接入后端时，可将内存存储替换为 `createHttpWorkspaceStorage(url)`。服务端需在同一次原子操作中检查版本并保存内容。
+把上面的 `preview` 函数保存为 `preview.ts`。以下组件接收当前冲突快照，只有所有字段都已选好且合并有效时才能提交。出现新冲突时，在父组件用新的版本号作为 `key` 重建复核表单。
 
-::: details 查看 SyncDemo.vue
-<<< @/.vitepress/demos/SyncDemo.vue
+::: code-group
+
+```vue [Vue]
+<script setup lang="ts">
+import { computed, shallowRef } from 'vue'
+import type { GraphWorkspace, WorkspaceSyncState } from 'dtjoy-graph/headless'
+import { preview } from './preview'
+
+const props = defineProps<{ state: WorkspaceSyncState }>()
+const emit = defineEmits<{ confirm: [value: GraphWorkspace] }>()
+const choices = shallowRef(new Map<string, 'local' | 'remote'>())
+const result = computed(() => preview(props.state, choices.value))
+function pick(key: string, side: 'local' | 'remote') {
+  choices.value = new Map(choices.value).set(key, side)
+}
+</script>
+
+<template>
+  <div v-for="c in result?.conflicts" :key="c.key">
+    {{ c.field }}
+    <button :aria-pressed="choices.get(c.key)==='local'"
+      @click="pick(c.key, 'local')">{{ c.local }}</button>
+    <button :aria-pressed="choices.get(c.key)==='remote'"
+      @click="pick(c.key, 'remote')">{{ c.remote }}</button>
+  </div>
+  <button :disabled="!result?.workspace"
+    @click="result?.workspace && emit('confirm', result.workspace)">确认合并</button>
+</template>
+```
+
+```tsx [React]
+import { useState } from 'react'
+import type { GraphWorkspace, WorkspaceSyncState } from 'dtjoy-graph/headless'
+import { preview } from './preview'
+
+type Props = { state: WorkspaceSyncState; onConfirm: (value: GraphWorkspace) => void }
+
+export function Review({ state, onConfirm }: Props) {
+  const [choices, setChoices] = useState(new Map<string, 'local' | 'remote'>())
+  const result = preview(state, choices)
+  return <>
+    {result?.conflicts.map(c => <div key={c.key}>
+      {c.field}
+      {(['local', 'remote'] as const).map(side =>
+        <button key={side} aria-pressed={choices.get(c.key) === side}
+          onClick={() => setChoices(new Map(choices).set(c.key, side))}>
+          {String(c[side])}
+        </button>
+      )}
+    </div>)}
+    <button disabled={!result?.workspace}
+      onClick={() => result?.workspace && onConfirm(result.workspace)}>确认合并</button>
+  </>
+}
+```
+
 :::
+
+父组件监听确认事件后调用 `resolve` 和 `save`。本例模拟两个客户端，实际接入后端时可用 `createHttpWorkspaceStorage(url)` 替换内存存储。
 
 ## 相关参考
 

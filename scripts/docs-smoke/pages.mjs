@@ -21,8 +21,34 @@ export async function choosing(page) {
   await expect(code.locator('pre:visible')).toContainText('dtjoy-graph/react/workspace')
 }
 
+export async function switchScene(demo, in3D) {
+  const stage = demo.locator('.scene-switch')
+  const flat = demo.locator('.ec-surface')
+  await expect(stage.locator('canvas')).toHaveCount(0)
+  await stage.getByRole('button', {name:'3D 分层'}).click()
+  await expect(stage.locator('.scene-orbit, .scene-note[role="alert"]')).toBeVisible({timeout:12000})
+  if (await stage.locator('.scene-orbit').isVisible()) {
+    await expect(stage.locator('canvas').first()).toBeVisible()
+    await expect(flat).toHaveAttribute('inert','')
+    await in3D?.()
+    await stage.getByRole('button', {name:'2D 拓扑'}).click()
+    await expect(stage.locator('canvas')).toHaveCount(0)
+  } else {
+    await expect(stage.getByRole('alert')).toContainText('WebGL')
+  }
+  await expect(stage.getByRole('button', {name:'2D 拓扑'})).toHaveAttribute('aria-pressed','true')
+  await expect(flat).not.toHaveAttribute('inert','')
+}
+
 export async function exampleIndex(page) {
   const doc = page.locator('.vp-doc')
+  await expect(doc.locator('.analysis-demo .ec-node')).toHaveCount(7)
+  await doc.getByRole('button',{name:'多人冲突合并'}).click()
+  await expect(doc.locator('.sync-demo .ec-node')).toHaveCount(7)
+  await doc.getByRole('button',{name:'排列与布局'}).click()
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(3)
+  await doc.getByRole('button',{name:'全部',exact:true}).click()
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(14)
   for (const panel of ['lock','overlap','routing','diagnostics']) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
@@ -92,8 +118,13 @@ export async function overview(page) {
 
 export async function analysis(page) {
   const demo = page.locator('.analysis-demo')
-  const result = demo.getByRole('status')
-  await demo.getByRole('button', { name: /商家后台/ }).click()
+  const result = demo.locator('.path-result')
+  await demo.locator('.hits').getByRole('button', { name: /商家后台/ }).click()
+  await switchScene(demo, async () => {
+    await expect(result).toContainText('商家后台 → 订单服务 → 库存服务 → 库存表')
+    await expect(demo.locator('.case-focus')).toContainText('商家后台')
+  })
+  await expect(demo.locator('[data-node-id="admin"]')).toHaveAttribute('aria-pressed','true')
   await expect(result).toContainText('商家后台 → 订单服务 → 库存服务 → 库存表')
   await demo.getByLabel('影响分析的最大跳数').selectOption('1')
   await expect(demo.locator('.hits button')).toHaveCount(1)
@@ -107,7 +138,14 @@ export async function analysis(page) {
 export async function sync(page) {
   const demo = page.locator('.sync-demo')
   const save = demo.getByRole('button', { name: '确认合并并保存' })
+  await demo.getByRole('button',{name:'原始 v1'}).click()
+  await expect(demo.locator('.case-stats')).toContainText('累计超时上限1 秒')
+  await demo.getByRole('button',{name:'共享 v2'}).click()
+  await expect(demo.locator('.case-focus')).toContainText('订单管理')
   await demo.getByRole('button', { name: /订单中心/ }).click()
+  await expect(demo.locator('.case-stats')).toContainText('累计超时上限9 秒')
+  await switchScene(demo)
+  await expect(demo.locator('.case-focus')).toContainText('订单中心')
   await expect(save).toBeDisabled()
   await demo.getByRole('button', { name: /平台组/ }).click()
   const summary = demo.locator('.summary')
@@ -116,5 +154,5 @@ export async function sync(page) {
   await expect(summary).toContainText('v3 已保存 · 订单中心 · 平台组')
   await expect(summary).toContainText('超时设置 3 秒 · B 的重试设置 2 次')
   await demo.getByRole('button', { name: '重新演示' }).click()
-  await expect(demo.getByRole('status')).toContainText('还需选择 2 项')
+  await expect(demo.locator('.case-panel').getByRole('status')).toContainText('还需选择 2 项')
 }

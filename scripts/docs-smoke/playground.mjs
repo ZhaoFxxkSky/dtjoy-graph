@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
+import { switchScene } from './pages.mjs'
 import { workspaceFiles } from './files.mjs'
 import { design } from './design.mjs'
 import { sharing } from './sharing.mjs'
@@ -38,6 +39,8 @@ export async function playground(page) {
   await card.press('ArrowDown')
   const moved = await card.getAttribute('transform')
   assert.notEqual(start, moved)
+  await switchScene(workbench.locator('.pg-stage'))
+  await expect(card).toHaveAttribute('transform', moved)
   await button('撤销').click()
   await expect(card).toHaveAttribute('transform', start)
   await button('重做').click()

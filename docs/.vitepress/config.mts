@@ -93,7 +93,10 @@ export default defineConfig({
   srcExclude:['research/**','roadmap.zh-CN.md','upstream-changelog.md','public/**'],
   head:[['link',{rel:'icon',type:'image/svg+xml',href:base+'graph.svg'}],['meta',{name:'theme-color',content:'#00836c'}]],
   vite:{
-    optimizeDeps:{include:['three','d3-force']},
+    optimizeDeps:{include:[
+      'three','d3-force','three/examples/jsm/controls/OrbitControls.js',
+      ...['EffectComposer','OutputPass','RenderPass','UnrealBloomPass'].map(name=>'three/examples/jsm/postprocessing/'+name+'.js'),
+    ]},
     plugins:[{
       name:'dev-docs-icon',
       configureServer(server){
