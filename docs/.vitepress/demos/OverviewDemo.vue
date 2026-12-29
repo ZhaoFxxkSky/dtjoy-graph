@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { searchNodes } from 'dtjoy-graph/headless'
-import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/workspace'
+import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/overview'
 import 'dtjoy-graph/vue/workspace.css'
 import { serviceNetwork, useNarrow } from './sample'
 

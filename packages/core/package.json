@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/core",
-  "version": "0.42.0-alpha.0",
+  "version": "0.43.0-alpha.0",
   "private": true,
   "description": "Multilayer graph engine, graph state, workspace editing, plugins and framework bindings.",
   "license": "MIT",
@@ -62,6 +62,10 @@
     "./graph": {
       "types": "./dist/bindings/graph.d.ts",
       "default": "./dist/bindings/graph.js"
+    },
+    "./overview": {
+      "types": "./dist/bindings/overview.d.ts",
+      "default": "./dist/bindings/overview.js"
     }
   },
   "files": [
@@ -75,7 +79,9 @@
   "dependencies": {
     "@dtjoy-graph/algorithm": "workspace:*",
     "@dtjoy-graph/layout": "workspace:*",
-    "@dtjoy-graph/model": "workspace:*"
+    "@dtjoy-graph/model": "workspace:*",
+    "@dtjoy-graph/interaction": "workspace:*",
+    "@dtjoy-graph/editor": "workspace:*"
   },
   "peerDependencies": {
     "three": ">=0.154.0 <0.200.0",

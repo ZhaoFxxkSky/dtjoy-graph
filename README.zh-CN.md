@@ -56,7 +56,9 @@ const data: StrataData = {
 | [`@dtjoy-graph/model`](packages/model) | 图数据类型、校验和标准化，无运行时依赖 |
 | [`@dtjoy-graph/algorithm`](packages/algorithm) | 路径、环路、邻域和影响分析，只依赖数据模型 |
 | [`@dtjoy-graph/layout`](packages/layout) | 二维和多层布局。`/workspace` 提供二维排版、对齐和重叠整理 |
-| [`@dtjoy-graph/core`](packages/core) | 图实例、三维引擎和插件。`/headless` 保留完整计算接口 |
+| [`@dtjoy-graph/interaction`](packages/interaction) | 共享图实例、视图快照和收藏，`/gestures` 提供独立手势绑定 |
+| [`@dtjoy-graph/editor`](packages/editor) | 批量编辑、撤销与重做、增量更新和连线校验 |
+| [`@dtjoy-graph/core`](packages/core) | 三维引擎、工作区数据和插件。`/headless` 保留完整计算接口 |
 | [`@dtjoy-graph/vue`](packages/vue) | Vue 3 二维画布、全图总览和三维图谱 |
 | [`@dtjoy-graph/react`](packages/react) | React 画布、三维图谱、路径回放和差异面板 |
 | [`@dtjoy-graph/workspace-image`](packages/workspace-image) | 在浏览器中将工作区导出为 PNG 或 SVG |

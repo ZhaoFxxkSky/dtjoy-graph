@@ -1,5 +1,5 @@
 import { toolbarPopover } from './popover.js'
-import { bookmarkLibrary } from '../../graph-view/library.js'
+import { bookmarkLibrary } from '@dtjoy-graph/interaction'
 import type { GraphFrame, GraphViewHandle } from './types.js'
 
 export function attachBookmarks(host: HTMLElement, key: string | undefined, views: GraphViewHandle) {

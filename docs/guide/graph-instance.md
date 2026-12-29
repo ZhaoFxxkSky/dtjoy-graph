@@ -69,7 +69,77 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
 
 :::
 
-使用[独立分包](/guide/packages.md)时，从 `@dtjoy-graph/core/headless` 导入实例与类型，画布和样式从对应的 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` 子路径导入。
+使用[独立分包](/guide/packages.md)时，从 `@dtjoy-graph/interaction` 导入实例与类型，画布和样式从对应的 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` 子路径导入。已有的 `@dtjoy-graph/core/headless` 导入也可以保留。
+
+## 批量编辑与撤销
+
+多个画布共用一份数据时，在宿主中只创建一个 `bindGraphEditor(graph)`，让所有工具栏共用它。一次 `apply` 可以同时新增节点、建立连线并选中新节点。每个画布都只收到一次更新。
+
+把下面的代码保存为 `session.ts`。示例使用[分包指南中的交易图](/guide/packages.md#校验数据)，要求已有 `shop` 层和 `pay` 节点。
+
+```ts
+import { createGraphInstance, bindGraphEditor, type StrataData } from 'dtjoy-graph/headless'
+
+export function createSession(data: StrataData) {
+  const graph = createGraphInstance(data)
+  const editor = bindGraphEditor(graph, { historyLimit: 50 })
+  function addLog() {
+    if (graph.getSnapshot().data.nodes.some(node => node.id === 'log')) return
+    editor.apply([
+      { type: 'addNode', node: { id: 'log', label: '支付日志', layer: 'shop' } },
+      { type: 'addRelation', relation: { source: 'pay', target: 'log' } },
+    ], { selectedIds: ['log'] })
+  }
+  return { graph, editor, addLog }
+}
+
+export type Session = ReturnType<typeof createSession>
+```
+
+宿主调用一次 `createSession(data)`。将返回值传给下方组件，也可以将其中的 `graph` 传给其他画布。
+
+::: code-group
+
+```vue [Vue]
+<script setup lang="ts">
+import { GraphCanvas } from 'dtjoy-graph/vue/graph'
+import 'dtjoy-graph/vue/workspace.css'
+import type { Session } from './session'
+
+defineProps<{ session: Session }>()
+</script>
+
+<template>
+  <button @click="session.addLog()">添加日志节点</button>
+  <button @click="session.editor.undo()">撤销</button>
+  <button @click="session.editor.redo()">重做</button>
+  <GraphCanvas :instance="session.graph" mode="2d" hide-mode-controls style="height: 360px" />
+</template>
+```
+
+```tsx [React]
+import { GraphCanvas } from 'dtjoy-graph/react/graph'
+import 'dtjoy-graph/react/workspace.css'
+import type { Session } from './session'
+
+export function Editor({ session }: { session: Session }) {
+  return <>
+    <button onClick={session.addLog}>添加日志节点</button>
+    <button onClick={() => session.editor.undo()}>撤销</button>
+    <button onClick={() => session.editor.redo()}>重做</button>
+    <GraphCanvas instance={session.graph} mode="2d" hideModeControls style={{ height: 360 }} />
+  </>
+}
+```
+
+:::
+
+- `apply(edits, selection?)` 的第二个参数可以传 `{ selectedIds: ['log'] }` 或 `{ edgeId: 'call' }`。数据没有变化时，选区也保持不变。校验失败或 `beforeCommit` 抛错时，整批操作取消，保留重做记录。
+- `undo()` 和 `redo()` 恢复数据和当时的选区，镜头与 2D / 3D 模式保持当前值。折叠和筛选会根据有效节点重新校验。没有可用历史时返回当前快照。
+- `canUndo`、`canRedo` 是同步读取的布尔值。需要更新按钮状态时，在 `graph.subscribe` 中读取它们。订阅回调报错发生在提交之后，已发布的变更依然有效。
+- 宿主用 `graph.update({ data: newData })` 替换整份数据后，原编辑历史失效。要连同坐标、样式和分组一起撤销，请使用[工作区历史](/workspace.zh-CN.md)。
+
+独立分包项目从 `@dtjoy-graph/editor` 导入 `bindGraphEditor`。只需要在服务端编辑数据时可以直接使用 `createGraphEditor(data)`。
 
 ## 状态与事件
 

@@ -2,7 +2,7 @@ import { relationId } from '@dtjoy-graph/model'
 import type { StrataData, WorkspacePortSelection } from '../types.js'
 import type { WorkspaceEdgeStyle, WorkspacePosition } from '../workspace.js'
 import { edgeStyle, field } from '../workspace-fields.js'
-import { reconnectWorkspaceRelation, type WorkspaceConnectionIssue, type WorkspaceConnectionRules } from '../workspace-connections.js'
+import { reconnectWorkspaceRelation, type WorkspaceConnectionIssue, type WorkspaceConnectionRules } from '@dtjoy-graph/editor/connections'
 
 type Paint = Omit<WorkspaceEdgeStyle, 'waypoints'>
 

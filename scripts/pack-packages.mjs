@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runTool } from './run-tool.mjs'
 
-export const packageNames = ['model','algorithm','layout','core','react','vue','workspace-image']
+export const packageNames = ['model','algorithm','layout','interaction','editor','core','react','vue','workspace-image']
 
 export async function packageArchives(includeCompat = false) {
   const folders = packageNames.map(name => 'packages/' + name)

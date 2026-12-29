@@ -1,8 +1,12 @@
-import type { StrataView } from '../engine/types.js'
-import { relationId } from '@dtjoy-graph/model'
-import type { StrataData } from '../types.js'
+import { type StrataData, relationId } from '@dtjoy-graph/model'
 import { foldWorkspace, type WorkspaceFilter } from '@dtjoy-graph/algorithm'
 import { readWorkspaceCamera, type WorkspaceCamera } from './camera.js'
+
+/** Camera position and target in 3D world coordinates. */
+export interface GraphCamera3D {
+  position: [number, number, number]
+  target: [number, number, number]
+}
 
 /** Serializable navigation state. Does not contain the graph or its edits. */
 export interface GraphViewSnapshot {
@@ -14,7 +18,7 @@ export interface GraphViewSnapshot {
   edgeId: string | null
   collapsedIds: string[] | null
   camera2d: WorkspaceCamera | null
-  camera3d: StrataView['camera'] | null
+  camera3d: GraphCamera3D | null
 }
 
 function check(ok: unknown): asserts ok {

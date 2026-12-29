@@ -1,6 +1,6 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.42.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.43.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
@@ -8,6 +8,7 @@ dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护�
 
 ## 预览进度
 
+- 0.43 拆出[交互与编辑包](guide/packages.md#选择展示、交互或编辑)。独立总览复用手势，跳过编辑器。通过 [bindGraphEditor](guide/graph-instance.md#批量编辑与撤销) 将批量数据变更与选区同步给多个画布。
 - 0.42 将数据模型、图分析和布局拆为[三个可独立使用的包](guide/packages.md#单独安装计算包)。图分析只依赖数据模型。二维与多层布局分设入口，原有全量包、核心包和工作区文件继续兼容。
 - 0.41 引入[图实例与状态同步](guide/graph-instance.md)。在无界面的核心层管理数据和导航状态，Vue 和 React 共享操作协议。镜头、渲染和编辑历史分别由画布或宿主管理。
 - 0.40 增加[实时指标与告警](guide/live-metrics.md)。二维卡片与三维标签共用读数，刷新时保留布局、选区和镜头。每个节点独立过滤迟到的消息。

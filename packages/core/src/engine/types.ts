@@ -1,3 +1,4 @@
+import type { GraphCamera3D } from '@dtjoy-graph/interaction'
 // 核心的公开类型：选项、视图状态、事件带的东西。放在这里，插件用 declare module '../engine/types.js' 给 StrataView 补自己的一段。
 // 公开接口上的 JSDoc 用英文（使用者在编辑器里悬停看到的是它，和英文文档一致）；内部实现的注释照旧用中文。
 
@@ -174,7 +175,7 @@ export interface StrataView {
   /** Layer spacing multiplier (`setSpread`). */
   spread: number
   /** Camera position and target. */
-  camera: { position: [number, number, number]; target: [number, number, number] }
+  camera: GraphCamera3D
 }
 
 /** Per-call settings for a graph revision. */

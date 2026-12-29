@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { pickText, workspaceVariables, attachOverview, type WorkspaceOverviewProps as OverviewProps } from '@dtjoy-graph/core/workspace'
+import { pickText, workspaceVariables, attachOverview, type WorkspaceOverviewProps as OverviewProps } from '@dtjoy-graph/core/overview'
 
-export type { WorkspaceOverviewMetrics } from '@dtjoy-graph/core/workspace'
+export type { WorkspaceOverviewMetrics } from '@dtjoy-graph/core/overview'
 
 export interface WorkspaceOverviewProps extends OverviewProps {
   className?: string

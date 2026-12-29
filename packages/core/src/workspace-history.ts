@@ -1,3 +1,4 @@
+import { WorkspaceHistoryError } from '@dtjoy-graph/editor'
 import { createGraphWorkspace, readGraphWorkspace, type GraphWorkspace } from './workspace.js'
 
 export interface WorkspaceChange {
@@ -16,12 +17,7 @@ export interface WorkspaceHistoryOptions {
   canChange?: (change: WorkspaceChange) => boolean
 }
 
-export class WorkspaceHistoryError extends Error {
-  constructor(readonly code: 'stale' | 'denied' | 'busy') {
-    super('Workspace change rejected: ' + code)
-    this.name = 'WorkspaceHistoryError'
-  }
-}
+export { WorkspaceHistoryError }
 
 export interface WorkspaceHistory {
   /** Local to this history instance, monotonically increasing even on undo. */

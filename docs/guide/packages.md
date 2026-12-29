@@ -8,7 +8,9 @@
 | 查路径、环路、邻域和变更影响 | `@dtjoy-graph/algorithm` | `shortestPath`、`findCycles`、`extractNeighborhood`、`traceImpact` |
 | 生成二维坐标、对齐和整理重叠 | `@dtjoy-graph/layout` | 从 `@dtjoy-graph/layout/workspace` 导入 |
 | 计算多层布局、保存布局结果 | `@dtjoy-graph/layout` | `layoutStrata`、`layoutToJSON` |
-| 同步图实例、调用引擎或使用完整计算接口 | `@dtjoy-graph/core` | `createGraphInstance`、`@dtjoy-graph/core/headless` |
+| 同步选区、保存视图、处理手势 | `@dtjoy-graph/interaction` | `createGraphInstance`、`readGraphView`、`/gestures` |
+| 批量修改、校验连线、撤销与重做 | `@dtjoy-graph/editor` | `createGraphEditor`、`bindGraphEditor`、`/connections` |
+| 调用引擎或使用完整计算接口 | `@dtjoy-graph/core` | `@dtjoy-graph/core/headless` |
 | 嵌入 Vue 或 React 画布 | `@dtjoy-graph/core` 加 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` | 见下方框架接入代码 |
 | 浏览器导出 PNG 或 SVG | `@dtjoy-graph/workspace-image` | `exportWorkspaceImage` |
 
@@ -133,6 +135,76 @@ const layout = layoutStrata(resolve(data).resolved, { mode: 'force' })
 const saved = layoutToJSON(layout)
 ```
 
+## 选择展示、交互或编辑
+
+只看全图时，使用框架包的 `overview` 入口。它和完整画布使用同一份样式，支持平移、缩放、选中与定位。框架包通过 `core` 安装完整依赖，浏览器加载这个入口时会跳过编辑事务、多层布局和 Three.js。
+
+::: code-group
+
+```ts [Vue]
+import { WorkspaceOverview } from '@dtjoy-graph/vue/overview'
+import '@dtjoy-graph/vue/workspace.css'
+```
+
+```ts [React]
+import { WorkspaceOverview } from '@dtjoy-graph/react/overview'
+import '@dtjoy-graph/react/workspace.css'
+```
+
+:::
+
+查看[全图总览](/components/overview.md)了解参数。需要自建工具栏、跨画布同步或服务端编辑时，按任务安装下方的包。
+
+```sh
+# 跨画布同步、收藏视图或绑定自绘画布手势
+pnpm add @dtjoy-graph/interaction
+
+# 只编辑原始数据或校验连线
+pnpm add @dtjoy-graph/editor
+
+# 给共享实例增加编辑历史
+pnpm add @dtjoy-graph/interaction @dtjoy-graph/editor
+```
+
+```ts
+import { createGraphInstance, type StrataData } from '@dtjoy-graph/interaction'
+import { bindGraphEditor } from '@dtjoy-graph/editor'
+
+export function open(data: StrataData) {
+  const graph = createGraphInstance(data)
+  const editor = bindGraphEditor(graph)
+  return { graph, editor }
+}
+```
+
+将 `graph` 传给 Vue 或 React 的 `GraphCanvas`，用同一个 `editor` 提交数据和选区。参见[批量编辑与撤销](./graph-instance.md#批量编辑与撤销)。单独校验连接时可直接从 `@dtjoy-graph/editor/connections` 导入 `validateWorkspaceConnection`。
+
+### 自绘画布手势
+
+`@dtjoy-graph/interaction/gestures` 只处理指针和滚轮输入。以下函数可绑定到已有的 SVG 画布，将平移和双指缩放应用到绘图区的 `<g>` 元素。示例假设 SVG 使用 CSS 像素作为坐标单位。
+
+```ts
+import { attachGraphGestures } from '@dtjoy-graph/interaction/gestures'
+
+export function attach(svg: SVGSVGElement, layer: SVGGElement) {
+  let x = 0, y = 0, zoom = 1
+  return attachGraphGestures(svg, {
+    onTransform(factor, anchor, target) {
+      const next = Math.max(0.1, Math.min(8, zoom * factor))
+      x = target.x + (x - anchor.x) * (next / zoom)
+      y = target.y + (y - anchor.y) * (next / zoom)
+      zoom = next
+      layer.setAttribute('transform', `translate(${x} ${y}) scale(${zoom})`)
+    },
+    onTap(point) {
+      console.log('图内坐标', (point.x - x) / zoom, (point.y - y) / zoom)
+    },
+  })
+}
+```
+
+在绑定元素上设置 `touch-action: none`。切换数据时调用返回对象的 `cancel()` 释放指针，卸载时调用 `dispose()` 移除监听。要让页面保留滚轮滚动，传入 `wheel: false`。内置总览已经绑定手势，无需重复注册。
+
 ## 单独安装图片导出
 
 ```sh
@@ -165,10 +237,12 @@ export function exportDiagram(container: HTMLElement) {
 | `dtjoy-graph/vue` | `@dtjoy-graph/vue` |
 | `dtjoy-graph/vue/graph` | `@dtjoy-graph/vue/graph` |
 | `dtjoy-graph/vue/workspace` | `@dtjoy-graph/vue/workspace` |
+| `dtjoy-graph/vue/overview` | `@dtjoy-graph/vue/overview` |
 | `dtjoy-graph/vue/workspace.css` | `@dtjoy-graph/vue/workspace.css` |
 | `dtjoy-graph/react` | `@dtjoy-graph/react` |
 | `dtjoy-graph/react/graph` | `@dtjoy-graph/react/graph` |
 | `dtjoy-graph/react/workspace` | `@dtjoy-graph/react/workspace` |
+| `dtjoy-graph/react/overview` | `@dtjoy-graph/react/overview` |
 | `dtjoy-graph/react/workspace.css` | `@dtjoy-graph/react/workspace.css` |
 | `dtjoy-graph/react/styles.css` | `@dtjoy-graph/react/styles.css` |
 | `dtjoy-graph/react/path` | `@dtjoy-graph/react/path` |

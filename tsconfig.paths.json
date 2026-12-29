@@ -1,6 +1,15 @@
 {
   "compilerOptions": {
     "paths": {
+      "@dtjoy-graph/interaction/gestures": ["./packages/interaction/src/gestures.ts"],
+      "@dtjoy-graph/vue/overview": ["./packages/vue/src/overview.ts"],
+      "@dtjoy-graph/react/overview": ["./packages/react/src/overview.tsx"],
+      "@dtjoy-graph/core/overview": ["./packages/core/src/bindings/overview.ts"],
+      "dtjoy-graph/react/overview": ["./packages/react/src/overview.tsx"],
+      "dtjoy-graph/vue/overview": ["./packages/vue/src/overview.ts"],
+      "@dtjoy-graph/editor": ["./packages/editor/src/index.ts"],
+      "@dtjoy-graph/editor/connections": ["./packages/editor/src/workspace-connections.ts"],
+      "@dtjoy-graph/interaction": ["./packages/interaction/src/index.ts"],
       "@dtjoy-graph/model": ["./packages/model/src/index.ts"],
       "@dtjoy-graph/algorithm": ["./packages/algorithm/src/index.ts"],
       "@dtjoy-graph/layout": ["./packages/layout/src/index.ts"],

@@ -1,0 +1,46 @@
+{
+  "name": "@dtjoy-graph/interaction",
+  "version": "0.43.0-alpha.0",
+  "private": true,
+  "description": "Shared graph navigation, selections, saved views and bookmarks.",
+  "license": "MIT",
+  "homepage": "https://zhaofxxksky.github.io/dtjoy-graph/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhaoFxxkSky/dtjoy-graph.git",
+    "directory": "packages/interaction"
+  },
+  "bugs": "https://github.com/ZhaoFxxkSky/dtjoy-graph/issues",
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./gestures": {
+      "types": "./dist/gestures.d.ts",
+      "default": "./dist/gestures.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run --root ../.. tests/graph-instance.test.ts tests/graph-view.test.ts tests/gestures.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  },
+  "dependencies": {
+    "@dtjoy-graph/model": "workspace:*",
+    "@dtjoy-graph/algorithm": "workspace:*"
+  }
+}

@@ -1,4 +1,4 @@
-import type { GraphEdit } from './editor.js'
+import type { GraphEdit } from '@dtjoy-graph/editor'
 import type { LocalizedText, StrataData } from './types.js'
 import type { WorkspacePosition, WorkspaceView } from './workspace.js'
 import { relationId } from '@dtjoy-graph/model'

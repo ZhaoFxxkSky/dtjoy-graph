@@ -1,0 +1,46 @@
+{
+  "name": "@dtjoy-graph/editor",
+  "version": "0.43.0-alpha.0",
+  "private": true,
+  "description": "Graph transactions, undo, redo, connection rules and incremental updates.",
+  "license": "MIT",
+  "homepage": "https://zhaofxxksky.github.io/dtjoy-graph/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhaoFxxkSky/dtjoy-graph.git",
+    "directory": "packages/editor"
+  },
+  "bugs": "https://github.com/ZhaoFxxkSky/dtjoy-graph/issues",
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./connections": {
+      "types": "./dist/workspace-connections.d.ts",
+      "default": "./dist/workspace-connections.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run --root ../.. tests/editor.test.ts tests/workspace-connections.test.ts tests/workspace-patch.test.ts tests/bound-editor.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  },
+  "dependencies": {
+    "@dtjoy-graph/model": "workspace:*",
+    "@dtjoy-graph/interaction": "workspace:*"
+  }
+}

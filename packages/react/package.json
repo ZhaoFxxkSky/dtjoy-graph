@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/react",
-  "version": "0.42.0-alpha.0",
+  "version": "0.43.0-alpha.0",
   "private": true,
   "description": "React 2D and 3D graph components and analysis panels.",
   "license": "MIT",
@@ -50,6 +50,10 @@
     "./graph": {
       "types": "./dist/graph.d.ts",
       "default": "./dist/graph.js"
+    },
+    "./overview": {
+      "types": "./dist/overview.d.ts",
+      "default": "./dist/overview.js"
     }
   },
   "files": [

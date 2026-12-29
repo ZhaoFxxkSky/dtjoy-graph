@@ -3,13 +3,13 @@ import {
   type ComponentPublicInstance, type PropType, type PublicProps, type VNode,
 } from 'vue'
 import {
-  pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, type WorkspaceCamera,
+  pickText, arrowStep, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, type WorkspaceCamera,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard, workspaceMetricCard, type WorkspaceMetricStore,
   createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
-  workspaceBusinessText as businessText, type WorkspaceBusinessCard, type WorkspaceOverviewMetrics,
-  type WorkspaceOverviewProps, type NodeSpec, type StrataData, type WorkspaceAlignment, type WorkspaceFilterResult,
+  workspaceBusinessText as businessText, type WorkspaceBusinessCard,
+  type NodeSpec, type StrataData, type WorkspaceAlignment, type WorkspaceFilterResult,
   type WorkspaceGuide, type WorkspaceLayoutOptions, type WorkspaceTokens, type WorkspaceEdgeStyle,
   type WorkspaceFrame, type WorkspaceNodeStyle, type WorkspacePosition, type WorkspaceConnectionRules,
   type WorkspaceConnectionIssue, type WorkspacePortSelection,
@@ -19,8 +19,10 @@ import {
 import { drawEdge, drawFrames, fitFrames, frameLayout, trigger, truncate, useEdgeMotion } from './workspace-decorations.js'
 import { connectionProps, useWorkspaceConnections } from './workspace-connections.js'
 import { useWorkspaceNavigation } from './workspace-minimap.js'
+import { common, enabled, controls } from './workspace-controls.js'
 
-export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps, WorkspaceFocusOptions } from '@dtjoy-graph/core/workspace'
+export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
+export type { WorkspaceFocusOptions } from '@dtjoy-graph/core/workspace'
 export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 export { workspaceTokens, type WorkspaceTokens } from '@dtjoy-graph/core/workspace'
 export type {
@@ -121,99 +123,6 @@ export interface WorkspaceCanvasSlots {
 }
 
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => VNode | VNode[]
-
-const enabled = { type: Boolean, default: true } as const
-const common = {
-  data: { type: Object as PropType<StrataData>, required: true },
-  layout: Object as PropType<WorkspaceLayoutOptions>,
-  positions: Object as PropType<ReadonlyMap<string, WorkspacePosition>>,
-  tokens: Object as PropType<WorkspaceTokens>,
-  selectedId: String,
-  light: enabled,
-  locale: { type: String as PropType<'zh-CN' | 'en'>, default: 'en' },
-  showLabels: enabled,
-  showEdges: enabled,
-} as const
-
-function button(cls: string, label: string, content: string | VNode, onClick: () => void) {
-  return h('button', { type: 'button', class: cls, 'aria-label': label, title: label, onClick }, [content])
-}
-function controls(prefix: string, zh: boolean, zoom: (factor: number) => void, fit: () => void, output: VNode, reset?: () => void) {
-  const auto = zh ? '自动布局' : 'Auto layout'
-  return h('div', { class: prefix + '-controls' }, [
-    reset && button('ec-auto', auto, auto, reset),
-    button(prefix + '-zoom-out', zh ? '缩小' : 'Zoom out', '−', () => zoom(1 / 1.5)),
-    output,
-    button(prefix + '-zoom-in', zh ? '放大' : 'Zoom in', '+', () => zoom(1.5)),
-    button(prefix + '-fit', zh ? '适应画布' : 'Fit to view', h('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }, [
-      h('path', { d: 'M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4' }), h('rect', { x: 7, y: 7, width: 6, height: 6, rx: 1 }),
-    ]), fit),
-  ])
-}
-
-/** Vue 3 Canvas 2D overview with layout, navigation and per-frame metrics. */
-export const WorkspaceOverview = defineComponent({
-  name: 'WorkspaceOverview',
-  props: {
-    ...common,
-    layerColors: Array as PropType<readonly string[]>,
-    focusId: String,
-    focusKey: Number,
-  },
-  emits: ['select', 'metrics'],
-  setup(props, { emit }) {
-    const canvas = shallowRef<HTMLCanvasElement | null>(null)
-    const output = shallowRef<HTMLOutputElement | null>(null)
-    const unavailable = shallowRef(false)
-    const selected = shallowRef<string>()
-    let handle: ReturnType<typeof attachOverview> | undefined
-    let mounted: HTMLCanvasElement | null = null
-    function select(id: string) {
-      if (props.selectedId === undefined) selected.value = id
-      emit('select', id)
-    }
-    watchPostEffect(() => {
-      const el = canvas.value
-      if (el !== mounted) {
-        handle?.dispose()
-        handle = undefined
-        mounted = el
-        if (el && output.value) {
-          let ctx: CanvasRenderingContext2D | null = null
-          try { ctx = el.getContext('2d') } catch { /* The host may disable canvas access. */ }
-          if (!ctx) { unavailable.value = true; return }
-          handle = attachOverview(el, ctx, output.value)
-        }
-      }
-      handle?.update({
-        ...props, data: toRaw(props.data), positions: toRaw(props.positions),
-        layout: props.layout && { ...props.layout }, selectedId: props.selectedId ?? selected.value,
-        onSelect: select, onMetrics: (m: WorkspaceOverviewMetrics) => emit('metrics', m),
-      })
-    })
-    onBeforeUnmount(() => handle?.dispose())
-
-    return () => {
-      const { data, locale, light, tokens } = props
-      const zh = locale === 'zh-CN', nodes = data.nodes.length, edges = data.relations.length
-      const summary = zh ? '图谱总览 · ' + nodes + ' 个节点 · ' + edges + ' 条关系'
-        : 'Graph overview · ' + nodes + (nodes === 1 ? ' node' : ' nodes') + ' · ' + edges + (edges === 1 ? ' relation' : ' relations')
-      const host = { class: 'eco-surface', 'data-light': String(light), style: workspaceVariables(tokens, true) }
-      if (!nodes) return h('div', host, [h('p', { class: 'eco-status', role: 'status' }, zh ? '暂无节点。' : 'No nodes to display.')])
-      if (unavailable.value) return h('div', host, [h('div', { class: 'eco-status', role: 'status' }, [
-        h('strong', zh ? '此浏览器无法使用 Canvas 2D。' : 'Canvas 2D is unavailable in this browser.'),
-        h('span', summary),
-        h('div', { class: 'eco-list' }, data.nodes.slice(0, 6).map(n => h('button', {
-          key: n.id, type: 'button', 'aria-pressed': String((props.selectedId ?? selected.value) === n.id), onClick: () => select(n.id),
-        }, pickText(n.label, locale) || n.id))),
-      ])])
-      return h('div', host, [
-        h('canvas', { class: 'eco-canvas', ref: canvas, role: 'img', 'aria-label': summary, tabindex: 0 }, summary),
-        controls('eco', zh, n => handle?.zoom(n), () => handle?.fit(), h('output', { ref: output, 'aria-live': 'off' })),
-      ])
-    }
-  },
-}) as unknown as new () => ComponentPublicInstance<WorkspaceOverviewProps & PublicProps>
 
 type Point = WorkspacePosition
 type Positions = Map<string, Point>

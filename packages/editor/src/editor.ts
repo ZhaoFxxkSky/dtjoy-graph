@@ -1,5 +1,5 @@
 import { relationId, validate } from '@dtjoy-graph/model'
-import type { NodeSpec, RelationSpec, StrataData } from './types.js'
+import type { NodeSpec, RelationSpec, StrataData } from '@dtjoy-graph/model'
 
 /** A change to the original graph. Relation lookups accept generated ids from relationId. */
 export type GraphEdit =
@@ -34,7 +34,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function copy<T>(value: T): T {
+export function copy<T>(value: T): T {
   try {
     return structuredClone(value)
   } catch (cause) {
@@ -49,7 +49,7 @@ function freeze(value: unknown): void {
   for (const child of Array.isArray(value) ? value : Object.values(value)) freeze(child)
 }
 
-function snapshot(data: StrataData): StrataData {
+export function snapshot(data: StrataData): StrataData {
   // 即使是隐式重号也必须拒绝，否则后续按 id 更新或删除时会产生歧义。
   const issue = validate(data).find(item => item.level === 'error' || item.code === 'duplicate-relation')
   if (issue) throw new TypeError(issue.message)
@@ -207,6 +207,20 @@ function transact(data: StrataData, edits: readonly GraphEdit[]): StrataData {
   return snapshot({ ...data, nodes: nextNodes, relations: nextRelations })
 }
 
+export function editOptions(options: GraphEditorOptions) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Invalid editor options')
+  const { historyLimit = 50, beforeCommit } = options
+  if (!Number.isSafeInteger(historyLimit) || historyLimit < 0) throw new RangeError('historyLimit must be a non-negative integer')
+  if (beforeCommit !== undefined && typeof beforeCommit !== 'function') throw new TypeError('beforeCommit must be a function')
+  return { historyLimit, beforeCommit }
+}
+
+export function applyBatch(current: StrataData, edit: GraphEdit | readonly GraphEdit[], check?: GraphEditorOptions['beforeCommit']) {
+  const next = transact(current, copy(Array.isArray(edit) ? edit : [edit]))
+  if (next !== current) check?.(next)
+  return next
+}
+
 /**
  * Creates a renderer-independent editor over a private copy of the graph.
  * Node ids are fixed. Relation updates keep their original id unless a new one is supplied.
@@ -215,10 +229,7 @@ function transact(data: StrataData, edits: readonly GraphEdit[]): StrataData {
  * Graph errors and duplicate ids throw TypeError. Unknown ids and invalid history limits throw RangeError.
  */
 export function createGraphEditor(data: StrataData, options: GraphEditorOptions = {}): GraphEditor {
-  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Invalid editor options')
-  const { historyLimit = 50, beforeCommit } = options
-  if (!Number.isSafeInteger(historyLimit) || historyLimit < 0) throw new RangeError('historyLimit must be a non-negative integer')
-  if (beforeCommit !== undefined && typeof beforeCommit !== 'function') throw new TypeError('beforeCommit must be a function')
+  const { historyLimit, beforeCommit } = editOptions(options)
   let current = snapshot(copy(data))
   const past: StrataData[] = [], future: StrataData[] = []
   let editing = false
@@ -233,9 +244,8 @@ export function createGraphEditor(data: StrataData, options: GraphEditorOptions 
       checkIdle()
       editing = true
       try {
-        const next = transact(current, copy(Array.isArray(edit) ? edit : [edit]))
+        const next = applyBatch(current, edit, beforeCommit)
         if (next === current) return current
-        beforeCommit?.(next)
         if (historyLimit) {
           past.push(current)
           if (past.length > historyLimit) past.shift()

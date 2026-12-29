@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { filterWorkspace, readGraphView, resolveGraphView, type GraphViewSnapshot, type StrataData } from 'dtjoy-graph/headless'
-import { bookmarkLibrary } from '../packages/core/src/graph-view/library'
+import { bookmarkLibrary } from '@dtjoy-graph/interaction'
 import { graphViews } from '../packages/core/src/bindings/graph/views'
 import type { GraphFrame } from '../packages/core/src/bindings/graph/types'
 

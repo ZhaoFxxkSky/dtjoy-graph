@@ -14,6 +14,8 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 
 ## 里面有什么
 
+多个画布需要共用编辑历史时，用 `bindGraphEditor(graph)` 将编辑器绑定到图实例。`apply`、`undo` 和 `redo` 均返回当前 `GraphState`。详见[批量编辑与撤销](./guide/graph-instance.md#批量编辑与撤销)。
+
 | 导出 | 用途 |
 |---|---|
 | `validate(data, { locale? })` | 返回 `DataIssue` 列表，不抛异常。见 [data.zh-CN.md](data.zh-CN.md#校验)。 |

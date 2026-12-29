@@ -1,6 +1,5 @@
 import { pickText } from '@dtjoy-graph/model'
-import { layoutWorkspace } from '@dtjoy-graph/layout/workspace'
-import type { WorkspacePosition } from '../workspace.js'
+import { layoutWorkspace, type WorkspacePosition } from '@dtjoy-graph/layout/workspace'
 import type { WorkspaceTokens } from '../workspace-theme.js'
 import type { WorkspaceOverviewProps } from '../overview-types.js'
 

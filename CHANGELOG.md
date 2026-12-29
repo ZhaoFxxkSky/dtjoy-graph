@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.43.0-alpha.0 · local preview
+
+- Introduce `@dtjoy-graph/interaction` for graph instances and views, with a separate `/gestures` entry for pan, pinch, wheel and tap handling.
+- Introduce `@dtjoy-graph/editor` for graph transactions, patches and connection validation. `bindGraphEditor` publishes a batch and its selection in one revision and shares undo and redo with every subscribed canvas.
+- Add `/vue/overview` and `/react/overview` entries to the full package and `/overview` to the two framework packages. The existing workspace entries still export the same components.
 ## 0.42.0-alpha.0 · local preview
 
 - Extract `@dtjoy-graph/model`, `@dtjoy-graph/algorithm` and `@dtjoy-graph/layout` as standalone pnpm packages. Graph queries and impact reports now require only the data model.

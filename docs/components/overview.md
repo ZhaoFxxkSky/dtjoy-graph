@@ -34,6 +34,8 @@ const { isDark } = useData()
 
 ## 快速接入
 
+只展示全图时使用下方的 `overview` 入口。它支持缩放、平移和点选，运行时无需加载编辑器或三维引擎。与局部编辑画布共用 `workspace.css`。已有项目仍可从 `workspace` 导入同一个组件。
+
 [安装组件](/guide/installation.md)后，按框架选择代码和样式入口。传入一份 `StrataData`，监听选中节点和绘制指标。选中与定位分开控制，查看详情时镜头保持原位。
 
 ::: code-group
@@ -42,7 +44,7 @@ const { isDark } = useData()
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/workspace'
+import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/overview'
 import 'dtjoy-graph/vue/workspace.css'
 
 defineProps<{ data: StrataData }>()
@@ -69,7 +71,7 @@ function locate() {
 ```tsx [React]
 import { useState } from 'react'
 import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/react/workspace'
+import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/react/overview'
 import 'dtjoy-graph/react/workspace.css'
 
 export function Network({ data }: { data: StrataData }) {

@@ -1,6 +1,5 @@
-import type { StrataData } from './types.js'
-import type { WorkspaceLayoutOptions } from '@dtjoy-graph/layout/workspace'
-import type { WorkspacePosition } from './workspace.js'
+import type { StrataData } from '@dtjoy-graph/model'
+import type { WorkspaceLayoutOptions, WorkspacePosition } from '@dtjoy-graph/layout/workspace'
 import type { WorkspaceTokens } from './workspace-theme.js'
 
 export interface WorkspaceOverviewMetrics {

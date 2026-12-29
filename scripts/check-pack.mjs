@@ -27,9 +27,10 @@ const VUE_WORKSPACE = 'vue/workspace'
 const VUE_MINIMAP = 'vue/workspace-minimap'
 const WORKER = 'workspace-layout.worker'
 const IMAGE = 'workspace-image'
+const OVERVIEWS = ['react/overview', 'vue/overview']
 const GRAPH_ENTRIES = ['react/graph', 'vue/graph']
-const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph']
-const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph']
+const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph', 'vue/overview']
+const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph', 'react/overview']
 const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE]
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
@@ -50,20 +51,21 @@ const BUSINESS_BYTES = 2_304
 const CANVAS_TOOLS = ['workspace-routing', 'layout/workspace-align', 'workspace-copy', 'workspace-templates']
 // Fixed socket seeds share the existing orthogonal search grid.
 const CANVAS_TOOLS_BYTES = 17_000 + 640
-const CONSTRAINTS = ['workspace-catalog', 'workspace-connections', 'model/workspace-ports', 'workspace-port-route']
+const CONSTRAINTS = ['workspace-catalog', 'editor/workspace-connections', 'model/workspace-ports', 'workspace-port-route']
 // Includes the two-sided port router and reconnect validation.
 const CONSTRAINT_BYTES = 10_500
 const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge']
 const WORKSPACE_SYNC_BYTES = 12_500
 // Native SVG business renderers have separate allowances from the shared reader.
 // Each adapter exposes route diagnostics and keeps preview paths in sync.
-const WORKSPACE_BYTES = 67_456
+// 0.43 tracks shared pointer handlers separately from the two workspace adapters.
+const WORKSPACE_BYTES = 66_432
 const VUE_BYTES = 12_000
 // 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
 // The registry and port bindings share the canvas gesture handlers.
 // v0.28 adds the lock marker and filters pointer, frame, keyboard and layout moves.
 // Include the overlap command, detached preview and coordinate range check.
-const VUE_WORKSPACE_BYTES = 39_680
+const VUE_WORKSPACE_BYTES = 38_912
 // 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
 const VUE_DECORATION_BYTES = 6_500
 const VUE_MINIMAP_BYTES = 5_884
@@ -264,6 +266,13 @@ for (const name of GRAPH_ENTRIES) {
     if (specifiersOf(read(file), true).some(isThree)) fail(entry + ' eagerly imports Three.js via ' + relative(DIST, file))
   }
 }
+for (const name of OVERVIEWS) {
+  const { WorkspaceOverview } = await import('dtjoy-graph/' + name)
+  if (!WorkspaceOverview) fail(name + ' missing WorkspaceOverview')
+  for (const file of closure(join(DIST, name + '.js'), '.js')) {
+    if (/^\/\/ packages\/(?:editor\/|interaction\/src\/(?!gestures\.ts))/m.test(read(file))) fail(name + ' loads editing or graph state code')
+  }
+}
 const isDiff = (s) => s.startsWith('@kgdiff/')
 const runtime = new Map()
 for (const e of ENTRIES) {
@@ -279,7 +288,7 @@ for (const e of ENTRIES) {
         external.add(spec)
         if ((!REACT_ENTRIES.includes(e) && isReact(spec)) ||
             (!VUE_ENTRIES.includes(e) && isVue(spec)) ||
-            (['headless', WORKSPACE, VUE_WORKSPACE].includes(e) && isThree(spec)) ||
+            (['headless', WORKSPACE, VUE_WORKSPACE, ...OVERVIEWS].includes(e) && isThree(spec)) ||
             e === WORKER || e === IMAGE ||
             (e !== 'diff/index' && e !== 'react/diff' && isDiff(spec))) {
           fail(`dist/${e}${ext} 经 ${relative(DIST, file)} 引入了 ${spec}`)
@@ -311,7 +320,7 @@ const all = walk(DIST)
 const js = all.filter((f) => f.endsWith('.js'))
 const bytesOf = files => files.reduce((n, f) => n + statSync(f).size, 0)
 const jsBytes = bytesOf(js)
-const existing = new Set(ENTRIES.filter(e => e !== WORKSPACE && e !== IMAGE && !VUE_ENTRIES.includes(e) && !GRAPH_ENTRIES.includes(e)).flatMap(e => runtime.get(e) ?? []))
+const existing = new Set(ENTRIES.filter(e => e !== WORKSPACE && e !== IMAGE && !OVERVIEWS.includes(e) && !VUE_ENTRIES.includes(e) && !GRAPH_ENTRIES.includes(e)).flatMap(e => runtime.get(e) ?? []))
 const extra = e => new Set((runtime.get(e) ?? []).filter(f => !existing.has(f)))
 const workspaceFiles = extra(WORKSPACE)
 const vueFiles = extra(VUE)
@@ -330,7 +339,7 @@ for (const file of [...baseFiles, ...vueWorkspaceFiles, ...graphFiles]) {
   }
 }
 const sourceBytes = names => names.reduce((sum, name) => {
-  const source = /^(vue|layout|model|algorithm)\//.test(name)
+  const source = /^(vue|layout|model|algorithm|interaction|editor)\//.test(name)
     ? name.replace('/', '/src/') : 'core/src/' + name
   return sum + (sourceSizes.get('packages/' + source + '.ts') ?? 0)
 }, 0)
@@ -350,7 +359,7 @@ const focusBytes = sourceBytes(['bindings/workspace-focus'])
 const finderBytes = sourceBytes(['bindings/graph/search'])
 const filterBytes = sourceBytes(['algorithm/workspace-filter'])
 const panelBytes = sourceBytes(['bindings/graph/filter', 'bindings/graph/popover'])
-const snapshotBytes = sourceBytes(['graph-view/camera', 'graph-view/snapshot'])
+const snapshotBytes = sourceBytes(['interaction/graph-view/camera', 'interaction/graph-view/snapshot'])
 const selectionBytes = sourceBytes(['workspace-selection/index', 'workspace-selection/frames'])
 const selectionToolsBytes = sourceBytes(['bindings/graph/selection'])
 const selectionBindingBytes = sourceBytes(['bindings/workspace-selection'])
@@ -359,7 +368,11 @@ const edgePanelBytes = sourceBytes(['bindings/graph/edge-tools', 'bindings/graph
 const handleBytes = sourceBytes(['bindings/edge-handles'])
 const nodeActionBytes = sourceBytes(['bindings/workspace-node'])
 const metricBytes = sourceBytes(['workspace-metrics/store', 'workspace-metrics/card'])
-const instanceBytes = sourceBytes(['graph-instance/index','graph-instance/state'])
+const gestureBytes = sourceBytes(['interaction/gestures'])
+if (!gestureBytes) fail('Missing shared pointer gestures')
+const boundEditorBytes = sourceBytes(['editor/bound-editor'])
+if (!boundEditorBytes) fail('Missing bound graph editor')
+const instanceBytes = sourceBytes(['interaction/graph-instance/index','interaction/graph-instance/state'])
 const bindingBytes = sourceBytes(['bindings/graph/state'])
 if (!instanceBytes || !bindingBytes) fail('Missing graph instance or shared bindings')
 const spatialMetricBytes = sourceBytes(['bindings/graph/metric'])
@@ -367,7 +380,7 @@ if (!metricBytes || !spatialMetricBytes) fail('Missing live metric modules')
 if (!nodeActionBytes) fail('Missing shared workspace node actions')
 if (!edgeEditBytes || !edgePanelBytes || !handleBytes) fail('Missing edge editing modules')
 if (!selectionBytes || !selectionToolsBytes || !selectionBindingBytes) fail('Missing selection modules')
-const bookmarkBytes = sourceBytes(['graph-view/library', 'bindings/graph/bookmarks', 'bindings/graph/toolbar', 'bindings/graph/views'])
+const bookmarkBytes = sourceBytes(['interaction/graph-view/library', 'bindings/graph/bookmarks', 'bindings/graph/toolbar', 'bindings/graph/views'])
 if (!snapshotBytes || !bookmarkBytes) fail('Missing view snapshot or browser bookmark modules')
 if (!filterBytes || !panelBytes) fail('Missing workspace filter modules')
 if (!searchBytes || !focusBytes || !finderBytes) fail('Missing search or focus modules in build report')
@@ -385,7 +398,10 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
+  ['Pointer gestures', gestureBytes, 2_048],
+  ...OVERVIEWS.map(name => [name, bytesOf(runtime.get(name)), 64 * 1024]),
+  ['Shared graph editor', boundEditorBytes, 2_048],
   ['图实例与状态更新', instanceBytes, 3_584],
   ['画布状态与事件适配', bindingBytes, 2_048],
   ['实时指标与卡片', metricBytes, 3_072],
@@ -413,10 +429,10 @@ for (const [name, size, limit] of [
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
-  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes, WORKSPACE_BYTES],
+  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes - gestureBytes, WORKSPACE_BYTES],
   ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - bindingBytes, GRAPH_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
-  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes, VUE_WORKSPACE_BYTES],
+  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes - gestureBytes, VUE_WORKSPACE_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
   ['Vue 小地图和镜头', minimapBytes, VUE_MINIMAP_BYTES],
@@ -478,14 +494,15 @@ for (const f of dts) {
 
 // 4c. 公开入口的声明里没有汉字（注释也算：编辑器悬停显示的就是注释）。dtjoy-graph/internals 和只在内部用的文件不查
 const PUBLIC_DTS = [
-  ...GRAPH_ENTRIES, 'bindings/graph', 'bindings/graph/types', 'graph-view/camera', 'graph-view/snapshot',
+  ...GRAPH_ENTRIES, 'bindings/graph', 'bindings/graph/types', 'interaction/graph-view/camera', 'interaction/graph-view/snapshot',
   'bindings/workspace-selection', 'workspace-selection/index', 'workspace-selection/types', 'workspace-selection/frames',
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
-  'graph-instance/index', 'graph-instance/state',
+  'interaction/graph-instance/index', 'interaction/graph-instance/state',
   'bindings/workspace-node',
-  'ripple/index', 'editor', 'workspace', 'workspace-history', 'layout/workspace-layout',
-  'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',
+  'interaction/gestures', 'interaction/index', 'interaction/graph-view/library', 'editor/index', 'editor/editor', 'editor/history-error',
+  'editor/bound-editor', 'bindings/overview', 'vue/overview', 'ripple/index', 'workspace', 'workspace-history', 'layout/workspace-layout',
+  'workspace-worker', WORKER, IMAGE, 'editor/workspace-patch', 'workspace-theme', 'overview-types',
   ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',
   WORKSPACE, 'react/overview', 'react/workspace-css', VUE, VUE_WORKSPACE, 'vue/workspace-css', 'vue/workspace-decorations', VUE_MINIMAP, VUE_PORTS,
   'index', 'headless', 'impact-badges', 'engine/index', 'engine/types', 'plugin', 'types',
@@ -515,9 +532,9 @@ const ALLOWED = [/^package\.json$/, /^README(\.zh-CN)?\.md$/, /^LICENSE$/, /^CHA
 const REQUIRED = [
   'package.json', 'README.md', 'README.zh-CN.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
   ...STYLES.map(css => 'dist/' + css), 'dist/react/styles.d.ts', 'dist/react/workspace-css.d.ts', 'dist/layout/worker.js',
-  'dist/algorithm/analysis.d.ts', 'dist/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
+  'dist/algorithm/analysis.d.ts', 'dist/editor/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
   'dist/layout/workspace-layout.d.ts', 'dist/react/overview.d.ts',
-  'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
+  'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/editor/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
   ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC].map(name => 'dist/' + name + '.d.ts'),
   ...new Set([...runtime.values()].flat().map(f => relative(ROOT, f).split('\\').join(posix.sep))),
   ...ENTRIES.flatMap((e) => [`dist/${e}.js`, `dist/${e}.d.ts`]),

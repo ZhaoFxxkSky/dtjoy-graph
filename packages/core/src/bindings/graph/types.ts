@@ -1,12 +1,11 @@
 import type { LayoutProvider } from '../../engine/types.js'
 import type { StrataData } from '../../types.js'
 import type { WorkspaceFilter, WorkspaceLocation } from '@dtjoy-graph/algorithm'
-import type { GraphViewSnapshot } from '../../graph-view/snapshot.js'
-import type { WorkspaceCamera } from '../../graph-view/camera.js'
+import type { GraphViewSnapshot, WorkspaceCamera } from '@dtjoy-graph/interaction'
 import type { WorkspaceSelectionHandle, WorkspaceSelectionState } from '../../workspace-selection/types.js'
 import type { WorkspaceEdgeStyle } from '../../workspace.js'
 import type { WorkspaceEdgeResult } from '../../workspace-edge/edit.js'
-import type { WorkspaceConnectionRules } from '../../workspace-connections.js'
+import type { WorkspaceConnectionRules } from '@dtjoy-graph/editor/connections'
 import type { WorkspaceMetricStore } from '../../workspace-metrics/store.js'
 export type { WorkspaceLocation }
 

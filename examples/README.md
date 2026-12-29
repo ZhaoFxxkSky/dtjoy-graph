@@ -35,10 +35,10 @@ These packages are local previews. Copy an example without its generated `node_m
 
 ```diff
 -    "@dtjoy-graph/core": "workspace:*",
-+    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.42.0-alpha.0.tgz",
++    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.43.0-alpha.0.tgz",
 ```
 
-- Run `pnpm pack:packages` at the repository root to generate the archives in `artifacts/`. The CLI uses algorithm and model. Vue and React use core, model, algorithm, layout and the matching framework archive.
+- Run `pnpm pack:packages` at the repository root to generate the archives in `artifacts/`. The CLI uses algorithm and model. Vue and React use core, model, algorithm, layout, interaction, editor and the matching framework archive.
 - For the other five projects, run `pnpm build` and `pnpm pack` at the root and use the resulting `dtjoy-graph` archive.
 
 For the scoped packages, create `pnpm-workspace.yaml` in the copy so indirect dependencies resolve locally. For the CLI keep only the model override. Match filenames to the version you built.
@@ -47,10 +47,12 @@ For the scoped packages, create `pnpm-workspace.yaml` in the copy so indirect de
 packages: []
 autoInstallPeers: false
 overrides:
-  '@dtjoy-graph/model': 'file:./dtjoy-graph-model-0.42.0-alpha.0.tgz'
-  '@dtjoy-graph/algorithm': 'file:./dtjoy-graph-algorithm-0.42.0-alpha.0.tgz'
-  '@dtjoy-graph/layout': 'file:./dtjoy-graph-layout-0.42.0-alpha.0.tgz'
-  '@dtjoy-graph/core': 'file:./dtjoy-graph-core-0.42.0-alpha.0.tgz'
+  '@dtjoy-graph/model': 'file:./dtjoy-graph-model-0.43.0-alpha.0.tgz'
+  '@dtjoy-graph/algorithm': 'file:./dtjoy-graph-algorithm-0.43.0-alpha.0.tgz'
+  '@dtjoy-graph/layout': 'file:./dtjoy-graph-layout-0.43.0-alpha.0.tgz'
+  '@dtjoy-graph/interaction': 'file:./dtjoy-graph-interaction-0.43.0-alpha.0.tgz'
+  '@dtjoy-graph/editor': 'file:./dtjoy-graph-editor-0.43.0-alpha.0.tgz'
+  '@dtjoy-graph/core': 'file:./dtjoy-graph-core-0.43.0-alpha.0.tgz'
 ```
 
 Run `pnpm install` in the copy, then `pnpm dev` for a browser app or `pnpm demo` for the CLI.
@@ -90,7 +92,7 @@ pnpm -C examples/headless demo
 
 复制示例目录，跳过生成的 `node_modules` 和 `dist`。当前版本尚未发布到 npm，请把所需的 `.tgz` 放在副本的 `package.json` 旁边，将每条 `workspace:*` 依赖改为相应的 `file:./` 路径。
 
-- 在根目录运行 `pnpm pack:packages` 将分包输出到 `artifacts/`。命令行项目使用 algorithm 和 model，按上方 YAML 示例仅保留 model 的覆盖。Vue 和 React 示例使用各自的框架包及 core、model、algorithm 和 layout，需保留四个覆盖项。
+- 在根目录运行 `pnpm pack:packages` 将分包输出到 `artifacts/`。命令行项目使用 algorithm 和 model，按上方 YAML 示例仅保留 model 的覆盖。Vue 和 React 示例使用各自的框架包及 core、model、algorithm、layout、interaction 和 editor，需保留六个覆盖项。
 - 其余五个项目使用全量包。在根目录执行 `pnpm build` 和 `pnpm pack`，使用生成的 `dtjoy-graph` 压缩包。
 
 在副本目录执行 `pnpm install`。浏览器项目运行 `pnpm dev`，命令行项目运行 `pnpm demo`。

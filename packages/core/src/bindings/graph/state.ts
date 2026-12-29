@@ -1,4 +1,4 @@
-import type { GraphInstance, GraphNavigation, GraphState } from '../../graph-instance/index.js'
+import type { GraphInstance, GraphNavigation, GraphState } from '@dtjoy-graph/interaction'
 import { supportsGraph, type GraphEvents, type GraphMode, type GraphRequest } from './types.js'
 import type { StrataData } from '../../types.js'
 import type { WorkspaceFilter } from '@dtjoy-graph/algorithm'

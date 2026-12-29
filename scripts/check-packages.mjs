@@ -18,9 +18,11 @@ const packages = {
   model: [''],
   algorithm: [''],
   layout: ['', 'workspace', 'internals'],
-  core: ['', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
-  react: ['', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
-  vue: ['', 'workspace', 'workspace.css', 'graph'],
+  interaction: ['', 'gestures'],
+  editor: ['', 'connections'],
+  core: ['', 'overview', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
+  react: ['', 'overview', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
+  vue: ['', 'overview', 'workspace', 'workspace.css', 'graph'],
   'workspace-image': [''],
 }
 const scoped = id => '@dtjoy-graph/' + id
@@ -87,6 +89,8 @@ function checkInstalled(cwd, id) {
   for (const dependency of workspaceDeps.get(id)) assert.equal(manifest.dependencies[scoped(dependency)],version)
   if (id === 'model') assert.deepEqual(manifest.dependencies ?? {},{})
   if (id === 'algorithm') assert.deepEqual(manifest.dependencies,{[scoped('model')]:version})
+  if (id === 'interaction') assert.deepEqual(manifest.dependencies,{[scoped('model')]:version,[scoped('algorithm')]:version})
+  if (id === 'editor') assert.deepEqual(manifest.dependencies,{[scoped('model')]:version,[scoped('interaction')]:version})
   if (id === 'layout') assert.deepEqual(manifest.dependencies,{[scoped('model')]:version,'d3-force':'3.0.1'})
   for (const subpath of packages[id]) {
     const key = subpath ? './' + subpath : '.'
@@ -199,6 +203,27 @@ const frameworkCheck = `
   for (const selector of ['.ec-surface', '.ec-node', '.eco-canvas']) assert.ok(styles.includes(selector), selector)
 `
 const react = ['react', 'react-dom', '@types/react', '@types/react-dom']
+function overviewCheck(framework) {
+  return `
+    import { registerHooks } from 'node:module'
+    const seen = new Set()
+    const hooks = registerHooks({
+      resolve(specifier, context, next) {
+        seen.add(specifier)
+        return next(specifier, context)
+      }
+    })
+    const { WorkspaceOverview } = await import('@dtjoy-graph/${framework}/overview')
+    hooks.deregister()
+    assert.ok(seen.has('@dtjoy-graph/interaction/gestures'))
+    for (const id of ['@dtjoy-graph/core/workspace','@dtjoy-graph/editor','@dtjoy-graph/editor/connections',
+      '@dtjoy-graph/interaction','@dtjoy-graph/algorithm','@dtjoy-graph/layout','d3-force','three']) {
+      assert.ok(!seen.has(id), 'Overview imported ' + id)
+    }
+    const { WorkspaceCanvas, WorkspaceOverview: existing } = await import('@dtjoy-graph/${framework}/workspace')
+    assert.equal(WorkspaceOverview, existing)
+  `
+}
 try {
   for (const id of Object.keys(packages)) pack(id)
 
@@ -250,11 +275,44 @@ try {
     export const spatial = (data: StrataData): StrataLayout => layoutStrata(resolve(data).resolved)
   ` }, false)
 
-  verify('shared', ['core','algorithm','layout','model'], [], graph + `
+  verify('interaction', ['interaction'], [], graph + `
+    import { createGraphInstance, bookmarkLibrary } from '@dtjoy-graph/interaction'
+    absent('three','react','vue','d3-force','@dtjoy-graph/layout','@dtjoy-graph/core','@dtjoy-graph/editor')
+    const instance = createGraphInstance(data)
+    assert.deepEqual(instance.update({selectedIds:['pay']}).selectedIds,['pay'])
+    assert.deepEqual(bookmarkLibrary().items,[])
+  `, { 'interaction.ts': `
+    import { createGraphInstance, type StrataData, type GraphInstance } from '@dtjoy-graph/interaction'
+    export const open = (data: StrataData): GraphInstance => createGraphInstance(data)
+  ` }, false)
+
+  verify('editor', ['editor'], [], graph + `
+    import { createGraphEditor, createWorkspacePatchStore, validateWorkspaceConnection } from '@dtjoy-graph/editor'
+    import { validateWorkspaceConnection as check } from '@dtjoy-graph/editor/connections'
+    absent('three','react','vue','d3-force','@dtjoy-graph/layout','@dtjoy-graph/core')
+    assert.equal(check,validateWorkspaceConnection)
+    const editor = createGraphEditor(data)
+    assert.equal(editor.apply({type:'removeNode',id:'pay'}).relations.length,0)
+    assert.equal(editor.undo().relations.length,1)
+    assert.equal(createWorkspacePatchStore(data).revision,0)
+  `, { 'editor.ts': `
+    import { createGraphEditor, type StrataData, type GraphEditor } from '@dtjoy-graph/editor'
+    export const open = (data: StrataData): GraphEditor => createGraphEditor(data)
+  ` }, false)
+
+  verify('shared', ['core','algorithm','layout','model','interaction','editor'], [], graph + `
     import * as core from '@dtjoy-graph/core/headless'
     import * as model from '@dtjoy-graph/model'
     import * as layout from '@dtjoy-graph/layout'
     import * as algorithm from '@dtjoy-graph/algorithm'
+    import { createGraphInstance } from '@dtjoy-graph/interaction'
+    import { bindGraphEditor } from '@dtjoy-graph/editor'
+    assert.equal(core.createGraphInstance,createGraphInstance)
+    assert.equal(core.bindGraphEditor,bindGraphEditor)
+    const instance = createGraphInstance(data,{edgeId:'call'})
+    const edits = bindGraphEditor(instance)
+    assert.equal(edits.apply({type:'removeNode',id:'pay'}).edgeId,null)
+    assert.equal(edits.undo().edgeId,'call')
     assert.equal(core.validate,model.validate)
     assert.equal(core.registerLocale,model.registerLocale)
     assert.equal(core.layoutStrata,layout.layoutStrata)
@@ -270,6 +328,9 @@ try {
     assert.deepEqual(data,before)
   `, { 'shared.ts': `
     import { type StrataData } from '@dtjoy-graph/model'
+    import { createGraphInstance } from '@dtjoy-graph/interaction'
+    import { bindGraphEditor, type BoundGraphEditor } from '@dtjoy-graph/editor'
+    export const edit = (data:StrataData): BoundGraphEditor => bindGraphEditor(createGraphInstance(data))
     import { filterWorkspace } from '@dtjoy-graph/algorithm'
     import { layoutWorkspace } from '@dtjoy-graph/layout'
     export const positions = (data:StrataData) => layoutWorkspace(filterWorkspace(data).data)
@@ -317,10 +378,10 @@ try {
       error instanceof WorkspaceImageError && error.code === 'invalid-target')
   `, { 'image.ts': fixture('check-image.ts') })
 
-  verify('vue', ['vue'], ['vue'], graph + `
+  verify('vue', ['vue'], ['vue'], graph + overviewCheck('vue') + `
     import { h, createSSRApp } from 'vue'
     import { renderToString } from 'vue/server-renderer'
-    import { WorkspaceCanvas } from '@dtjoy-graph/vue/workspace'
+    assert.match(await renderToString(createSSRApp({render: () => h(WorkspaceOverview,{data})})), /eco-canvas/)
     absent('react', 'react-dom')
     const styles = css('@dtjoy-graph/vue/workspace.css')
     assert.ok(styles.includes('.ec-minimap'))
@@ -330,26 +391,28 @@ try {
     assert.ok(html.includes('class="ec-minimap"'))
   ` + frameworkCheck, { 'vue.ts': `
     import { h } from 'vue'
+    export { WorkspaceOverview } from '@dtjoy-graph/vue/overview'
     import { WorkspaceCanvas, type WorkspaceCanvasProps } from '@dtjoy-graph/vue/workspace'
     import '@dtjoy-graph/vue/workspace.css'
     export const draw = (data: WorkspaceCanvasProps['data']) => h(WorkspaceCanvas, {data,minimap:true,readOnly:false,connectionRules:{acyclic:true},onConnect:(_a,_b,ports)=>void ports?.sourcePort,onConnectRejected:issue=>void issue.code})
   ` })
 
-  verify('react', ['react'], react, graph + `
+  verify('react', ['react'], react, graph + overviewCheck('react') + `
     import { createElement } from 'react'
     import { renderToStaticMarkup } from 'react-dom/server'
-    import { WorkspaceCanvas } from '@dtjoy-graph/react/workspace'
+    assert.match(renderToStaticMarkup(createElement(WorkspaceOverview,{data})), /eco-canvas/)
     absent('vue')
     const styles = css('@dtjoy-graph/react/workspace.css')
     const html = renderToStaticMarkup(createElement(WorkspaceCanvas, {data,view:{positions:new Map(),nodeStyles},routing:'orthogonal',readOnly:false,onConnect() {},connectionRules:{ acyclic:true }}))
   ` + frameworkCheck, { 'react.ts': `
+    export { WorkspaceOverview } from '@dtjoy-graph/react/overview'
     import { createElement } from 'react'
     import { WorkspaceCanvas, type WorkspaceCanvasProps } from '@dtjoy-graph/react/workspace'
     import '@dtjoy-graph/react/workspace.css'
     export const draw = (data: WorkspaceCanvasProps['data']) => createElement(WorkspaceCanvas, {data,readOnly:false,connectionRules:{allowParallel:false},onConnect:(_a,_b,ports)=>void ports?.sourcePort,onConnectRejected:issue=>void issue.code})
   ` })
 
-  verify('plugins', ['core', 'vue', 'react'], [
+  verify('plugins', ['core', 'vue', 'react', 'interaction'], [
     ...react, 'vue', 'three', '@types/three', '@kgdiff/core', '@kgdiff/scene', '@kgdiff/compute',
   ], graph + `
     import { createElement } from 'react'
@@ -387,6 +450,10 @@ try {
     assert.ok(css('@dtjoy-graph/react/styles.css').includes('.kgs-panel'))
   `, { 'check.ts': fixture('check.ts'), 'check-vue.ts': fixture('check-vue.ts'), 'shared.ts': `
     import '@dtjoy-graph/core/workspace.css'
+    import { attachGraphGestures } from '@dtjoy-graph/interaction/gestures'
+    export function attach(element: SVGSVGElement | HTMLCanvasElement) {
+      return attachGraphGestures(element,{onTransform: (factor,anchor,target) => void (target.x - anchor.x * factor)})
+    }
     export { workspaceTokens } from '@dtjoy-graph/core/workspace'
     export { createStateStore } from '@dtjoy-graph/core/bindings'
     export { GraphCanvas as ReactGraph } from '@dtjoy-graph/react/graph'

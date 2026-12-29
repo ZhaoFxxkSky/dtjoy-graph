@@ -1,0 +1,6 @@
+export type { StrataData, NodeSpec, RelationSpec } from '@dtjoy-graph/model'
+export { WorkspaceHistoryError } from './history-error.js'
+export { createGraphEditor, type GraphEditor, type GraphEditorOptions, type GraphEdit } from './editor.js'
+export { bindGraphEditor, type BoundGraphEditor, type GraphEditSelection } from './bound-editor.js'
+export * from './workspace-patch.js'
+export * from './workspace-connections.js'

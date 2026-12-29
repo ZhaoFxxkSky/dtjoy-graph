@@ -1,9 +1,6 @@
+import { attachGraphGestures, type GesturePoint } from '@dtjoy-graph/interaction/gestures'
 import type { WorkspaceOverviewProps } from '../overview-types.js'
 import { clamp, drawScene, fitScene, focusZoom, makeScene, nearest, sameGeometry, updateNames, type Camera } from './overview-scene.js'
-
-type Point = { x: number, y: number }
-const span = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-const center = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
 const colors = ['accent','edge','text','active','card','muted','background','border','grid'] as const
 function sameColors(a: WorkspaceOverviewProps, b: WorkspaceOverviewProps) {
@@ -22,8 +19,6 @@ export function attachOverview(canvas: HTMLCanvasElement, ctx: CanvasRenderingCo
   const size = { width: 0, height: 0 }
   let frame: number | undefined, ratio = 1, fitZoom = 1
   let fitPending = true, focusPending = false, fitted = true
-  const fingers = new Map<number, Point>()
-  let click: Point | undefined
 
   function request() {
     if (frame === undefined) frame = window.requestAnimationFrame(paint)
@@ -59,9 +54,7 @@ export function attachOverview(canvas: HTMLCanvasElement, ctx: CanvasRenderingCo
     if (!previous || !sameGeometry(previous, next)) {
       scene = undefined
       fitPending = focusPending = true
-      fingers.clear()
-      delete canvas.dataset.moving
-      click = undefined
+      gestures.cancel()
       request()
       return
     }
@@ -103,46 +96,6 @@ export function attachOverview(canvas: HTMLCanvasElement, ctx: CanvasRenderingCo
     fitted = false
     request()
   }
-  function point(e: MouseEvent) {
-    const rect = canvas.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
-  }
-  function down(e: PointerEvent) {
-    if (e.button !== 0 || fingers.size >= 2) return
-    const p = point(e)
-    canvas.setPointerCapture(e.pointerId)
-    fingers.set(e.pointerId, p)
-    click = fingers.size === 1 ? p : undefined
-    canvas.dataset.moving = 'true'
-  }
-  function move(e: PointerEvent) {
-    const previous = fingers.get(e.pointerId)
-    if (!previous) return
-    const next = point(e)
-    if (click && span(click, next) < 4) return
-    click = undefined
-    fingers.set(e.pointerId, next)
-    if (fingers.size === 1) zoom(1, previous, next)
-    else {
-      const [a, b] = fingers.values()
-      const other = a === next ? b : a
-      zoom(Math.max(2, span(next, other)) / Math.max(2, span(previous, other)), center(previous, other), center(next, other))
-    }
-  }
-  function up(e: PointerEvent) {
-    if (!fingers.delete(e.pointerId)) return
-    if (!fingers.size) delete canvas.dataset.moving
-    if (click && e.type === 'pointerup' && scene && span(click, point(e)) < 5) {
-      const id = nearest(scene, camera, click.x, click.y, e.pointerType === 'touch' ? 20 : 10)
-      if (id !== undefined) props.onSelect?.(id)
-    }
-    click = undefined
-  }
-  function wheel(e: WheelEvent) {
-    e.preventDefault()
-    const delta = e.deltaY * (e.deltaMode === 0 ? 1 : e.deltaMode === 1 ? 16 : size.height)
-    zoom(Math.exp(clamp(-0.0025 * delta, -0.7, 0.7)), point(e))
-  }
   function key(e: KeyboardEvent) {
     if (e.altKey || e.metaKey || e.ctrlKey) return
     const direction = arrowStep(e.key)
@@ -159,32 +112,34 @@ export function attachOverview(canvas: HTMLCanvasElement, ctx: CanvasRenderingCo
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : undefined
   observer?.observe(canvas)
   window.addEventListener('resize', resize)
-  const cleanup: (() => void)[] = []
-  function listen<K extends keyof HTMLElementEventMap>(event: K, handler: (e: HTMLElementEventMap[K]) => void) {
-    canvas.addEventListener(event, handler, { passive: false })
-    cleanup.push(() => canvas.removeEventListener(event, handler))
-  }
-  listen('wheel', wheel)
-  listen('keydown', key)
-  listen('pointerdown', down)
-  listen('pointermove', move)
-  listen('pointerup', up)
-  listen('pointercancel', up)
-  listen('lostpointercapture', up)
+  canvas.addEventListener('keydown', key)
+  const gestures = attachGraphGestures(canvas, {
+    onTransform: zoom,
+    onActiveChange(active) {
+      if (active) canvas.dataset.moving = 'true'
+      else delete canvas.dataset.moving
+    },
+    onTap(p, event) {
+      if (!scene) return
+      const id = nearest(scene, camera, p.x, p.y, event.pointerType === 'touch' ? 20 : 10)
+      if (id !== undefined) props.onSelect?.(id)
+    },
+  })
   resize()
   return {
     update, fit, zoom,
     dispose() {
       observer?.disconnect()
       window.removeEventListener('resize', resize)
-      for (const remove of cleanup) remove()
+      canvas.removeEventListener('keydown', key)
+      gestures.dispose()
       if (frame !== undefined) window.cancelAnimationFrame(frame)
     },
   }
 }
 
 /** Unit displacement in screen coordinates, shared by the overview and SVG canvas. */
-export function arrowStep(key: string): Point | undefined {
+export function arrowStep(key: string): GesturePoint | undefined {
   const x = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
   const y = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0
   if (x || y) return { x, y }

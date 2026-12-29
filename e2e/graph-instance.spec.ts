@@ -65,6 +65,26 @@ test('restore, graph replacement and subscription cleanup work across frameworks
   expect(errors).toEqual([])
 })
 
+test('a shared editor publishes one change per batch, undo and redo in both adapters', async ({page}) => {
+  const { react,vue,errors,log } = await pair(page)
+  await vue.locator('[data-node-id="b"]').press('Enter')
+  await expect(react.locator('[data-node-id="b"]')).toHaveAttribute('aria-pressed','true')
+  await page.evaluate(() => window.graphTest.add())
+  for (const canvas of [react,vue]) {
+    await expect(canvas.locator('[data-node-id="log"]')).toHaveAttribute('aria-pressed','true')
+    await expect(canvas.locator('.ec-edge[data-edge-id="track"]')).toHaveCount(1)
+  }
+  await page.evaluate(() => window.graphTest.undo())
+  for (const canvas of [react,vue]) {
+    await expect(canvas.locator('[data-node-id="log"]')).toHaveCount(0)
+    await expect(canvas.locator('[data-node-id="b"]')).toHaveAttribute('aria-pressed','true')
+  }
+  await page.evaluate(() => window.graphTest.redo())
+  for (const canvas of [react,vue]) await expect(canvas.locator('[data-node-id="log"]')).toHaveAttribute('aria-pressed','true')
+  expect((await log()).commits.slice(1)).toEqual(Array(3).fill({source:'api',changed:['data','selectedIds']}))
+  expect(errors).toEqual([])
+})
+
 test('controlled fields stay local to their host while other fields follow the instance', async ({page}) => {
   const { react,vue,errors,log } = await pair(page,'controlled')
   await vue.locator('[data-node-id="b"]').press('Enter')

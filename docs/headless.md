@@ -14,6 +14,8 @@ For [standalone computation](./guide/packages.md#单独安装计算包), use `@d
 
 ## What is in it
 
+Use `bindGraphEditor(graph)` for one edit history across linked viewers. Each changed batch publishes its graph data and selection together. `apply`, `undo` and `redo` return the current `GraphState`. See [shared editing](./guide/graph-instance.md#批量编辑与撤销).
+
 | Export | Purpose |
 |---|---|
 | `validate(data, { locale? })` | List of `DataIssue`. Never throws. See [data.md](data.md#validation). |

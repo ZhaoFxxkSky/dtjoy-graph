@@ -1,6 +1,5 @@
 export { attachGraph } from './graph/controller.js'
 export { bindGraphState, graphRequests, type GraphLocalState } from './graph/state.js'
-export type { GraphInstance, GraphNavigation, GraphState } from '../graph-instance/index.js'
+export type { GraphInstance, GraphNavigation, GraphState, GraphViewSnapshot } from '@dtjoy-graph/interaction'
 export * from './graph/types.js'
 export { filterWorkspace, type WorkspaceFilter } from '@dtjoy-graph/algorithm'
-export type { GraphViewSnapshot } from '../graph-view/snapshot.js'

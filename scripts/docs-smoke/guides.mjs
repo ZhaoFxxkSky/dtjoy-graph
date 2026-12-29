@@ -26,7 +26,8 @@ async function verifyInstallPage(page) {
 export async function packageGuide(page) {
   const group = await verifyInstallPage(page)
   const doc = page.locator('.vp-doc')
-  for (const name of ['model', 'algorithm', 'layout', 'layout/workspace']) {
+  for (const name of ['model', 'algorithm', 'layout', 'layout/workspace', 'interaction', 'interaction/gestures', 'editor',
+    'vue/overview', 'react/overview']) {
     await expect(doc).toContainText("from '@dtjoy-graph/" + name + "'")
   }
   const compute = doc.locator('.vp-code-group').nth(2)

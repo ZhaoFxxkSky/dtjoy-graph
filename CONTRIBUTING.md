@@ -60,9 +60,11 @@ git diff --cached --stat
 - `packages/model/src/` owns graph data types, normalization, validation, relation IDs, ports, locales and themes. Keep it free of runtime dependencies.
 - `packages/algorithm/src/` owns graph queries, impact reports, search, filtering and mapping audits. It can depend only on the model.
 - `packages/layout/src/` owns 2D layout, alignment, overlap removal, multilayer placement and layout serialization. Keep the `workspace` entry independent of the multilayer solver. Reserve `internals` for engine and worker integration.
-- `packages/core/src/` contains graph instances, the engine, worker coordination, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
-  - `graph-instance/` owns graph membership, navigation state and revision notifications. It must run in Node without framework, renderer or DOM imports. `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.
-  - `graph-view/` owns JSON validation, graph reference reconciliation and the bookmark collection. Pass storage in explicitly so these modules also work in Node.
+- `packages/interaction/src/` owns graph membership, navigation state, revision notifications, view snapshots and bookmarks. Inject storage so the main entry runs in Node. Keep pointer and wheel handling in the separate `gestures` entry.
+- `packages/editor/src/` owns transactions, patch streams, history for shared graphs and connection checks. Keep the `connections` entry independent of the transaction engine. A changed batch publishes data and selection together.
+- `packages/core/src/` contains the engine, worker coordination, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
+  - `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.
+  - `bindings/overview.ts` exposes the Canvas 2D viewer. Use the independent gesture entry here. Both framework overview entries must work without loading the full workspace or editor.
   - `workspace-selection/` computes changes to frame membership, node styles and position locks. Keep file and editor validation consistent in `workspace-fields.ts`. Both adapters publish changes through `bindings/workspace-selection.ts`.
   - `workspace-edge/` prepares controlled endpoint, waypoint and appearance edits. Both frameworks use `bindings/edge-handles.ts` for SVG interaction and `bindings/graph/edge-tools.ts` for the toolbar panel.
   - `workspace-metrics/` validates and publishes transient node readings. The 2D components subscribe to immutable snapshots. The 3D renderer reads them during paint in `bindings/graph/metric.ts`. Keep transport and history in the host.

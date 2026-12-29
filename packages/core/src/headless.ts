@@ -80,7 +80,10 @@ export type {
 } from './types.js'
 
 export { traceImpact, impactPath, type ImpactHit, type ImpactQuery, type ImpactResult } from '@dtjoy-graph/algorithm'
-export { createGraphEditor, type GraphEditor, type GraphEditorOptions, type GraphEdit } from './editor.js'
+export {
+  createGraphEditor, bindGraphEditor, type GraphEditor, type GraphEditorOptions, type GraphEdit,
+  type BoundGraphEditor, type GraphEditSelection,
+} from '@dtjoy-graph/editor'
 export {
   createGraphWorkspace,
   readGraphWorkspace,
@@ -106,13 +109,13 @@ export * from './workspace-selection/index.js'
 export * from './workspace-edge/edit.js'
 export { manualWorkspaceRoute } from './workspace-edge/route.js'
 export { workspaceNodeTemplates, type WorkspaceNodeTemplate } from './workspace-templates.js'
-export * from './workspace-connections.js'
+export * from '@dtjoy-graph/editor/connections'
 export { validWorkspacePorts, workspaceConnectionPorts, workspacePortOffset, type WorkspaceNodePorts, type WorkspacePortSelection } from '@dtjoy-graph/model'
 export { workspacePortRoute } from './workspace-port-route.js'
 export { createWorkspaceNodeCatalog } from './workspace-catalog.js'
 export { workspaceTokens, type WorkspaceTokens } from './workspace-theme.js'
 export { createWorkspaceLayoutRunner, type WorkspaceLayoutRunner, type WorkspaceLayoutRunnerOptions, type WorkspaceLayoutResult } from './workspace-worker.js'
-export { createWorkspacePatchStore, type WorkspacePatchStore, type WorkspacePatchResult, type WorkspacePatchStats } from './workspace-patch.js'
+export { createWorkspacePatchStore, type WorkspacePatchStore, type WorkspacePatchResult, type WorkspacePatchStats } from '@dtjoy-graph/editor'
 export { layoutWorkspace, type WorkspaceLayout, type WorkspaceDirection, type WorkspaceLayoutOptions } from '@dtjoy-graph/layout/workspace'
 export { foldWorkspace, type WorkspaceFold } from '@dtjoy-graph/algorithm'
 export { locateWorkspaceNode, type WorkspaceLocation, type WorkspaceLocateOptions } from '@dtjoy-graph/algorithm'
@@ -143,6 +146,8 @@ export {
   type CycleOptions,
   type AnalysisImpactQuery,
 } from '@dtjoy-graph/algorithm'
-export { readGraphView, resolveGraphView, type GraphViewSnapshot } from './graph-view/snapshot.js'
-export * from './graph-instance/index.js'
-export type { WorkspaceCamera } from './graph-view/camera.js'
+export {
+  createGraphInstance, readGraphView, resolveGraphView,
+  type GraphInstance, type GraphChange, type GraphState, type GraphNavigation, type GraphUpdate,
+  type GraphViewSnapshot, type WorkspaceCamera,
+} from '@dtjoy-graph/interaction'

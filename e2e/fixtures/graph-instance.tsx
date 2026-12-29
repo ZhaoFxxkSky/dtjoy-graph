@@ -5,7 +5,8 @@ import { GraphCanvas as ReactGraph, type GraphCanvasHandle } from 'dtjoy-graph/r
 import { GraphCanvas as VueGraph } from 'dtjoy-graph/vue/graph'
 import {
   createGraphInstance, type GraphInstance, type GraphChange, type GraphUpdate, type StrataData,
-} from 'dtjoy-graph/headless'
+} from '@dtjoy-graph/interaction'
+import { bindGraphEditor } from '@dtjoy-graph/editor'
 import 'dtjoy-graph/vue/workspace.css'
 
 const data: StrataData = {
@@ -48,7 +49,14 @@ const vue = createApp({render:() => h(VueGraph,{
 })})
 vue.mount(container('vue'))
 
+const editor = bindGraphEditor(tracked)
 const controls = {
+  add: () => editor.apply([
+    { type: 'addNode', node: { id:'log', label:'Log', layer:'db' } },
+    { type: 'addRelation', relation: { id:'track', source:'b', target:'log' } },
+  ], { selectedIds:['log'] }),
+  undo: editor.undo,
+  redo: editor.redo,
   snapshot: graph.getSnapshot,
   update: (patch: GraphUpdate) => graph.update(patch),
   log: () => ({commits,subscriptions}),

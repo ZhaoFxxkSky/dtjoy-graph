@@ -141,6 +141,28 @@ describe('引入闭包', () => {
     }
   })
 
+  it('keeps the interaction and editor entries independent of rendering, layout and the host framework', () => {
+    for (const entry of ['interaction','editor','editor/connections','interaction/gestures']) {
+      const { files, packages } = closure('@dtjoy-graph/' + entry)
+      expect(packages, entry).toEqual([])
+      const owners = new Set(files.map(file => file.split('/')[2]))
+      for (const owner of ['layout', 'core', 'vue', 'react']) expect(owners.has(owner),entry).toBe(false)
+      if (entry.startsWith('interaction')) expect(owners.has('editor')).toBe(false)
+      if (entry === 'interaction/gestures') expect(files).toHaveLength(1)
+      if (entry === 'editor/connections') expect(files.some(file => file.endsWith('/editor.ts'))).toBe(false)
+    }
+  })
+
+  it('Vue and React standalone overviews share gestures without the workspace or editor', () => {
+    for (const name of ['vue','react']) {
+      const { files, packages } = closure('@dtjoy-graph/' + name + '/overview')
+      expect(files).toContain('../packages/interaction/src/gestures.ts')
+      expect(files.filter(f => f.startsWith('../packages/editor/') || f.includes('graph-instance/'))).toEqual([])
+      expect(files).not.toContain(name === 'vue' ? VUE + 'workspace.ts' : REACT + 'workspace.tsx')
+      expect(packages.filter(p => !(name === 'vue' ? isVue(p) : isReact(p)))).toEqual([])
+    }
+  })
+
   it('抓得到各种写法', () => {
     const code = `
       import { a } from './a'

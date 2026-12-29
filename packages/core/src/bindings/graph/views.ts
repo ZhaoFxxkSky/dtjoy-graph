@@ -1,4 +1,4 @@
-import { readGraphView, readViewFilter, resolveGraphView, type GraphViewSnapshot } from '../../graph-view/snapshot.js'
+import { readGraphView, readViewFilter, resolveGraphView, type GraphViewSnapshot } from '@dtjoy-graph/interaction'
 import { filterWorkspace } from '@dtjoy-graph/algorithm'
 import { supportsGraph, type GraphEvents, type GraphFrame, type GraphPhase } from './types.js'
 

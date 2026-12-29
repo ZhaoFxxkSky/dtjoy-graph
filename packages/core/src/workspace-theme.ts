@@ -1,4 +1,4 @@
-import type { WorkspaceTheme } from './workspace.js'
+export type WorkspaceTheme = 'default' | 'ocean' | 'sunset' | 'orchid'
 
 /** Instance-local colors. Supply trusted CSS colors from your application theme. */
 export interface WorkspaceTokens {

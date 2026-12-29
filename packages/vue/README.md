@@ -6,6 +6,8 @@ See the [package guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/packages
 
 ## 2D workspace
 
+For a standalone read-only viewer, import `WorkspaceOverview` from `@dtjoy-graph/vue/overview` with the same workspace stylesheet.
+
 ```ts
 import { WorkspaceCanvas, WorkspaceOverview } from '@dtjoy-graph/vue/workspace'
 import '@dtjoy-graph/vue/workspace.css'

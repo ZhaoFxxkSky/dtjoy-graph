@@ -1,7 +1,7 @@
 import { createGraphEditor, type GraphEdit } from './editor.js'
 import { isLocalizedText, relationId } from '@dtjoy-graph/model'
-import type { NodeSpec, RelationSpec, StrataData } from './types.js'
-import { WorkspaceHistoryError } from './workspace-history.js'
+import type { NodeSpec, RelationSpec, StrataData } from '@dtjoy-graph/model'
+import { WorkspaceHistoryError } from './history-error.js'
 
 /** Net changes by id, including removed incident relations and detached children. */
 export interface WorkspacePatchStats {

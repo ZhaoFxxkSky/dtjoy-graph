@@ -105,7 +105,8 @@ export default defineConfig({
       external: id => /^(three|d3-force|@kgdiff\/[^/]+|react|react-dom|vue)(\/.*)?$/.test(id) ||
         (!compat && /^@dtjoy-graph\//.test(id)),
       output: {
-        chunkFileNames: 'chunks/[name]-[hash].js',
+        // Shared modules are imported from multiple entries. Keep their URLs short.
+        chunkFileNames: 'chunks/[hash].js',
       },
     },
   },

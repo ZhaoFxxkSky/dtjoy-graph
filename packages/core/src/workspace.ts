@@ -1,6 +1,7 @@
 import { relationId, validate } from '@dtjoy-graph/model'
 import type { StrataData } from './types.js'
 import type { WorkspaceDirection, WorkspaceLayout, WorkspacePosition } from '@dtjoy-graph/layout/workspace'
+import type { WorkspaceTheme } from './workspace-theme.js'
 import { invalid, field, choice, frameId, frameReader, nodeStyle, edgeStyle, type CheckId } from './workspace-fields.js'
 
 export type { WorkspacePosition } from '@dtjoy-graph/layout/workspace'
@@ -44,7 +45,7 @@ export interface WorkspaceFrame {
 /** Orthogonal and rounded obstacle-aware routing are opt-in. Older files default to curves. */
 export type WorkspaceRouting = 'curve' | 'orthogonal' | 'smart'
 
-export type WorkspaceTheme = 'default' | 'ocean' | 'sunset' | 'orchid'
+export type { WorkspaceTheme }
 
 /** Portable layout and display preferences. Missing fields use the host's defaults. */
 export interface WorkspaceCanvasSettings {

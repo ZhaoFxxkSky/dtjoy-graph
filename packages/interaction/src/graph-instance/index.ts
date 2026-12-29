@@ -1,4 +1,4 @@
-import type { StrataData } from '../types.js'
+import type { StrataData } from '@dtjoy-graph/model'
 import { indexGraph, nextState, type GraphNavigation, type GraphState, type GraphUpdate } from './state.js'
 
 export type { GraphNavigation, GraphState, GraphUpdate }

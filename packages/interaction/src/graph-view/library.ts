@@ -5,7 +5,10 @@ interface Bookmark {
   view: GraphViewSnapshot
 }
 
-export type BookmarkStore = Pick<Storage, 'getItem' | 'setItem'>
+export interface BookmarkStore {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
 
 function readBookmarks(value: string): Bookmark[] {
   const data = JSON.parse(value)
