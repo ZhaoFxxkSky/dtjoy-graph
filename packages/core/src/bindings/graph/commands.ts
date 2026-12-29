@@ -51,6 +51,7 @@ export function graphCommands(root: HTMLElement) {
     if (!host || !bar) return
     items = host.commands(failure)
     const commands = items.filter(item => item.toolbar !== false)
+    bar.dataset.bar = String(!!(commands.length || (palette && items.length)))
     const keep = new Set(commands.map(item => item.id))
     for (const [id, button] of buttons) {
       if (keep.has(id)) continue

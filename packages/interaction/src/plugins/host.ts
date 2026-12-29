@@ -211,6 +211,10 @@ export function createGraphPluginHost(instance: GraphInstance): GraphPluginHost 
 
   const host: GraphPluginHost = {
     instance, use, remove, dispose, commands: list,
+    hasToolbar(palette = false) {
+      for (const action of actions.values()) if (palette || action.toolbar !== false) return true
+      return false
+    },
     get: <Api>(plugin: GraphPlugin<Api>) => installed.get(plugin)?.api as Api | undefined,
     menu(target, onError) {
       return validTarget(instance, target) ? list(onError, Object.freeze({ ...target })) : []

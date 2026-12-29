@@ -179,6 +179,7 @@ export function lookupPlugin(
 
 - `plugins.use(plugin)` 返回安装结果。重复传入同一个插件对象复用已有 API。不同对象重名或命令 ID 重复会导致安装失败，已注册的清理函数仍会执行。
 - `plugins.get(plugin)` 按原对象取回 API。`plugins.remove(plugin)` 只移除这一项，已提交到图实例的变更会保留。
+- `plugins.hasToolbar?.(commandPalette)` 可在渲染前判断是否需要为按钮或命令面板预留空间。它只检查命令声明，不会执行 `enabled` 回调。
 - `plugins.commands()` 读取命令列表。自定义工具栏可用 `plugins.subscribe(refresh)` 订阅变化，并调用返回的函数退订。
 - `plugins.menu(target)` 获取目标支持的命令。自定义菜单可调用 `plugins.run(id, target)`。节点或连线已从数据中移除时，列表为空，执行返回 `false`。
 - `await plugins.run(id)` 运行一条命令。成功返回 `true`，缺失、禁用、执行中或等待期间已卸载时返回 `false`。直接调用时由调用方捕获异常。

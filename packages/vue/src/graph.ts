@@ -209,7 +209,9 @@ export const GraphCanvas = defineComponent({
           props.edgeTools && h('div', { class: 'dg-edge-tools' }),
           props.bookmarks && h('div', { class: 'dg-bookmarks' }),
         ]),
-        props.plugins && h('div', { class: 'dg-commands', role: 'group' }),
+        props.plugins && h('div', {
+          class: 'dg-commands', role: 'group', 'data-bar': props.plugins.hasToolbar?.(props.commandPalette),
+        }),
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           ...(view.value && { positions: view.value.positions, lockedIds: view.value.lockedIds }),

@@ -14,6 +14,27 @@ const data: StrataData = {
 }
 
 describe('graph plugin host', () => {
+  it('reserves footer space only for visible commands without evaluating predicates during render', () => {
+    const host = createGraphPluginHost(createGraphInstance(data))
+    const enabled = vi.fn(() => true)
+    const toolbar: GraphPlugin = { name: 'visible', install(ctx) {
+      ctx.command({ id: 'open', label: 'Open', enabled, run() {} })
+    } }
+    expect(host.hasToolbar?.(true)).toBe(false)
+    host.use({ name: 'hidden', install(ctx) {
+      ctx.command({ id: 'find', label: 'Find', toolbar: false, enabled, run() {} })
+    } })
+    expect(host.hasToolbar?.()).toBe(false)
+    expect(host.hasToolbar?.(true)).toBe(true)
+    host.use(toolbar)
+    expect(host.hasToolbar?.()).toBe(true)
+    host.remove(toolbar)
+    expect(host.hasToolbar?.()).toBe(false)
+    host.dispose()
+    expect(host.hasToolbar?.(true)).toBe(false)
+    expect(enabled).not.toHaveBeenCalled()
+  })
+
   it('keeps menu targets independent of selection and validates membership again at execution', () => {
     const graph = createGraphInstance({ ...data, relations: [{ source: 'a', target: 'b' }] }, { selectedIds: ['a'] })
     const host = createGraphPluginHost(graph)

@@ -64,6 +64,8 @@ export interface GraphPluginHost {
   use<Api>(plugin: GraphPlugin<Api>): Api
   get<Api>(plugin: GraphPlugin<Api>): Api | undefined
   remove(plugin: GraphPlugin<unknown>): boolean
+  /** Whether this host needs footer space, without running command predicates. */
+  hasToolbar?(palette?: boolean): boolean
   /** Command snapshots in registration order, suitable for custom toolbars. */
   commands(onError?: (cause: unknown) => void): readonly GraphCommandState[]
   /** Only commands registered for this target. Removed targets return an empty list. */

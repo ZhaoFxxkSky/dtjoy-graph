@@ -52,6 +52,11 @@ export function attachCommandInput(root: HTMLElement, bar: HTMLElement, host: Gr
     })
     panel.sync(items, zh)
   }
+  // WebKit focuses the graph before a mouse click reaches this button.
+  // Keep the open panel focused until the click can toggle it exactly once.
+  trigger.onmousedown = e => {
+    if (e.button === 0 && panel && !context) e.preventDefault()
+  }
   trigger.onclick = () => panel && !context ? panel.close() : show(trigger, commands)
 
   function source(e: Event) {

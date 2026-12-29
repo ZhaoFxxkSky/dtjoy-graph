@@ -171,9 +171,12 @@ test('Vue 小地图按实际视口导航，缩放、拖动和居中保持只读�
   const viewport = minimap.locator('.ec-map-window')
   const viewBox = async () => (await canvas.getAttribute('viewBox'))!.split(' ').map(Number)
   const aspect = () => viewport.evaluate(el => {
-    // Playwright's boundingBox includes the decorative SVG stroke.
-    const rect = el.getBoundingClientRect()
-    return rect.width / rect.height
+    // Firefox includes the decorative stroke in the client rect. Measure
+    // the SVG geometry, retaining any scale applied by the viewport.
+    const frame = el as SVGGraphicsElement
+    const { width, height } = frame.getBBox()
+    const matrix = frame.getScreenCTM()!
+    return width * Math.hypot(matrix.a, matrix.b) / (height * Math.hypot(matrix.c, matrix.d))
   })
   const centered = async (id: string) => {
     const card = (await page.locator('.ec-node[data-node-id="' + id + '"] .ec-card').boundingBox())!
@@ -224,7 +227,9 @@ test('Vue 小地图按实际视口导航，缩放、拖动和居中保持只读�
   await minimap.locator('[data-map-id="pay"]').click()
   await expect(minimap).toBeFocused()
   await centered('pay')
-  await button('定位报表').click()
+  // Use keyboard activation to verify that focusNode preserves the caller's focus.
+  // A pointer click on a native button does not move focus on all engines.
+  await button('定位报表').press('Enter')
   await centered('report')
   await expect(button('定位报表')).toBeFocused()
   await expect(page.locator('.ec-node[aria-pressed="true"]')).toHaveAttribute('data-node-id', 'order')

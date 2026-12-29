@@ -135,7 +135,7 @@ export function GraphCanvas(input: GraphCanvasProps | GraphInstanceCanvasProps) 
       {edgeTools && <div className="dg-edge-tools" />}
       {bookmarks && <div className="dg-bookmarks" />}
     </div>}
-    {plugins && <div className="dg-commands" role="group" />}
+    {plugins && <div className="dg-commands" role="group" data-bar={plugins.hasToolbar?.(commandPalette)} />}
     <WorkspaceCanvas {...workspace} data={source} projection={projection} handleRef={bind}
       motion={phase === '2d' ? props.motion : false}
       selectedIds={selectedIds} edgeId={edgeId} collapsedIds={collapsedIds} onCollapsedChange={onCollapse}
