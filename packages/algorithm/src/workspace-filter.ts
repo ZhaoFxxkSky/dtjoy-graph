@@ -1,6 +1,6 @@
 import { buildIndex, copyNode, type NeighborhoodQuery } from './neighborhood.js'
 import { searchNodes, type SearchOptions } from './search.js'
-import type { RelationSpec, StrataData } from './types.js'
+import type { RelationSpec, StrataData } from '@dtjoy-graph/model'
 
 /** Node conditions intersect. Each list accepts any of its values. */
 export interface WorkspaceFilter extends Pick<SearchOptions, 'query' | 'fuzzy' | 'layers' | 'types'> {

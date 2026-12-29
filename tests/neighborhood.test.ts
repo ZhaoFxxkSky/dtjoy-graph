@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createNeighborhoodIndex, extractNeighborhood, type NeighborhoodIndex, type NeighborhoodQuery, type NeighborhoodResult } from '../packages/core/src/neighborhood'
-import { relationId, resolve, validate } from '../packages/core/src/resolve'
+import { createNeighborhoodIndex, extractNeighborhood, type NeighborhoodIndex, type NeighborhoodQuery, type NeighborhoodResult } from '@dtjoy-graph/algorithm'
+import { relationId, resolve, validate } from '@dtjoy-graph/model'
 import type { StrataData } from '../packages/core/src/types'
 
 const graph: StrataData = {

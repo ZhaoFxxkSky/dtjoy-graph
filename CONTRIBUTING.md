@@ -13,7 +13,7 @@ pnpm docs:dev        # VitePress, http://127.0.0.1:5174
 pnpm docs:build      # build the component, demo and docs, then check links
 pnpm docs:check      # verify generated Vue/React apps and exercise built docs in Chromium
 pnpm typecheck       # tsc -b
-pnpm typecheck:packages  # check all four packages directly from source, before building
+pnpm typecheck:packages  # check all workspace packages directly from source, before building
 pnpm test            # vitest
 pnpm test:e2e        # Playwright, port 5217 by default
 pnpm bench:10k       # 5 runs, writes artifacts/benchmark-10000.json
@@ -23,10 +23,10 @@ pnpm check:source    # check the public source file list
 pnpm check:git       # compare tracked and unignored files with the public list
 pnpm test:source     # exercise the checks in disposable repositories
 pnpm check:consumer  # install and exercise the built package in a temporary project
-pnpm build           # four packages and standalone compatibility bundle
+pnpm build           # workspace packages and standalone compatibility bundle
 pnpm build:packages  # use pnpm's dependency order
 pnpm test:packages   # focused tests for individual packages
-pnpm pack:packages   # four archives in artifacts/
+pnpm pack:packages   # one archive per workspace package in artifacts/
 pnpm check:packages  # isolated installs and declaration checks for the archives
 pnpm check:pack      # checks the build output and the package contents (run build first)
 pnpm build:demo      # demo page: demo/dist/
@@ -57,7 +57,10 @@ git diff --cached --stat
 
 ## Layout of the repository
 
-- `packages/core/src/` contains the engine, layout, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
+- `packages/model/src/` owns graph data types, normalization, validation, relation IDs, ports, locales and themes. Keep it free of runtime dependencies.
+- `packages/algorithm/src/` owns graph queries, impact reports, search, filtering and mapping audits. It can depend only on the model.
+- `packages/layout/src/` owns 2D layout, alignment, overlap removal, multilayer placement and layout serialization. Keep the `workspace` entry independent of the multilayer solver. Reserve `internals` for engine and worker integration.
+- `packages/core/src/` contains graph instances, the engine, worker coordination, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
   - `graph-instance/` owns graph membership, navigation state and revision notifications. It must run in Node without framework, renderer or DOM imports. `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.
   - `graph-view/` owns JSON validation, graph reference reconciliation and the bookmark collection. Pass storage in explicitly so these modules also work in Node.
   - `workspace-selection/` computes changes to frame membership, node styles and position locks. Keep file and editor validation consistent in `workspace-fields.ts`. Both adapters publish changes through `bindings/workspace-selection.ts`.
@@ -67,7 +70,7 @@ git diff --cached --stat
   - `bindings/graph.ts` is the stable adapter entry. Keep browser interactions in `bindings/graph/`, with only `space.ts` and its dependencies behind the dynamic 3D import. Vue and React map props, events and camera coordinates to this shared controller.
 - `packages/react/src/` and `packages/vue/src/` implement each framework. Both depend on core via `workspace:*` and share its camera, state adapters and base CSS. Import across package boundaries only by exported package names.
 - `packages/workspace-image/src/` contains the standalone browser image exporter. It has no runtime dependencies.
-- Each package builds its own JS and declarations in its own `dist/`. Run `pnpm --filter @dtjoy-graph/vue... build` for Vue and its dependency. The root builds a separate compatibility archive from the same sources. Its declarations use relative paths so a single tarball still works.
+- Each package builds its own JS and declarations in its own `dist/`. Run `pnpm --filter @dtjoy-graph/vue... build` for Vue and its dependencies. The root builds a separate compatibility archive from the same sources. Its declarations use relative paths so a single tarball still works.
 - The demo and tests use `tsconfig.paths.json` to load sources. The example apps use built packages through pnpm workspace links.
 - `docs/`: documentation. English pages with a `*.zh-CN.md` counterpart. Read `docs/design.md` before changing how things look.
 - `tests/`: tests. Library tests use the fixed data in `tests/fixtures/`, not the demo data; `tests/saga.test.ts` and `tests/data.test.ts` cover the demo data (the Three Kingdoms and the Trojan War; the online store).
@@ -127,7 +130,7 @@ Each entry may import the ones above it in the tree. Rules:
 
 Users can add a language at runtime with `registerLocale` (see `docs/theming-and-i18n.md`); nothing in the library has to change. To ship one as **built in**:
 
-1. In `packages/core/src/locale.ts`, add the code to `BuiltinLocale`.
+1. In `packages/model/src/locale.ts`, add the code to `BuiltinLocale`.
 2. Add a table typed `Record<MessageKey, string>` next to `ZH_CN`, translating every key of the English table. The compiler rejects a table with a missing key. Keep every `{placeholder}`.
 3. Add it to `MESSAGES`.
 4. Extend `tests/locale.test.ts` (all keys present, placeholders preserved, codes unchanged).

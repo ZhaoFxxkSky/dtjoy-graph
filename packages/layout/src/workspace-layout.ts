@@ -1,7 +1,6 @@
-import { relationId, validate } from './resolve.js'
+import { relationId, validate } from '@dtjoy-graph/model'
 import { extend, force, tree } from './workspace-placement.js'
-import type { StrataData } from './types.js'
-import type { WorkspacePosition } from './workspace.js'
+import type { StrataData, WorkspacePosition } from './types.js'
 
 /** Automatic placement strategies for the editing canvas. */
 export type WorkspaceLayout = 'grid' | 'layered' | 'radial' | 'tree' | 'force'

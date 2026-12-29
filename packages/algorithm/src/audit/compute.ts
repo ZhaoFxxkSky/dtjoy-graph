@@ -11,9 +11,16 @@
 // - 连接的覆盖分三档：direct（两端表映射到的上层节点之间有直接关系）/ via-path（只被某条关系给出的路径用到）/ unused。
 // - 另报两类缺口：上层没映射到下层的节点、下层没有上层映射的节点。
 
-import { DEFAULT_LOCALE, message, StrataError, type Locale } from '../locale.js'
-import { normalize, project } from '../resolve.js'
-import type { ResolvedEdge, StrataData } from '../types.js'
+import {
+  DEFAULT_LOCALE,
+  message,
+  StrataError,
+  normalize,
+  project,
+  type Locale,
+  type ResolvedEdge,
+  type StrataData,
+} from '@dtjoy-graph/model'
 
 export interface AuditOptions {
   /** The upper layer's id (the ontology). Default: of the two adjacent layers with the most mappings between them, the upper one. */

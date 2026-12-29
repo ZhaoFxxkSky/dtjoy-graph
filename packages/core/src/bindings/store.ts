@@ -1,9 +1,8 @@
 // Framework-neutral engine state, event bindings and theme adapters shared by React and Vue.
 
 import type { HeroInfo, HoverInfo, LayerInfo, LayoutInfo, NodeInfo, SelectInfo, Strata, StrataOptions } from '../engine/index.js'
-import { DEFAULT_LOCALE, message, type Locale, type MessageKey } from '../locale.js'
+import { DEFAULT_LOCALE, message, DARK, type Locale, type MessageKey, type Theme } from '@dtjoy-graph/model'
 import type { StrataEvents, StrataPlugin } from '../plugin.js'
-import { DARK, type Theme } from '../theme.js'
 import type { DataIssue, StrataData } from '../types.js'
 
 // ─── 状态仓库 ────────────────────────────────────────────────────────────────

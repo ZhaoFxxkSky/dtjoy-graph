@@ -1,6 +1,18 @@
 # 分包安装与迁移
 
-全量包 `dtjoy-graph` 和分包提供相同的组件。每个项目选择一种导入方式，避免重复加载引擎和样式。
+按任务选包。只做校验、图分析或布局的项目，可以直接在 Node.js、Worker 或浏览器里计算，无需引入画布、框架和 Three.js。
+
+| 任务 | 直接安装 | 使用入口 |
+| --- | --- | --- |
+| 校验数据、解析节点和关系 | `@dtjoy-graph/model` | `validate`、`resolve` |
+| 查路径、环路、邻域和变更影响 | `@dtjoy-graph/algorithm` | `shortestPath`、`findCycles`、`extractNeighborhood`、`traceImpact` |
+| 生成二维坐标、对齐和整理重叠 | `@dtjoy-graph/layout` | 从 `@dtjoy-graph/layout/workspace` 导入 |
+| 计算多层布局、保存布局结果 | `@dtjoy-graph/layout` | `layoutStrata`、`layoutToJSON` |
+| 同步图实例、调用引擎或使用完整计算接口 | `@dtjoy-graph/core` | `createGraphInstance`、`@dtjoy-graph/core/headless` |
+| 嵌入 Vue 或 React 画布 | `@dtjoy-graph/core` 加 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` | 见下方框架接入代码 |
+| 浏览器导出 PNG 或 SVG | `@dtjoy-graph/workspace-image` | `exportWorkspaceImage` |
+
+已有项目可以继续使用 `dtjoy-graph/headless` 或 `@dtjoy-graph/core/headless`。全量包和分包选择一套，避免重复加载引擎和样式。
 
 > 分包尚未发布到 npm，以下命令在发布后可用。现在可在[画布配置器](/playground.md)选择「导出源码 → 分包」，预览完整接入代码。
 
@@ -50,31 +62,82 @@ import '@dtjoy-graph/react/workspace.css'
 
 :::
 
-## 单独安装图分析或图片导出
+## 单独安装计算包
 
-这两个包相互独立，按需要选择一个即可。
+下面每条命令可以单独执行。三个包使用同一份 [StrataData 数据结构](/data.zh-CN.md)。仅使用分析或布局时，包管理器会自动安装 `model`。只有直接从 `model` 导入时才需要单独声明它。
 
 ::: code-group
 
 ```sh [pnpm]
-# 图分析
-pnpm add @dtjoy-graph/core
-
-# 图片导出
-pnpm add @dtjoy-graph/workspace-image
+pnpm add @dtjoy-graph/model
+pnpm add @dtjoy-graph/algorithm
+pnpm add @dtjoy-graph/layout
 ```
 
 ```sh [npm]
-# 图分析
-npm install @dtjoy-graph/core
-
-# 图片导出
-npm install @dtjoy-graph/workspace-image
+npm install @dtjoy-graph/model
+npm install @dtjoy-graph/algorithm
+npm install @dtjoy-graph/layout
 ```
 
 :::
 
-在 Node.js 或浏览器里从 `@dtjoy-graph/core/headless` 导入 `validate`、`shortestPath` 和 `layoutWorkspace`，参阅[路径与影响分析](/examples/analysis.md)。
+### 校验数据
+
+`model` 没有运行时依赖。以下数据也可以直接传给后面的分析和布局函数。
+
+```ts
+import { validate, type StrataData } from '@dtjoy-graph/model'
+
+const data: StrataData = {
+  version: 2,
+  layers: [{ id: 'shop', name: '交易' }],
+  nodes: [
+    { id: 'order', label: '订单', layer: 'shop' },
+    { id: 'pay', label: '支付', layer: 'shop' },
+  ],
+  relations: [{ id: 'call', source: 'order', target: 'pay' }],
+}
+
+const issues = validate(data) // []
+```
+
+### 查找路径
+
+`algorithm` 只依赖 `model`。查询同一张图上的多条路径时，可用 `createAnalysisIndex(data)` 复用索引。详见[路径与影响分析](/examples/analysis.md)。
+
+```ts
+import { shortestPath } from '@dtjoy-graph/algorithm'
+
+const path = shortestPath(data, { source: 'order', target: 'pay' })
+// path?.nodes 为 ['order', 'pay']，path?.relations 为 ['call']
+```
+
+### 计算二维或多层布局
+
+二维入口直接接收原始数据，返回按节点 ID 索引的坐标。向 `previous` 传入上次的坐标，可在追加节点时保持已有位置。
+
+```ts
+import { layoutWorkspace } from '@dtjoy-graph/layout/workspace'
+
+const positions = layoutWorkspace(data, { mode: 'tree', root: 'order' })
+const payment = positions.get('pay') // { x, y }
+```
+
+安装 `layout` 会带上 `model` 和 `d3-force`。二维入口的五种布局均不会加载 `d3-force`。需要计算多层布局时，从主入口导入 `resolve` 和 `layoutStrata`，再将结果[保存为 JSON](/headless.zh-CN.md)。
+
+```ts
+import { layoutStrata, layoutToJSON, resolve } from '@dtjoy-graph/layout'
+
+const layout = layoutStrata(resolve(data).resolved, { mode: 'force' })
+const saved = layoutToJSON(layout)
+```
+
+## 单独安装图片导出
+
+```sh
+pnpm add @dtjoy-graph/workspace-image
+```
 
 图片导出包没有运行时依赖。浏览器中将已挂载的 `WorkspaceCanvas` 容器传给它，就能获取图片文件内容和像素尺寸。详见[导出图片与演示](/guide/sharing.md)。
 

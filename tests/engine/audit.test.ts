@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Strata, calls, host, indexOfNode, userMoves } from './fixture'
 import { small } from '../fixtures/small'
-import { groupNodeId } from '../../packages/core/src/layout/group-collapse'
-import { DARK } from '../../packages/core/src/theme'
+import { groupNodeId } from '../../packages/layout/src/strata/group-collapse'
+import { DARK } from '@dtjoy-graph/model'
 
 describe('映射审计插件', async () => {
   const { auditPlugin, auditColors } = await import('../../packages/core/src/audit')
@@ -210,7 +210,7 @@ describe('映射审计插件', async () => {
     expect(s.view.audit).toEqual({ selected: { kind: 'relation', id: 'c:customer||c:coupon_claim' } })
     s.setView({ audit: { selected: { kind: 'node', id: 'c:invoice' } } })
     expect(audit.selected).toEqual({ kind: 'node', id: 'c:invoice' })
-    const { createTheme } = await import('../../packages/core/src/theme')
+    const { createTheme } = await import('@dtjoy-graph/model')
     s.setTheme(createTheme({ diffScheme: 'light' }))
     expect(audit.active).toBe(true)
     expect(audit.selected).toEqual({ kind: 'node', id: 'c:invoice' })

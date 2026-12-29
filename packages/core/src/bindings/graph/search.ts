@@ -1,6 +1,10 @@
-import { searchNodes, type SearchHit } from '../../search.js'
-import { foldWorkspace } from '../../workspace-fold.js'
-import { locateWorkspaceNode, type WorkspaceLocation } from '../../workspace-locate.js'
+import {
+  searchNodes,
+  foldWorkspace,
+  locateWorkspaceNode,
+  type SearchHit,
+  type WorkspaceLocation,
+} from '@dtjoy-graph/algorithm'
 import type { GraphFrame } from './types.js'
 
 let sequence = 0

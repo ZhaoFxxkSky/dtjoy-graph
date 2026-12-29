@@ -1,5 +1,4 @@
-import { validate } from './resolve.js'
-import type { NodeSpec, StrataData } from './types.js'
+import { validate, type NodeSpec, type StrataData } from '@dtjoy-graph/model'
 
 /** Traversal rules for a neighborhood of the original, unfolded graph. */
 export interface NeighborhoodQuery {

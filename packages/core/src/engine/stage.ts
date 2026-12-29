@@ -1,4 +1,4 @@
-import { layoutSpecFromOptions } from '../layout/spec.js'
+import { layoutSpecFromOptions } from '@dtjoy-graph/layout/internals'
 import type { Normalized, Resolved, StrataLayout } from '../types.js'
 import type { Core } from './core.js'
 import { Expansion, layoutDefaults, rebuildModel } from './expansion.js'

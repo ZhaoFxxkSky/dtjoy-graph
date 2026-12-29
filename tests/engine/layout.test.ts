@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Strata, calls, host } from './fixture'
 import { small } from '../fixtures/small'
-import { layoutStrata } from '../../packages/core/src/layout'
-import { layoutFromJSON, layoutToJSON } from '../../packages/core/src/layout-io'
-import { resolve } from '../../packages/core/src/resolve'
+import { layoutStrata, layoutFromJSON, layoutToJSON } from '@dtjoy-graph/layout'
+import { resolve } from '@dtjoy-graph/model'
 import type { StrataLayout } from '../../packages/core/src/types'
 
 describe('注入布局', () => {

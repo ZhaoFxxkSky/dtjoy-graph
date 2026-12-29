@@ -1,7 +1,7 @@
 import type { GraphEdit } from './editor.js'
 import type { LocalizedText, StrataData } from './types.js'
 import type { WorkspacePosition, WorkspaceView } from './workspace.js'
-import { relationId } from './resolve.js'
+import { relationId } from '@dtjoy-graph/model'
 import { readWaypoints } from './workspace-fields.js'
 
 export interface WorkspaceCopy {

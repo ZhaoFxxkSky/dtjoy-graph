@@ -1,5 +1,4 @@
-import type { WorkspacePosition } from './workspace.js'
-import type { WorkspaceBox } from './workspace-routing.js'
+import type { WorkspacePosition, WorkspaceBox } from './types.js'
 
 /** Horizontal and vertical alignment or equal edge-to-edge spacing. */
 export type WorkspaceAlignment = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'distributeX' | 'distributeY'

@@ -47,10 +47,10 @@ const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
 // 按构建后的源码分段单独核算，新增功能不能挤占旧入口的预算。
-const CANVAS_TOOLS = ['workspace-routing', 'workspace-align', 'workspace-copy', 'workspace-templates']
+const CANVAS_TOOLS = ['workspace-routing', 'layout/workspace-align', 'workspace-copy', 'workspace-templates']
 // Fixed socket seeds share the existing orthogonal search grid.
 const CANVAS_TOOLS_BYTES = 17_000 + 640
-const CONSTRAINTS = ['workspace-catalog', 'workspace-connections', 'workspace-ports', 'workspace-port-route']
+const CONSTRAINTS = ['workspace-catalog', 'workspace-connections', 'model/workspace-ports', 'workspace-port-route']
 // Includes the two-sided port router and reconnect validation.
 const CONSTRAINT_BYTES = 10_500
 const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge']
@@ -329,7 +329,11 @@ for (const file of [...baseFiles, ...vueWorkspaceFiles, ...graphFiles]) {
     sourceSizes.set(source[1], (sourceSizes.get(source[1]) ?? 0) + bytes)
   }
 }
-const sourceBytes = names => names.reduce((sum, name) => sum + (sourceSizes.get('packages/' + (name.startsWith('vue/') ? 'vue/src/' + name.slice(4) : 'core/src/' + name) + '.ts') ?? 0), 0)
+const sourceBytes = names => names.reduce((sum, name) => {
+  const source = /^(vue|layout|model|algorithm)\//.test(name)
+    ? name.replace('/', '/src/') : 'core/src/' + name
+  return sum + (sourceSizes.get('packages/' + source + '.ts') ?? 0)
+}, 0)
 const decorationBytes = sourceBytes(['vue/workspace-decorations'])
 const minimapBytes = sourceBytes([VUE_MINIMAP])
 const portsBytes = sourceBytes([VUE_PORTS])
@@ -338,13 +342,13 @@ if (!decorationBytes) fail('Missing Vue decorations in build report')
 if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
 const toolsBytes = sourceBytes(CANVAS_TOOLS)
 const smartBytes = sourceBytes(['workspace-smart'])
-const placementBytes = sourceBytes(['workspace-placement'])
+const placementBytes = sourceBytes(['layout/workspace-placement'])
 // 0.34 tracks the headless search, both framework adapters' shared animation
 // and the opt-in GraphCanvas combobox as independent modules.
-const searchBytes = sourceBytes(['search','workspace-locate'])
+const searchBytes = sourceBytes(['algorithm/search','algorithm/workspace-locate'])
 const focusBytes = sourceBytes(['bindings/workspace-focus'])
 const finderBytes = sourceBytes(['bindings/graph/search'])
-const filterBytes = sourceBytes(['workspace-filter'])
+const filterBytes = sourceBytes(['algorithm/workspace-filter'])
 const panelBytes = sourceBytes(['bindings/graph/filter', 'bindings/graph/popover'])
 const snapshotBytes = sourceBytes(['graph-view/camera', 'graph-view/snapshot'])
 const selectionBytes = sourceBytes(['workspace-selection/index', 'workspace-selection/frames'])
@@ -367,12 +371,12 @@ const bookmarkBytes = sourceBytes(['graph-view/library', 'bindings/graph/bookmar
 if (!snapshotBytes || !bookmarkBytes) fail('Missing view snapshot or browser bookmark modules')
 if (!filterBytes || !panelBytes) fail('Missing workspace filter modules')
 if (!searchBytes || !focusBytes || !finderBytes) fail('Missing search or focus modules in build report')
-const foldBytes = sourceBytes(['workspace-fold'])
+const foldBytes = sourceBytes(['algorithm/workspace-fold'])
 const foldMotionBytes = sourceBytes(['bindings/workspace-fold'])
 if (!foldBytes || !foldMotionBytes) fail('Missing containment projection or motion in build report')
 if (!placementBytes) fail('Missing workspace placement in build report')
 if (!smartBytes) fail('Missing smart routing in build report')
-const overlapBytes = sourceBytes(['workspace-overlap'])
+const overlapBytes = sourceBytes(['layout/workspace-overlap'])
 if (!overlapBytes) fail('Missing workspace overlap resolver in build report')
 const businessBytes = sourceBytes(['workspace-business'])
 if (!businessBytes) fail('Missing workspace business reader in build report')
@@ -480,12 +484,18 @@ const PUBLIC_DTS = [
   'workspace-metrics/store', 'workspace-metrics/card',
   'graph-instance/index', 'graph-instance/state',
   'bindings/workspace-node',
-  'ripple/index', 'analysis', 'editor', 'workspace', 'workspace-history', 'workspace-layout',
+  'ripple/index', 'editor', 'workspace', 'workspace-history', 'layout/workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',
   ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',
   WORKSPACE, 'react/overview', 'react/workspace-css', VUE, VUE_WORKSPACE, 'vue/workspace-css', 'vue/workspace-decorations', VUE_MINIMAP, VUE_PORTS,
-  'index', 'headless', 'impact', 'impact-report', 'impact-badges', 'impact-diff', 'impact-groups', 'neighborhood', 'search', 'engine/index', 'engine/types', 'plugin', 'types', 'locale', 'theme', 'resolve', 'layout/index', 'layout/strata', 'layout/children', 'layout/union', 'layout-io', 'stage', 'bridge',
-  'path/index', 'path/steps', 'diff/index', 'diff/adapter', 'audit/index', 'audit/compute', 'react/index', 'react/canvas', 'react/search', 'react/context', 'react/panels', 'bindings/store', 'bindings/workspace', 'react/path', 'react/diff', 'react/audit', 'react/styles',
+  'index', 'headless', 'impact-badges', 'engine/index', 'engine/types', 'plugin', 'types',
+  'model/index', 'model/types', 'model/locale', 'model/theme', 'model/resolve',
+  'algorithm/index', 'algorithm/analysis', 'algorithm/impact', 'algorithm/impact-report', 'algorithm/impact-diff',
+  'algorithm/impact-groups', 'algorithm/neighborhood', 'algorithm/search', 'algorithm/bridge',
+  'algorithm/workspace-filter', 'algorithm/workspace-fold', 'algorithm/workspace-locate',
+  'layout/index', 'layout/workspace', 'layout/types', 'layout/strata/strata', 'layout/strata/children',
+  'layout/strata/union', 'layout/layout-io', 'layout/stage', 'layout/workspace-overlap',
+  'path/index', 'path/steps', 'diff/index', 'diff/adapter', 'audit/index', 'algorithm/audit/compute', 'react/index', 'react/canvas', 'react/search', 'react/context', 'react/panels', 'bindings/store', 'bindings/workspace', 'react/path', 'react/diff', 'react/audit', 'react/styles',
 ]
 const HAN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
 for (const e of PUBLIC_DTS) {
@@ -505,8 +515,8 @@ const ALLOWED = [/^package\.json$/, /^README(\.zh-CN)?\.md$/, /^LICENSE$/, /^CHA
 const REQUIRED = [
   'package.json', 'README.md', 'README.zh-CN.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
   ...STYLES.map(css => 'dist/' + css), 'dist/react/styles.d.ts', 'dist/react/workspace-css.d.ts', 'dist/layout/worker.js',
-  'dist/analysis.d.ts', 'dist/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
-  'dist/workspace-layout.d.ts', 'dist/react/overview.d.ts',
+  'dist/algorithm/analysis.d.ts', 'dist/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
+  'dist/layout/workspace-layout.d.ts', 'dist/react/overview.d.ts',
   'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
   ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC].map(name => 'dist/' + name + '.d.ts'),
   ...new Set([...runtime.values()].flat().map(f => relative(ROOT, f).split('\\').join(posix.sep))),

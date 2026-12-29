@@ -1,4 +1,4 @@
-import { relationId } from '../resolve.js'
+import { relationId } from '@dtjoy-graph/model'
 import type { StrataData, WorkspacePortSelection } from '../types.js'
 import type { WorkspaceEdgeStyle, WorkspacePosition } from '../workspace.js'
 import { edgeStyle, field } from '../workspace-fields.js'

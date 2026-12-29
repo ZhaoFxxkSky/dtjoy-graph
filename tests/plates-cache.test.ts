@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Camera, Color, type BufferAttribute, type BufferGeometry, type Points, type ShaderMaterial } from 'three'
 import { small } from './fixtures/small'
-import { layoutStrata } from '../packages/core/src/layout'
+import { layoutStrata } from '@dtjoy-graph/layout'
 import { buildModel } from '../packages/core/src/model'
 import { createFog } from '../packages/core/src/renderer/fog'
 import { PLATE_CACHE, Plates, type PlatesInput } from '../packages/core/src/renderer/plates'
-import { normalize, project } from '../packages/core/src/resolve'
-import { DARK } from '../packages/core/src/theme'
+import { normalize, project, DARK } from '@dtjoy-graph/model'
 import { createInk } from '../packages/core/src/renderer/ink'
 
 // 盘面的缓存：每份输入建一次，只留最近的几份。换语言、展开都会出新的一份，不能一直攒着

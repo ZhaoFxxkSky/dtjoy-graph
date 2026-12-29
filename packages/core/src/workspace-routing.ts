@@ -1,10 +1,7 @@
 import type { WorkspacePosition } from './workspace.js'
 
-/** An axis-aligned card with centre coordinates and full width and height. */
-export interface WorkspaceBox extends WorkspacePosition {
-  w: number
-  h: number
-}
+import type { WorkspaceBox } from '@dtjoy-graph/layout/workspace'
+export type { WorkspaceBox } from '@dtjoy-graph/layout/workspace'
 
 export interface WorkspaceRoute {
   /** Ordered polyline including both endpoints. */

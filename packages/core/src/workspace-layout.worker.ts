@@ -1,4 +1,4 @@
-import { workspaceCoordinates, type WorkspaceLayoutInput } from './workspace-layout.js'
+import { workspaceCoordinates, type WorkspaceLayoutInput } from '@dtjoy-graph/layout/workspace'
 
 export interface LayoutRequest {
   id: number

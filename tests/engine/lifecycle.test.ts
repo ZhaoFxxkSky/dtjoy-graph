@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { Strata, calls, host } from './fixture'
 import { small } from '../fixtures/small'
 import type { Core } from '../../packages/core/src/engine/core'
-import { layoutStrata } from '../../packages/core/src/layout'
-import { groupNodeId } from '../../packages/core/src/layout/group-collapse'
+import { layoutStrata } from '@dtjoy-graph/layout'
+import { groupNodeId } from '../../packages/layout/src/strata/group-collapse'
 import type { StrataLayout } from '../../packages/core/src/types'
 
 describe('可中断的图谱动效', () => {

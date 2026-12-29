@@ -1,6 +1,5 @@
 import type { NodeSpec, StrataData, WorkspacePortSelection } from './types.js'
-import { workspaceConnectionPorts } from './workspace-ports.js'
-import { relationId } from './resolve.js'
+import { workspaceConnectionPorts, relationId } from '@dtjoy-graph/model'
 
 export interface WorkspaceConnectionIssue {
   code: 'missing-source' | 'missing-target' | 'missing-relation' | 'source-port' | 'target-port' | 'self' | 'parallel' | 'cycle' |

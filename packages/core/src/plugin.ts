@@ -14,11 +14,17 @@
 // 这个文件只放类型和两个小工具（事件、视图状态的登记），不引入渲染器，可以单独测。
 
 import type { HoverInfo, HeroInfo, LayerInfo, LayoutInfo, SelectInfo, StrataView } from './engine/types.js'
-import { DEFAULT_LOCALE, message, StrataError, type Locale, type MessageKey } from './locale.js'
+import {
+  DEFAULT_LOCALE,
+  message,
+  StrataError,
+  type Locale,
+  type MessageKey,
+  type Theme,
+} from '@dtjoy-graph/model'
 import type { Model } from './model.js'
 import type { RendererBase, StrataRenderer } from './renderer/index.js'
 import type { Spotlight } from './styler.js'
-import type { Theme } from './theme.js'
 import type { Looks, Normalized, Resolved, StrataData, StrataLayout } from './types.js'
 
 /** A plugin: `install` gets what the core offers and returns the plugin's API (`strata.use` hands it back, fully typed). */

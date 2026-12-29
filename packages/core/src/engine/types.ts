@@ -1,8 +1,7 @@
 // 核心的公开类型：选项、视图状态、事件带的东西。放在这里，插件用 declare module '../engine/types.js' 给 StrataView 补自己的一段。
 // 公开接口上的 JSDoc 用英文（使用者在编辑器里悬停看到的是它，和英文文档一致）；内部实现的注释照旧用中文。
 
-import type { Locale, MessageOverrides } from '../locale.js'
-import type { DeepPartial, Theme } from '../theme.js'
+import type { Locale, MessageOverrides, DeepPartial, Theme } from '@dtjoy-graph/model'
 import type { LabelOptions, LayoutMode, LayoutOptions, LayoutSpec, NodeStyle, PinPosition, RelationVisibility, Resolved, StrataLayout } from '../types.js'
 
 /** The core camera shots. Shots that frame something else (a path, one change) belong to their plugins (`ctx.fit`). */

@@ -1,5 +1,5 @@
 import { Color } from 'three'
-import type { Theme } from '../theme.js'
+import type { Theme } from '@dtjoy-graph/model'
 
 // 画法：夜景是“暗底上发光”（叠加混合，退后 = 变暗），亮色是“纸上着墨”（普通混合，退后 = 淡进纸里，强调 = 墨更重）。
 // 一个渲染器一份，所有材质共用这两个 uniform（同一个对象）：换主题时改值就行，着色器不用重编。

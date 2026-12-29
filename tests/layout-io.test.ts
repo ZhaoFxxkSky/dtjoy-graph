@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { layoutStrata } from '../packages/core/src/layout'
-import { checkLayout, layoutFromJSON, layoutToJSON } from '../packages/core/src/layout-io'
-import { resolve } from '../packages/core/src/resolve'
+import { layoutStrata, checkLayout, layoutFromJSON, layoutToJSON } from '@dtjoy-graph/layout'
+import { resolve } from '@dtjoy-graph/model'
 import type { Resolved, StrataLayout, StrataLayoutJSON } from '../packages/core/src/types'
 import { small } from './fixtures/small'
 

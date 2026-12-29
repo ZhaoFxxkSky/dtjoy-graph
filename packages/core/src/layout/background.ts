@@ -1,7 +1,7 @@
 // 主线程这一头：把 layoutStrata 交给 Web Worker 跑，页面不卡。引擎用（大图的 setData），不公开。
 // worker 起不来（打包器没处理 new Worker(new URL(…))、CSP 不让、文件 404）就记下来，以后都在主线程算。
 import type { LayoutOptions, Resolved, StrataLayout } from '../types.js'
-import { layoutSpecFromOptions } from './spec.js'
+import { layoutSpecFromOptions } from '@dtjoy-graph/layout/internals'
 import type { LayoutReply, LayoutRequest } from './worker.js'
 
 /** 被新的一次布局顶掉、或者实例销毁了：这次的结果不要了（不是出错） */

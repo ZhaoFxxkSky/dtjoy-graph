@@ -6,13 +6,11 @@
 //   await diff.show(before, after, { replaces: { 'c:customer': ['c:member'] } })
 
 import { getTheme } from '@kgdiff/scene'
-import { placeChildren, unionData } from '../layout/index.js'
-import type { Locale } from '../locale.js'
+import { placeChildren, unionData } from '@dtjoy-graph/layout'
+import { foldBeyondLimit, hasLocalizedText, project, type Locale, type Theme } from '@dtjoy-graph/model'
 import { buildModel, type Model } from '../model.js'
 import { Emitter, type ModeHandle, type StrataContext, type StrataMode, type StrataPlugin } from '../plugin.js'
 import type { RendererBase } from '../renderer/index.js'
-import { foldBeyondLimit, hasLocalizedText, project } from '../resolve.js'
-import type { Theme } from '../theme.js'
 import type { Looks, StrataData, StrataLayout } from '../types.js'
 import { buildStrataDiff, createDiffLooks, hunkIndex, type ChangeFamily, type DiffFrameState, type DiffView, type StrataDiff } from './adapter.js'
 

@@ -1,0 +1,38 @@
+{
+  "name": "@dtjoy-graph/model",
+  "version": "0.42.0-alpha.0",
+  "private": true,
+  "description": "Portable graph schema, validation, normalization and localization.",
+  "license": "MIT",
+  "homepage": "https://zhaofxxksky.github.io/dtjoy-graph/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhaoFxxkSky/dtjoy-graph.git",
+    "directory": "packages/model"
+  },
+  "bugs": "https://github.com/ZhaoFxxkSky/dtjoy-graph/issues",
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run --root ../.. tests/resolve.test.ts tests/locale.test.ts tests/theme.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

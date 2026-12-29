@@ -25,6 +25,17 @@ async function verifyInstallPage(page) {
 
 export async function packageGuide(page) {
   const group = await verifyInstallPage(page)
+  const doc = page.locator('.vp-doc')
+  for (const name of ['model', 'algorithm', 'layout', 'layout/workspace']) {
+    await expect(doc).toContainText("from '@dtjoy-graph/" + name + "'")
+  }
+  const compute = doc.locator('.vp-code-group').nth(2)
+  for (const manager of ['pnpm', 'npm']) {
+    await compute.locator('label[data-title="' + manager + '"]').click()
+    const command = manager === 'pnpm' ? 'pnpm add' : 'npm install'
+    const lines = ['model', 'algorithm', 'layout'].map(name => command + ' @dtjoy-graph/' + name)
+    await expect(compute.locator('pre:visible')).toHaveText(lines.join('\n'))
+  }
   for (const manager of ['pnpm', 'npm']) {
     for (const framework of ['Vue','React']) {
       await group.getByText(manager+' · '+framework, { exact:true }).click()

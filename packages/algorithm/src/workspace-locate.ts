@@ -1,6 +1,6 @@
 import { shortestPath, type GraphPath } from './analysis.js'
 import { foldWorkspace } from './workspace-fold.js'
-import type { StrataData } from './types.js'
+import type { StrataData } from '@dtjoy-graph/model'
 
 export interface WorkspaceLocateOptions {
   /** Optional start for an outgoing shortest path. */

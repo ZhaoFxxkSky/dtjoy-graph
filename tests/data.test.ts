@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DIFF_AFTER, DIFF_BEFORE, DIFF_REPLACES, GROUPS, PANORAMA, PATHS, diffAfter, groups, layered, layeredPaths, panorama, paths, stress } from '../demo/src/data'
-import { resolve, validate } from '../packages/core/src/resolve'
+import { resolve, validate } from '@dtjoy-graph/model'
 import type { StrataData } from '../packages/core/src/types'
 
 /** 演示数据要干净：校验一条问题都不能有 */

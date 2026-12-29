@@ -1,7 +1,7 @@
 import type { RelationSpec, StrataData, WorkspaceNodePorts } from './types.js'
 import { workspaceRoutes, type WorkspaceBox, type WorkspaceRoute } from './workspace-routing.js'
 import { rounded, routePortPair } from './workspace-port-route.js'
-import { validWorkspacePorts } from './workspace-ports.js'
+import { validWorkspacePorts } from '@dtjoy-graph/model'
 
 export interface WorkspaceSmartRoute extends WorkspaceRoute {
   /** Sorted ids of other cards whose interiors intersect the centre-to-centre segment. */

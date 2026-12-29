@@ -1,5 +1,4 @@
-import { isLocalizedText, pickText } from './locale.js'
-import type { LocalizedText, StrataData } from './types.js'
+import { isLocalizedText, pickText, type LocalizedText, type StrataData } from '@dtjoy-graph/model'
 
 /** Search the original nodes before any layout, grouping or folding. */
 export interface SearchOptions {

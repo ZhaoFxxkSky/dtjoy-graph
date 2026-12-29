@@ -2,10 +2,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { small } from './fixtures/small'
 import { stress } from '../demo/src/data'
 import { BackgroundLayout, LayoutCancelled, layoutInput } from '../packages/core/src/layout/background'
-import { collapseGroups, groupNodeId } from '../packages/core/src/layout/group-collapse'
-import { layoutStrata } from '../packages/core/src/layout'
-import { layoutSpecOf } from '../packages/core/src/layout/spec'
-import { normalize, project, resolve } from '../packages/core/src/resolve'
+import { collapseGroups, groupNodeId } from '../packages/layout/src/strata/group-collapse'
+import { layoutStrata } from '@dtjoy-graph/layout'
+import { layoutSpecOf } from '../packages/layout/src/strata/spec'
+import { normalize, project, resolve } from '@dtjoy-graph/model'
 import type { LayoutInfo } from '../packages/core/src/engine'
 import type { LayoutSpec, StrataData, StrataLayout } from '../packages/core/src/types'
 
@@ -625,7 +625,7 @@ describe('Strata.setData：大图在后台布局', () => {
     // worker 起不来，主线程上的备用也失败
     FakeWorker.failNext = true
     ;(s as unknown as { background: { broken: boolean; worker: unknown } }).background.worker = null
-    const strata = await import('../packages/core/src/layout/strata')
+    const strata = await import('../packages/layout/src/strata/strata')
     const spy = vi.spyOn(strata, 'layoutStrata').mockImplementation(() => {
       throw new Error('boom')
     })
@@ -645,7 +645,7 @@ describe('Strata.setData：大图在后台布局', () => {
     FakeWorker.failNext = true
     const s = new Strata(host, { layoutWorker: 0 })
     s.setData(small(3))
-    const strata = await import('../packages/core/src/layout/strata')
+    const strata = await import('../packages/layout/src/strata/strata')
     const spy = vi.spyOn(strata, 'layoutStrata')
     // 失败的消息排在队里，先销毁再投出去
     ;(s as unknown as { core: { disposed: boolean } }).core.disposed = true

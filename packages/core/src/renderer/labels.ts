@@ -13,7 +13,7 @@ import {
   type Camera,
 } from 'three'
 import { rgb } from '../color.js'
-import type { Theme } from '../theme.js'
+import type { Theme } from '@dtjoy-graph/model'
 import type { LabelLook } from '../types.js'
 
 // 标签：字画进一张图集（R = 字，G = 描边），屏幕上按固定像素大小贴出来。

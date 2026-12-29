@@ -3,8 +3,10 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runTool } from './run-tool.mjs'
 
+export const packageNames = ['model','algorithm','layout','core','react','vue','workspace-image']
+
 export async function packageArchives(includeCompat = false) {
-  const folders = ['packages/core', 'packages/react', 'packages/vue', 'packages/workspace-image']
+  const folders = packageNames.map(name => 'packages/' + name)
   if (includeCompat) folders.unshift('.')
   return Promise.all(folders.map(async folder => {
     const { name, version } = JSON.parse(await readFile(join(folder, 'package.json'), 'utf8'))

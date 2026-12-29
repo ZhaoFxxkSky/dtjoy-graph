@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutStrata } from '../packages/core/src/layout'
-import { layoutFromJSON, layoutToJSON } from '../packages/core/src/layout-io'
+import { layoutStrata, layoutFromJSON, layoutToJSON } from '@dtjoy-graph/layout'
 import type { HierarchyOrientation, Resolved, ResolvedEdge } from '../packages/core/src/types'
 
 const E = (source: string, target: string): ResolvedEdge => ({ id: `${source}→${target}`, source, target })

@@ -24,10 +24,9 @@ import type {
   StrataLayout,
 } from '../types.js'
 
-import { unionData } from '../layout/index.js'
-import { DEFAULT_LOCALE, builtinLocaleOf, message, type Locale } from '../locale.js'
+import { unionData } from '@dtjoy-graph/layout'
+import { DEFAULT_LOCALE, builtinLocaleOf, message, DARK, type Locale, type Theme } from '@dtjoy-graph/model'
 import { DEFAULT_SHAPE, magnitudeOf } from '../model.js'
-import { DARK, type Theme } from '../theme.js'
 
 export type { ChangeFamily }
 

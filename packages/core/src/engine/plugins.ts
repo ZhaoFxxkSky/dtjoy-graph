@@ -1,10 +1,9 @@
 // 插件宿主：装插件、给每个插件一份 ctx、模式的接管和交还、叠加层，以及每帧的管线（① 基础样式 → ② 叠加层 → ③ 隐藏层淡出）。
 // 插件只通过 ctx 碰核心；ctx 里要用 id 的地方在这里换成下标。
 
-import { StrataError, type MessageKey } from '../locale.js'
+import { StrataError, normalize, type MessageKey } from '@dtjoy-graph/model'
 import { composeFrame, spotlightOf } from '../pipeline.js'
 import { ViewRegistry, type FrameInfo, type ModeHandle, type StrataChange, type StrataContext, type StrataMode, type StrataOverlay, type StrataPlugin } from '../plugin.js'
-import { normalize } from '../resolve.js'
 import type { Looks, StrataData } from '../types.js'
 import { currentOf, emit, hiddenOf, indexOf, layerIndex, type Active, type Core } from './core.js'
 import { layoutForView, normalizeOptions, rebuildModel } from './expansion.js'

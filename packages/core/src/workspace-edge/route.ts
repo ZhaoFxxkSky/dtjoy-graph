@@ -1,4 +1,4 @@
-import { relationId } from '../resolve.js'
+import { relationId } from '@dtjoy-graph/model'
 import type { RelationSpec, StrataData } from '../types.js'
 import type { WorkspacePosition as Point } from '../workspace.js'
 import { describe, type WorkspaceBox } from '../workspace-routing.js'

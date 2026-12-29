@@ -1,5 +1,5 @@
 import { traceImpact, type ImpactQuery, type ImpactResult } from './impact.js'
-import type { StrataData } from './types.js'
+import type { StrataData } from '@dtjoy-graph/model'
 
 /** Portable impact evidence. Includes identifiers and traversal rules, but no labels or attributes. */
 export interface ImpactReport {

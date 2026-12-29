@@ -1,4 +1,4 @@
-import { relationId, validate } from './resolve.js'
+import { relationId, validate } from '@dtjoy-graph/model'
 import type { RelationSpec } from './types.js'
 import { readGraphWorkspace, type GraphWorkspace } from './workspace.js'
 

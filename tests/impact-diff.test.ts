@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { diffAfter, layered } from '../demo/src/dependency'
-import { traceImpact, type ImpactHit, type ImpactQuery, type ImpactResult } from '../packages/core/src/impact'
-import { compareImpact, type ImpactDiff } from '../packages/core/src/impact-diff'
+import {
+  traceImpact,
+  compareImpact,
+  type ImpactHit,
+  type ImpactQuery,
+  type ImpactResult,
+  type ImpactDiff,
+} from '@dtjoy-graph/algorithm'
 
 const hit = (id: string, distance: number, via: string, relation = via + '->' + id): ImpactHit => ({ id, distance, via, relation })
 const result = (...hits: ImpactHit[]): ImpactResult => ({ root: 'root', truncated: false, hits })

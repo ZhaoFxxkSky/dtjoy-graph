@@ -1,6 +1,5 @@
 import type { ImpactQuery, ImpactResult } from './impact.js'
-import { relationId, validate } from './resolve.js'
-import type { StrataData } from './types.js'
+import { relationId, validate, type StrataData } from '@dtjoy-graph/model'
 
 /** An ordered walk in the original graph, before folding or layout. */
 export interface GraphPath {

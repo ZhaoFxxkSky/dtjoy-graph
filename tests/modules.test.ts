@@ -9,7 +9,7 @@ const ROOT = '../packages/core/src/'
 const REACT = '../packages/react/src/'
 const VUE = '../packages/vue/src/'
 const aliases = new Map(Object.entries(config.compilerOptions.paths).map(([key, [file]]) => [key, '../'+file.slice(2)]))
-const manifests = import.meta.glob<{ name: string, exports: Record<string, unknown> }>(
+const manifests = import.meta.glob<{ name: string, exports: Record<string, unknown>, dependencies?: Record<string,string> }>(
   ['../package.json', '../packages/*/package.json'], { import: 'default', eager: true },
 )
 const styles = import.meta.glob('../packages/*/src/**/*.css')
@@ -76,7 +76,7 @@ function closure(entry: string) {
       } else packages.add(spec)
     }
   }
-  walk(entry.startsWith('react/') ? REACT + entry.slice(6) : entry.startsWith('vue/') ? VUE + entry.slice(4) : ROOT + entry)
+  walk(aliases.get(entry) ?? (entry.startsWith('react/') ? REACT + entry.slice(6) : entry.startsWith('vue/') ? VUE + entry.slice(4) : ROOT + entry))
   return { files: [...files], packages: [...packages] }
 }
 
@@ -114,13 +114,30 @@ describe('引入闭包', () => {
         if (spec.startsWith('.')) {
           expect(resolveFile(file, spec).split('/')[2], file).toBe(name)
         } else if (spec.startsWith('@dtjoy-graph/')) {
-          expect(['vue', 'react'], file).toContain(name)
-          expect(aliases.get(spec)?.startsWith(ROOT), file + ': ' + spec).toBe(true)
+          const owner = '@dtjoy-graph/' + name
+          const dependency = spec.split('/').slice(0,2).join('/')
+          const manifest = Object.values(manifests).find(pkg => pkg.name === owner)
+          expect(dependency, file).not.toBe(owner)
+          expect(manifest?.dependencies?.[dependency], file + ': ' + spec).toBe('workspace:*')
+          expect(aliases.get(spec), file).toBeDefined()
         } else {
           expect(spec, file).not.toMatch(/^dtjoy-graph(?:\/|$)/)
           if (name === 'workspace-image') throw new Error('Unexpected dependency in image exporter: ' + spec)
         }
       }
+    }
+  })
+
+  it('model, algorithms and 2D layout work without a renderer or a force solver', () => {
+    for (const [entry, owners] of [
+      ['model', ['model']],
+      ['algorithm', ['model','algorithm']],
+      ['layout/workspace', ['model','layout']],
+      ['layout', ['model','layout']],
+    ] as const) {
+      const { files, packages } = closure('@dtjoy-graph/' + entry)
+      expect(packages,entry).toEqual(entry === 'layout' ? ['d3-force'] : [])
+      expect([...new Set(files.map(file => file.split('/')[2]))].sort(),entry).toEqual([...owners].sort())
     }
   })
 
@@ -152,7 +169,8 @@ describe('引入闭包', () => {
 
   it('不带渲染的入口：没有 three，也没有 kgdiff', () => {
     const { files, packages } = closure('headless.ts')
-    expect(files).toContain(`${ROOT}layout/index.ts`)
+    expect(files).toContain('../packages/layout/src/strata/index.ts')
+    expect(files).toContain('../packages/algorithm/src/analysis.ts')
     expect(packages.filter((p) => p === 'three' || p.startsWith('three/') || p.startsWith('@kgdiff/'))).toEqual([])
     expect(files.some((f) => f.startsWith(`${ROOT}renderer/`))).toBe(false)
   })

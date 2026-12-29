@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ATTR, HIERARCHY_PREDICATE, buildStrataDiff, createDiffLooks, toKgdiffGraph, type DiffFrameState, type StrataDiff } from '../packages/core/src/diff'
 import { applyQuiet, quietOf } from '../packages/core/src/diff'
-import { normalize, project } from '../packages/core/src/resolve'
+import { normalize, project } from '@dtjoy-graph/model'
 import type { Looks, PlacedNode, Resolved, ResolvedEdge, ResolvedLayer, ResolvedLink, StrataData, StrataLayout } from '../packages/core/src/types'
 
 // 手写样例不写关系的 id：finish 按“起点|类型|终点”补上

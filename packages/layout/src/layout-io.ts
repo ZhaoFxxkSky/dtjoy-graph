@@ -1,7 +1,7 @@
 // 布局的存取：StrataLayout ↔ JSON（两张 Map 换成数组），以及注入的布局能不能用。
 // 纯数据，不引入 three、d3：headless 里算好、存到服务端的布局，拿回来直接交给 StrataOptions.layout。
 
-import { message, type Locale, type MessageOverrides } from './locale.js'
+import { message, type Locale, type MessageOverrides } from '@dtjoy-graph/model'
 import type { DataIssue, GroupFrame, LayerBounds, LinkClass, PinPosition, PlacedNode, Resolved, StrataLayout, StrataLayoutJSON } from './types.js'
 
 /** A layout as a value `JSON.stringify` can write. Map order is kept. */

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { small } from './fixtures/small'
-import { layoutStrata } from '../packages/core/src/layout'
-import { layoutSpecOf } from '../packages/core/src/layout/spec'
-import { layoutWithSpec } from '../packages/core/src/layout/strata'
-import { layoutFromJSON, layoutToJSON } from '../packages/core/src/layout-io'
-import { normalize, project } from '../packages/core/src/resolve'
+import { layoutStrata, layoutFromJSON, layoutToJSON } from '@dtjoy-graph/layout'
+import { layoutSpecOf } from '../packages/layout/src/strata/spec'
+import { layoutWithSpec } from '../packages/layout/src/strata/strata'
+import { normalize, project } from '@dtjoy-graph/model'
 import type { LayoutMode, LayoutSpec } from '../packages/core/src/types'
 
 const MODES: LayoutMode[] = ['force', 'grid', 'concentric', 'tree']

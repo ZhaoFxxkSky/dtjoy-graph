@@ -1,4 +1,4 @@
-import { isLocalizedText, pickText } from '../locale.js'
+import { isLocalizedText, pickText } from '@dtjoy-graph/model'
 import type { LocalizedText, Resolved, StrataData } from '../types.js'
 import type { Core } from './core.js'
 

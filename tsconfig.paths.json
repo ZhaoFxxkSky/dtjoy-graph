@@ -1,6 +1,11 @@
 {
   "compilerOptions": {
     "paths": {
+      "@dtjoy-graph/model": ["./packages/model/src/index.ts"],
+      "@dtjoy-graph/algorithm": ["./packages/algorithm/src/index.ts"],
+      "@dtjoy-graph/layout": ["./packages/layout/src/index.ts"],
+      "@dtjoy-graph/layout/workspace": ["./packages/layout/src/workspace.ts"],
+      "@dtjoy-graph/layout/internals": ["./packages/layout/src/internals.ts"],
       "@dtjoy-graph/core/graph": ["./packages/core/src/bindings/graph.ts"],
       "@dtjoy-graph/react/graph": ["./packages/react/src/graph.tsx"],
       "@dtjoy-graph/vue/graph": ["./packages/vue/src/graph.ts"],

@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { buildStrataDiff } from '../packages/core/src/diff'
 import { auditMappings } from '../packages/core/src/headless'
-import { isLocalizedText, pickText, registerLocale } from '../packages/core/src/locale'
+import {
+  isLocalizedText,
+  pickText,
+  registerLocale,
+  hasLocalizedText,
+  normalize,
+  project,
+  validate,
+} from '@dtjoy-graph/model'
 import { nodeInfoFrom } from '../packages/react/src/path'
-import { hasLocalizedText, normalize, project, validate } from '../packages/core/src/resolve'
 import type { PlacedNode, StrataData, StrataLayout } from '../packages/core/src/types'
 
 // 按语言给的名字（LocalizedText）：normalize 时按语言挑成字符串，往后只见字符串

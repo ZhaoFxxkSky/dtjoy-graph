@@ -8,6 +8,6 @@
     "build": "node --test smoke.test.mjs"
   },
   "dependencies": {
-    "@dtjoy-graph/core": "workspace:*"
+    "@dtjoy-graph/algorithm": "workspace:*"
   }
 }

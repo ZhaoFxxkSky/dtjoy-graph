@@ -8,7 +8,9 @@
 import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph/headless'
 ```
 
-`dtjoy-graph/headless` 运行时只依赖 `d3-force`，不会加载 Three.js 或访问浏览器全局对象。只做数据计算时，可[单独安装核心包](./guide/packages.md#单独安装图分析或图片导出)，将导入路径改为 `@dtjoy-graph/core/headless`。
+`dtjoy-graph/headless` 运行时只依赖 `d3-force`，不会加载 Three.js 或访问浏览器全局对象。分包项目中对应的完整入口是 `@dtjoy-graph/core/headless`。
+
+只用其中一部分时，可以[单独安装计算包](./guide/packages.md#单独安装计算包)。校验用 `@dtjoy-graph/model`，图分析用 `@dtjoy-graph/algorithm`，多层布局用 `@dtjoy-graph/layout`。二维入口 `@dtjoy-graph/layout/workspace` 无需加载多层布局的力导向求解器。
 
 ## 里面有什么
 

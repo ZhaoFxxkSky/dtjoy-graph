@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collapseGroups, groupNodeId } from '../packages/core/src/layout/group-collapse'
+import { collapseGroups, groupNodeId } from '../packages/layout/src/strata/group-collapse'
 import type { Resolved, ResolvedEdge, ResolvedLink } from '../packages/core/src/types'
 
 const E = (source: string, target: string, weight = 1): ResolvedEdge => ({ id: `${source}|${target}`, source, target, type: 'depends', weight })

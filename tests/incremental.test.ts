@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Core } from '../packages/core/src/engine/core'
 import { planLayout } from '../packages/core/src/engine/incremental'
-import { layoutSpecOf } from '../packages/core/src/layout/spec'
-import { nodeRadius } from '../packages/core/src/layout/strata'
-import { hash01, TAU } from '../packages/core/src/layout/util'
+import { layoutSpecOf } from '../packages/layout/src/strata/spec'
+import { nodeRadius } from '../packages/layout/src/strata/strata'
+import { hash01, TAU } from '../packages/layout/src/strata/util'
 import type { PlacedNode, Resolved, StrataLayout } from '../packages/core/src/types'
 
 // 从已提交的坐标开始测局部规划，避免每条用例都重复执行整图力导。

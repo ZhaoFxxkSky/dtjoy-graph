@@ -1,6 +1,6 @@
 import { copyWorkspaceJson } from './workspace.js'
 import { nodeStyle } from './workspace-fields.js'
-import { validWorkspacePorts } from './workspace-ports.js'
+import { validWorkspacePorts } from '@dtjoy-graph/model'
 import { workspaceNodeTemplates, type WorkspaceNodeTemplate } from './workspace-templates.js'
 
 /**

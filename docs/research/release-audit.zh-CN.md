@@ -34,7 +34,7 @@ node docs/research/verify-roadmap.mjs --bench
 | 1,000 | 1,200 | 2,581 | 2.7 | 638.7 |
 | 3,000 | 3,600 | 7,657 | 9.4 | 1,144.4 |
 
-**优先处理更新时阻塞主线程的问题。** [expansion.ts](../../packages/core/src/engine/expansion.ts#L105) 先完整计算，之后才保留旧坐标。[index.ts](../../packages/core/src/engine/index.ts#L451) 在 Worker 返回后还在主线程调用 [applyIncremental](../../packages/core/src/engine/incremental.ts#L57)。其中的 [separate](../../packages/core/src/layout/util.ts#L62) 做三遍两两检查，即使点都固定，10,000 个点也要访问 149,985,000 对次。这个数是循环次数推算，并非帧率测量。
+**优先处理更新时阻塞主线程的问题。** [expansion.ts](../../packages/core/src/engine/expansion.ts#L105) 先完整计算，之后才保留旧坐标。[index.ts](../../packages/core/src/engine/index.ts#L451) 在 Worker 返回后还在主线程调用 [applyIncremental](../../packages/core/src/engine/incremental.ts#L57)。其中的 [separate](../../packages/layout/src/strata/util.ts#L62) 做三遍两两检查，即使点都固定，10,000 个点也要访问 149,985,000 对次。这个数是循环次数推算，并非帧率测量。
 
 0.3 阶段先在固定浏览器与硬件上建立首屏、同 id 重载、加 1% 节点、折叠、快速换布局五组基线。记录主线程最长任务、Worker 时间、可交互首帧、位移分布、显存相关资源计数。初步目标如下，待 20 次浏览器采样校准。
 
@@ -67,7 +67,7 @@ node docs/research/verify-roadmap.mjs --bench
 
 ### A04 · Worker 与主线程的分组一致性
 
-[layoutInput](../../packages/core/src/layout/background.ts#L24) 省略了组的 parent 与节点的 groups，[分组布局](../../packages/core/src/layout/groups.ts#L129) 会读取这些字段。两个子组共用父组，显式指定分组维度时，主线程有父子三组，精简输入可退化为未分组。
+[layoutInput](../../packages/core/src/layout/background.ts#L24) 省略了组的 parent 与节点的 groups，[分组布局](../../packages/layout/src/strata/groups.ts#L129) 会读取这些字段。两个子组共用父组，显式指定分组维度时，主线程有父子三组，精简输入可退化为未分组。
 
 - [ ] 共享布局输入契约，对同一个多级分组样本分别跑主线程、序列化后的 Worker 输入、浏览器真实 Worker 及加载失败回退。比较组身份、父子、边界、回边、映射分类和坐标。覆盖非默认分组维度与折叠。
 

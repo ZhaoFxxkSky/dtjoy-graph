@@ -3,14 +3,31 @@
 //   shots.ts 镜头取景  pointer.ts 指针  view.ts 视图状态  plugins.ts 插件宿主和每帧的管线
 // 它们共用的那份状态在 core.ts，只在这个目录里流转。
 
-import { DEFAULT_LOCALE, message, type Locale, type MessageKey, type MessageOverrides } from '../locale.js'
+import {
+  DEFAULT_LOCALE,
+  message,
+  hasLocalizedText,
+  isFatal,
+  normalize,
+  project,
+  createTheme,
+  type Locale,
+  type MessageKey,
+  type MessageOverrides,
+  type DeepPartial,
+  type Theme,
+} from '@dtjoy-graph/model'
 import { Emitter, type StrataEvents, type StrataPlugin } from '../plugin.js'
 import { StrataRenderer } from '../renderer/index.js'
 import { BackgroundLayout, LayoutCancelled } from '../layout/background.js'
-import { layoutStrata } from '../layout/strata.js'
-import { assertLayoutSpec, layoutSpecFromOptions } from '../layout/spec.js'
-import { hasLocalizedText, isFatal, normalize, project } from '../resolve.js'
-import { createTheme, type DeepPartial, type Theme } from '../theme.js'
+import { layoutStrata } from '@dtjoy-graph/layout'
+import {
+  assertLayoutSpec,
+  layoutSpecFromOptions,
+  collapseGroups,
+  collapsedGroupOf,
+  resolveGroupId,
+} from '@dtjoy-graph/layout/internals'
 import { colorGroupings } from '../model.js'
 import { Styler } from '../styler.js'
 import type { DataIssue, LabelOptions, LayoutMode, LayoutSpec, LocalizedText, PinPosition, RelationVisibility, Resolved, StrataData, StrataLayout } from '../types.js'
@@ -23,7 +40,6 @@ import { PluginHost } from './plugins.js'
 import { patchNodeLabels } from './node-labels.js'
 import { stageModel } from './stage.js'
 import { planLayout } from './incremental.js'
-import { collapseGroups, collapsedGroupOf, resolveGroupId } from '../layout/group-collapse.js'
 import { applyPins } from './pins.js'
 import { hoverAt, nodeInfo, Pointer } from './pointer.js'
 import { finishMorph, transitionMorph } from './morph.js'

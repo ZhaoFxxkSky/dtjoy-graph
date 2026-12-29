@@ -1,4 +1,4 @@
-import type { WorkspacePosition as Point } from './workspace.js'
+import type { WorkspacePosition as Point } from './types.js'
 import type { Vertex } from './workspace-layout.js'
 
 // The discovery parent is unique even for cycles and multiple incoming links.

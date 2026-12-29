@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runTool } from './run-tool.mjs'
+import { packageNames } from './pack-packages.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const read = path => readFileSync(path, 'utf8')
@@ -14,6 +15,9 @@ const json = path => JSON.parse(read(path))
 const offline = process.argv.includes('--offline')
 const version = json(join(root, 'packages/core/package.json')).version
 const packages = {
+  model: [''],
+  algorithm: [''],
+  layout: ['', 'workspace', 'internals'],
   core: ['', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
   react: ['', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
   vue: ['', 'workspace', 'workspace.css', 'graph'],
@@ -22,13 +26,23 @@ const packages = {
 const scoped = id => '@dtjoy-graph/' + id
 const temp = mkdtempSync(join(tmpdir(), 'dtjoy-packages-'))
 const archives = new Map()
+const workspaceDeps = new Map()
+assert.deepEqual(Object.keys(packages).sort(),[...packageNames].sort())
 
 function pack(id) {
   const cwd = join(root, 'packages', id)
   const manifest = json(join(cwd, 'package.json'))
   assert.equal(manifest.name, scoped(id))
   assert.equal(manifest.version, version)
-  if (id === 'react' || id === 'vue') assert.equal(manifest.dependencies[scoped('core')], 'workspace:*')
+  const local = []
+  for (const [key, spec] of Object.entries(manifest.dependencies ?? {})) {
+    if (!key.startsWith('@dtjoy-graph/')) continue
+    assert.equal(spec,'workspace:*')
+    const dependency = key.split('/')[1]
+    assert.ok(packageNames.includes(dependency), 'Unknown dependency ' + key)
+    local.push(dependency)
+  }
+  workspaceDeps.set(id,local)
   assert.ok(existsSync(join(cwd, 'dist/index.js')), 'Missing ' + id + ' build. Run pnpm build:packages first.')
   const dest = join(temp, id)
   mkdirSync(dest)
@@ -70,7 +84,10 @@ function checkInstalled(cwd, id) {
     }
   }
   // Read the installed manifest, not the lockfile (which deliberately uses an override).
-  if (id === 'react' || id === 'vue') assert.equal(manifest.dependencies[scoped('core')], version)
+  for (const dependency of workspaceDeps.get(id)) assert.equal(manifest.dependencies[scoped(dependency)],version)
+  if (id === 'model') assert.deepEqual(manifest.dependencies ?? {},{})
+  if (id === 'algorithm') assert.deepEqual(manifest.dependencies,{[scoped('model')]:version})
+  if (id === 'layout') assert.deepEqual(manifest.dependencies,{[scoped('model')]:version,'d3-force':'3.0.1'})
   for (const subpath of packages[id]) {
     const key = subpath ? './' + subpath : '.'
     const entry = manifest.exports[key]
@@ -117,9 +134,12 @@ function verify(name, ids, peers, source, types, dom = true) {
   // Pin to the versions actually installed for this checkout, including type packages.
   const dependencies = Object.fromEntries(peers.map(peer =>
     [peer, json(join(root, 'node_modules', peer, 'package.json')).version]))
-  const useCore = ids.includes('react') || ids.includes('vue')
   const local = new Set(ids)
-  if (useCore) local.add('core')
+  const transitive = new Set()
+  for (const id of local) for (const dep of workspaceDeps.get(id)) {
+    local.add(dep)
+    transitive.add(dep)
+  }
   for (const id of local) {
     const tar = archives.get(id)
     copyFileSync(join(temp, id, tar), join(cwd, tar))
@@ -128,9 +148,10 @@ function verify(name, ids, peers, source, types, dom = true) {
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({
     name: 'consumer-' + name, type: 'module', private: true, dependencies,
   }))
-  // Resolve the exact packed core version locally even when it is only transitive.
+  // Resolve every internal dependency from its archive, including the shared model.
   const config = ['packages: []', 'autoInstallPeers: false']
-  if (useCore) config.push('overrides:', "  '@dtjoy-graph/core': 'file:./" + archives.get('core') + "'")
+  if (transitive.size) config.push('overrides:')
+  for (const dep of transitive) config.push("  '" + scoped(dep) + "': 'file:./" + archives.get(dep) + "'")
   if (peers.includes('@kgdiff/core')) {
     config.push('minimumReleaseAgeExclude:')
     for (const pkg of ['compute', 'core', 'layout', 'scene']) {
@@ -180,6 +201,79 @@ const frameworkCheck = `
 const react = ['react', 'react-dom', '@types/react', '@types/react-dom']
 try {
   for (const id of Object.keys(packages)) pack(id)
+
+  verify('model', ['model'], [], graph + `
+    import { validate, resolve } from '@dtjoy-graph/model'
+    absent('three','react','vue','d3-force','@dtjoy-graph/core')
+    assert.deepEqual(validate(data),[])
+    assert.equal(resolve(data).resolved.layers.length,1)
+  `, { 'model.ts': `
+    import { validate, type StrataData, type DataIssue } from '@dtjoy-graph/model'
+    export const check = (data: StrataData): DataIssue[] => validate(data)
+  ` }, false)
+
+  verify('algorithm', ['algorithm'], [], graph + `
+    import { createAnalysisIndex, searchNodes, findCycles } from '@dtjoy-graph/algorithm'
+    absent('three','react','vue','d3-force','@dtjoy-graph/core','@dtjoy-graph/layout')
+    assert.deepEqual(createAnalysisIndex(data).shortestPath({source:'order',target:'pay'}).relations,['call'])
+    assert.equal(searchNodes(data,{query:'Orders'}).hits[0].id,'order')
+    assert.deepEqual(findCycles(data),[])
+  `, { 'algorithm.ts': `
+    import { shortestPath, type StrataData, type GraphPath } from '@dtjoy-graph/algorithm'
+    export const path = (data:StrataData): GraphPath | null => shortestPath(data,{source:'order',target:'pay'})
+  ` }, false)
+
+  verify('layout', ['layout'], [], graph + `
+    import { registerHooks } from 'node:module'
+    absent('three','react','vue','@dtjoy-graph/core','@dtjoy-graph/algorithm')
+    // Inspect the packed entry and its shared chunks before importing the full layout.
+    const imports = new Set()
+    const hooks = registerHooks({
+      resolve(specifier, context, next) {
+        imports.add(specifier)
+        return next(specifier, context)
+      }
+    })
+    const { layoutWorkspace: flat } = await import('@dtjoy-graph/layout/workspace')
+    for (const mode of ['tree','layered','radial','grid','force']) assert.equal(flat(data,{mode}).size,2)
+    assert.ok(!imports.has('d3-force'), '2D layout loaded the multilayer force solver')
+    const { layoutStrata, layoutToJSON, layoutFromJSON, resolve, layoutWorkspace } = await import('@dtjoy-graph/layout')
+    assert.equal(layoutWorkspace,flat)
+    const layout = layoutStrata(resolve(data).resolved,{mode:'force'})
+    hooks.deregister()
+    assert.ok(imports.has('d3-force'), 'Expected the full layout to resolve d3-force')
+    assert.equal(layoutFromJSON(layoutToJSON(layout)).nodes.size,2)
+  `, { 'layout.ts': `
+    import { layoutStrata, resolve, type StrataData, type StrataLayout } from '@dtjoy-graph/layout'
+    import { layoutWorkspace, type WorkspacePosition } from '@dtjoy-graph/layout/workspace'
+    export const flat = (data: StrataData): Map<string,WorkspacePosition> => layoutWorkspace(data)
+    export const spatial = (data: StrataData): StrataLayout => layoutStrata(resolve(data).resolved)
+  ` }, false)
+
+  verify('shared', ['core','algorithm','layout','model'], [], graph + `
+    import * as core from '@dtjoy-graph/core/headless'
+    import * as model from '@dtjoy-graph/model'
+    import * as layout from '@dtjoy-graph/layout'
+    import * as algorithm from '@dtjoy-graph/algorithm'
+    assert.equal(core.validate,model.validate)
+    assert.equal(core.registerLocale,model.registerLocale)
+    assert.equal(core.layoutStrata,layout.layoutStrata)
+    assert.equal(core.shortestPath,algorithm.shortestPath)
+    assert.equal(core.layoutWorkspace,layout.layoutWorkspace)
+    const before = structuredClone(data)
+    const positions = layout.layoutWorkspace(data)
+    const { data: subset } = algorithm.extractNeighborhood(data, { root:'pay', direction:'outgoing', maxHops:1 })
+    assert.deepEqual(model.validate(subset),[])
+    const placed = layout.layoutWorkspace(subset,{ previous:positions })
+    assert.deepEqual([...placed], [['pay',positions.get('pay')]])
+    assert.deepEqual([...layout.layoutStrata(model.resolve(subset).resolved).nodes.keys()], ['pay'])
+    assert.deepEqual(data,before)
+  `, { 'shared.ts': `
+    import { type StrataData } from '@dtjoy-graph/model'
+    import { filterWorkspace } from '@dtjoy-graph/algorithm'
+    import { layoutWorkspace } from '@dtjoy-graph/layout'
+    export const positions = (data:StrataData) => layoutWorkspace(filterWorkspace(data).data)
+  ` }, false)
 
   verify('headless', ['core'], [], graph + `
     import { layoutWorkspace, shortestPath, validate, validateWorkspaceConnection, createWorkspaceNodeCatalog, reconnectWorkspaceRelation, workspaceBusinessCard } from '@dtjoy-graph/core/headless'

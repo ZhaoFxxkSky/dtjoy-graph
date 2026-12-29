@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { layoutStrata, placeChildren, unionData } from '../packages/core/src/layout'
-import { cardCorner, childSections } from '../packages/core/src/layout/children'
-import { separate } from '../packages/core/src/layout/util'
-import { checkLayout, layoutFromJSON, layoutToJSON } from '../packages/core/src/layout-io'
+import {
+  layoutStrata,
+  placeChildren,
+  unionData,
+  checkLayout,
+  layoutFromJSON,
+  layoutToJSON,
+} from '@dtjoy-graph/layout'
+import { cardCorner, childSections } from '../packages/layout/src/strata/children'
+import { separate } from '../packages/layout/src/strata/util'
 // 布局吃的是解析后的数据（内部结构）：这里的样例直接手写成那个样子
 import type { Resolved, ResolvedEdge, ResolvedLink, ResolvedNode, StrataLayout, TreeOrientation } from '../packages/core/src/types'
 

@@ -1,8 +1,7 @@
 // Web Worker 的入口：收到一张图就跑 layoutStrata，把结果发回去。主线程那一头见 background.ts。
 // 布局是纯计算（d3-force，不碰 three.js、DOM），在 worker 里和在主线程里算出来的一模一样。
 import type { LayoutOptions, Resolved, StrataLayout } from '../types.js'
-import type { LayoutSpec } from './spec.js'
-import { layoutWithSpec } from './strata.js'
+import { layoutWithSpec, type LayoutSpec } from '@dtjoy-graph/layout/internals'
 
 /** 主线程发来的一件活 */
 export interface LayoutRequest {

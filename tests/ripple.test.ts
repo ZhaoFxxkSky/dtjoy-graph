@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { layoutStrata } from '../packages/core/src/layout'
+import { layoutStrata } from '@dtjoy-graph/layout'
 import { buildModel } from '../packages/core/src/model'
 import { Emitter, type StrataChange, type StrataContext, type StrataEvents, type StrataOverlay } from '../packages/core/src/plugin'
-import { resolve } from '../packages/core/src/resolve'
+import { resolve, DARK, LIGHT } from '@dtjoy-graph/model'
 import { ripplePlugin } from '../packages/core/src/ripple'
 import { Styler } from '../packages/core/src/styler'
-import { DARK, LIGHT } from '../packages/core/src/theme'
 import type { StrataData } from '../packages/core/src/types'
 
 // 两列等长路径汇入 d，含平行边、反向边、父子节点及一条穿过隐藏层的支路。

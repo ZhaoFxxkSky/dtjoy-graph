@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { compareImpact, createImpactReport } from '@dtjoy-graph/core/headless'
+import { compareImpact, createImpactReport } from '@dtjoy-graph/algorithm'
 
 const usage = 'node impact.mjs before.json after.json rules.json [--report review.json] [--fail-on-change]'
 

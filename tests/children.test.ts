@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Expansion } from '../packages/core/src/engine/expansion'
-import { layoutStrata } from '../packages/core/src/layout'
+import { layoutStrata } from '@dtjoy-graph/layout'
 import { buildModel } from '../packages/core/src/model'
 import { labelText } from '../packages/core/src/renderer/labels'
-import { foldBeyondLimit, normalize, project } from '../packages/core/src/resolve'
+import { foldBeyondLimit, normalize, project } from '@dtjoy-graph/model'
 import { Styler, type StyleState } from '../packages/core/src/styler'
 import type { StrataData } from '../packages/core/src/types'
 

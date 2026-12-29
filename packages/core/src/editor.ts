@@ -1,4 +1,4 @@
-import { relationId, validate } from './resolve.js'
+import { relationId, validate } from '@dtjoy-graph/model'
 import type { NodeSpec, RelationSpec, StrataData } from './types.js'
 
 /** A change to the original graph. Relation lookups accept generated ids from relationId. */

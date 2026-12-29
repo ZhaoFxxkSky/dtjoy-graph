@@ -1,8 +1,7 @@
 // 指针：画布上的移动、点击、双击 → 指着第几个节点、点了第几个、双击了第几个（-1 = 空白处）。
 // 拖动镜头不算点击。哪个节点、接下来做什么（悬停提示、选中、展开）由引擎决定；这里还管节点信息怎么组装。
 
-import { pickText } from '../locale.js'
-import { DEFAULT_NODE_STYLES } from '../resolve.js'
+import { pickText, DEFAULT_NODE_STYLES } from '@dtjoy-graph/model'
 import type { Looks, NodeStyle } from '../types.js'
 import { emit, type Core } from './core.js'
 import type { HoverInfo, NodeInfo } from './types.js'

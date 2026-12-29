@@ -1,5 +1,4 @@
-import type { WorkspaceFold } from '../workspace-fold.js'
-import type { WorkspaceFilterResult } from '../workspace-filter.js'
+import type { WorkspaceFold, WorkspaceFilterResult } from '@dtjoy-graph/algorithm'
 import type { WorkspacePosition } from '../workspace.js'
 
 type Positions = Map<string, WorkspacePosition>

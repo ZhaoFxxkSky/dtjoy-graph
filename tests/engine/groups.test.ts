@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Strata, host, indexOfNode } from './fixture'
 import { small } from '../fixtures/small'
 import { impactBadgesPlugin } from '../../packages/core/src/impact-badges'
-import { layoutStrata } from '../../packages/core/src/layout'
-import { groupNodeId } from '../../packages/core/src/layout/group-collapse'
+import { layoutStrata } from '@dtjoy-graph/layout'
+import { groupNodeId } from '../../packages/layout/src/strata/group-collapse'
 import type { Resolved, StrataLayout } from '../../packages/core/src/types'
 
 describe('分组收起与展开', () => {

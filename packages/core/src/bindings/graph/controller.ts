@@ -1,11 +1,11 @@
 import { supportsGraph, type GraphEvents, type GraphFrame, type GraphMode, type GraphPhase } from './types.js'
 import type { StrataView } from '../../engine/types.js'
-import { relationId } from '../../resolve.js'
+import { relationId } from '@dtjoy-graph/model'
 import type { Space } from './space.js'
 import { attachGraphSearch } from './search.js'
 import { graphToolbar } from './toolbar.js'
 import { graphViews } from './views.js'
-import type { WorkspaceLocation } from '../../workspace-locate.js'
+import type { WorkspaceLocation } from '@dtjoy-graph/algorithm'
 
 function decorate(root: HTMLElement, frame: GraphFrame) {
   root.querySelector('.ec-surface')?.toggleAttribute('data-located', frame.pathRelations !== undefined)

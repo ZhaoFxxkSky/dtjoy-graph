@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { toKgdiffGraph } from '../packages/core/src/diff'
-import { DEFAULT_LOCALE, MESSAGES, StrataError, builtinLocaleOf, fallbackChain, hasLocale, localeOf, message, messagesOf, pickText, registerLocale } from '../packages/core/src/locale'
+import {
+  DEFAULT_LOCALE,
+  MESSAGES,
+  StrataError,
+  builtinLocaleOf,
+  fallbackChain,
+  hasLocale,
+  localeOf,
+  message,
+  messagesOf,
+  pickText,
+  registerLocale,
+  DEFAULT_NODE_STYLES,
+  normalize,
+  project,
+  validate,
+} from '@dtjoy-graph/model'
 import { ViewRegistry } from '../packages/core/src/plugin'
-import { DEFAULT_NODE_STYLES, normalize, project, validate } from '../packages/core/src/resolve'
 import type { StrataData } from '../packages/core/src/types'
 
 // 给人看的字按语言出，机器读的 code 不随语言变

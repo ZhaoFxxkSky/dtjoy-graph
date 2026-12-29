@@ -1,6 +1,5 @@
 import type { ImpactResult } from './impact.js'
-import { validate } from './resolve.js'
-import type { StrataData } from './types.js'
+import { validate, type StrataData } from '@dtjoy-graph/model'
 
 export interface ImpactGroup {
   /** Original group id within the requested grouping. */

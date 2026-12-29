@@ -23,7 +23,7 @@ import {
   type Texture,
 } from 'three'
 import { rgb } from '../color.js'
-import type { Theme } from '../theme.js'
+import type { Theme } from '@dtjoy-graph/model'
 import type { Fog } from './fog.js'
 import type { Ink } from './ink.js'
 import type { LayerFrame, Looks } from '../types.js'

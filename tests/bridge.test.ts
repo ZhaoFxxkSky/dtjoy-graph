@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgesOf } from '../packages/core/src/bridge'
+import { bridgesOf } from '@dtjoy-graph/algorithm'
 
 // 三层：指标 0、1（第 0 层）；本体 2、3、4（第 1 层）；表 5、6、7（第 2 层）
 const layerOf = [0, 0, 1, 1, 1, 2, 2, 2]

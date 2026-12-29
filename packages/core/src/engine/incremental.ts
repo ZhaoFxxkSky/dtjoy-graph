@@ -1,9 +1,15 @@
 // 比较收起后的布局输入，先决定能否复用，真正需要重排时才调布局器或 Worker。
-import { collapseGroups } from '../layout/group-collapse.js'
-import { givenImportance, importanceOf } from '../layout/importance.js'
-import { layoutSpecFromOptions } from '../layout/spec.js'
-import { nodeRadius } from '../layout/strata.js'
-import { centroidOf, hash01, TAU, wrap } from '../layout/util.js'
+import {
+  collapseGroups,
+  givenImportance,
+  importanceOf,
+  layoutSpecFromOptions,
+  nodeRadius,
+  centroidOf,
+  hash01,
+  TAU,
+  wrap,
+} from '@dtjoy-graph/layout/internals'
 import type { GroupTerritory, PlacedNode, Resolved, ResolvedLink, ResolvedNode, StrataLayout } from '../types.js'
 import type { Core } from './core.js'
 import type { LayoutInfo } from './types.js'

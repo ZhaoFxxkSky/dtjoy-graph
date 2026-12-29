@@ -1,8 +1,7 @@
 import type { StrataView } from '../engine/types.js'
-import { relationId } from '../resolve.js'
+import { relationId } from '@dtjoy-graph/model'
 import type { StrataData } from '../types.js'
-import type { WorkspaceFilter } from '../workspace-filter.js'
-import { foldWorkspace } from '../workspace-fold.js'
+import { foldWorkspace, type WorkspaceFilter } from '@dtjoy-graph/algorithm'
 import { readWorkspaceCamera, type WorkspaceCamera } from './camera.js'
 
 /** Serializable navigation state. Does not contain the graph or its edits. */

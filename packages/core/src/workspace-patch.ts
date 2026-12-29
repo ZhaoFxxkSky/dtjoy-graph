@@ -1,6 +1,5 @@
 import { createGraphEditor, type GraphEdit } from './editor.js'
-import { isLocalizedText } from './locale.js'
-import { relationId } from './resolve.js'
+import { isLocalizedText, relationId } from '@dtjoy-graph/model'
 import type { NodeSpec, RelationSpec, StrataData } from './types.js'
 import { WorkspaceHistoryError } from './workspace-history.js'
 

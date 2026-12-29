@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelAt, scaleAt, stageOf } from '../packages/core/src/stage'
+import { levelAt, scaleAt, stageOf } from '@dtjoy-graph/layout'
 
 const ELEVATION = 0.62
 /** 一摞层在屏幕上的宽高比（宽 : 高），按设计俯角算 */

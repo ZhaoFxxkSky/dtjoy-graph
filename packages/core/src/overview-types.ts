@@ -1,5 +1,5 @@
 import type { StrataData } from './types.js'
-import type { WorkspaceLayoutOptions } from './workspace-layout.js'
+import type { WorkspaceLayoutOptions } from '@dtjoy-graph/layout/workspace'
 import type { WorkspacePosition } from './workspace.js'
 import type { WorkspaceTokens } from './workspace-theme.js'
 

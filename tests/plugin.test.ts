@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { SMALL_PATH, small } from './fixtures/small'
-import { layoutStrata } from '../packages/core/src/layout'
+import { layoutStrata } from '@dtjoy-graph/layout'
 import { buildModel, nodeColor } from '../packages/core/src/model'
 import { paintPath, rankOf, reachedAt, segmentProgress, stepsOf, STEP, type PathRun } from '../packages/core/src/path/steps'
 import { composeFrame, fadePresence, spotlightOf } from '../packages/core/src/pipeline'
 import { CORE_VIEW_KEYS, Emitter, ViewRegistry, type StrataOverlay } from '../packages/core/src/plugin'
-import { normalize, project } from '../packages/core/src/resolve'
+import { normalize, project } from '@dtjoy-graph/model'
 import { Styler, type StyleState } from '../packages/core/src/styler'
 import type { EdgeLook, Looks } from '../packages/core/src/types'
 

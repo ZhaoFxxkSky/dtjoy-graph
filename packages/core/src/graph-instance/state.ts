@@ -1,7 +1,7 @@
 import type { StrataData } from '../types.js'
-import type { WorkspaceFilter } from '../workspace-filter.js'
+import type { WorkspaceFilter } from '@dtjoy-graph/algorithm'
 import { readViewFilter, type GraphViewSnapshot } from '../graph-view/snapshot.js'
-import { relationId, validate } from '../resolve.js'
+import { relationId, validate } from '@dtjoy-graph/model'
 
 /** Shared navigation intent. Cameras, gestures and transition phases belong to each viewer. */
 export interface GraphNavigation {

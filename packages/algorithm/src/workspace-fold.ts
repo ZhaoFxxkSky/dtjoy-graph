@@ -1,5 +1,4 @@
-import { relationId, validate } from './resolve.js'
-import type { NodeSpec, StrataData } from './types.js'
+import { relationId, validate, type NodeSpec, type StrataData } from '@dtjoy-graph/model'
 
 export interface WorkspaceFold {
   /** Visible graph. Unchanged nodes and relations are shared with the input. */

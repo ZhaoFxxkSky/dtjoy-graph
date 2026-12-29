@@ -1,7 +1,6 @@
 import type { LayoutProvider } from '../../engine/types.js'
 import type { StrataData } from '../../types.js'
-import type { WorkspaceFilter } from '../../workspace-filter.js'
-import type { WorkspaceLocation } from '../../workspace-locate.js'
+import type { WorkspaceFilter, WorkspaceLocation } from '@dtjoy-graph/algorithm'
 import type { GraphViewSnapshot } from '../../graph-view/snapshot.js'
 import type { WorkspaceCamera } from '../../graph-view/camera.js'
 import type { WorkspaceSelectionHandle, WorkspaceSelectionState } from '../../workspace-selection/types.js'

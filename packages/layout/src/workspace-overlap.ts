@@ -1,5 +1,4 @@
-import type { WorkspacePosition } from './workspace.js'
-import type { WorkspaceBox } from './workspace-routing.js'
+import type { WorkspacePosition, WorkspaceBox } from './types.js'
 
 export interface WorkspaceOverlapOptions {
   /** Nodes allowed to move. Omit to consider every visible node. */

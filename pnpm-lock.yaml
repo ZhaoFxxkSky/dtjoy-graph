@@ -103,9 +103,9 @@ importers:
 
   examples/headless:
     dependencies:
-      '@dtjoy-graph/core':
+      '@dtjoy-graph/algorithm':
         specifier: workspace:*
-        version: link:../../packages/core
+        version: link:../../packages/algorithm
 
   examples/impact:
     dependencies:
@@ -275,11 +275,33 @@ importers:
         specifier: 8.3.8
         version: 8.3.8
 
+  packages/algorithm:
+    dependencies:
+      '@dtjoy-graph/model':
+        specifier: workspace:*
+        version: link:../model
+    devDependencies:
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(vite@8.3.8)
+
   packages/core:
     dependencies:
-      d3-force:
-        specifier: 3.0.1
-        version: 3.0.1
+      '@dtjoy-graph/algorithm':
+        specifier: workspace:*
+        version: link:../algorithm
+      '@dtjoy-graph/layout':
+        specifier: workspace:*
+        version: link:../layout
+      '@dtjoy-graph/model':
+        specifier: workspace:*
+        version: link:../model
     devDependencies:
       '@kgdiff/compute':
         specifier: 0.12.3
@@ -290,15 +312,46 @@ importers:
       '@kgdiff/scene':
         specifier: 0.12.3
         version: 0.12.3
-      '@types/d3-force':
-        specifier: 3.0.10
-        version: 3.0.10
       '@types/three':
         specifier: 0.187.0
         version: 0.187.0
       three:
         specifier: 0.187.0
         version: 0.187.0
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(vite@8.3.8)
+
+  packages/layout:
+    dependencies:
+      '@dtjoy-graph/model':
+        specifier: workspace:*
+        version: link:../model
+      d3-force:
+        specifier: 3.0.1
+        version: 3.0.1
+    devDependencies:
+      '@types/d3-force':
+        specifier: 3.0.10
+        version: 3.0.10
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(vite@8.3.8)
+
+  packages/model:
+    devDependencies:
       typescript:
         specifier: 7.0.2
         version: 7.0.2

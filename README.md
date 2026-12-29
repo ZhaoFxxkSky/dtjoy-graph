@@ -51,7 +51,10 @@ export default function App() {
 
 | Package | Use it for |
 | --- | --- |
-| [`@dtjoy-graph/core`](packages/core) | 3D rendering, layouts, paths and impact analysis. Use `/headless` in Node.js. |
+| [`@dtjoy-graph/model`](packages/model) | Graph data types, validation and normalization without runtime dependencies |
+| [`@dtjoy-graph/algorithm`](packages/algorithm) | Paths, cycles, neighborhoods and impact analysis. Depends only on the model. |
+| [`@dtjoy-graph/layout`](packages/layout) | 2D and multilayer layouts. Use `/workspace` for 2D placement and alignment. |
+| [`@dtjoy-graph/core`](packages/core) | Graph instances, 3D rendering and plugins. Use `/headless` for the combined API. |
 | [`@dtjoy-graph/vue`](packages/vue) | Vue 3 workspaces, full-graph overviews and 3D views |
 | [`@dtjoy-graph/react`](packages/react) | React workspaces, 3D views, path playback and comparison panels |
 | [`@dtjoy-graph/workspace-image`](packages/workspace-image) | Browser-side PNG and SVG export |

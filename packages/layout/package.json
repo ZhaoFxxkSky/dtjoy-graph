@@ -1,0 +1,51 @@
+{
+  "name": "@dtjoy-graph/layout",
+  "version": "0.42.0-alpha.0",
+  "private": true,
+  "description": "Deterministic 2D and multilayer graph layouts, alignment and overlap removal.",
+  "license": "MIT",
+  "homepage": "https://zhaofxxksky.github.io/dtjoy-graph/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhaoFxxkSky/dtjoy-graph.git",
+    "directory": "packages/layout"
+  },
+  "bugs": "https://github.com/ZhaoFxxkSky/dtjoy-graph/issues",
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace.d.ts",
+      "default": "./dist/workspace.js"
+    },
+    "./internals": {
+      "types": "./dist/internals.d.ts",
+      "default": "./dist/internals.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run --root ../.. tests/layout.test.ts tests/layout-io.test.ts tests/layout-spec.test.ts tests/children.test.ts tests/groups.test.ts tests/hierarchy.test.ts tests/group-collapse.test.ts tests/stage.test.ts tests/workspace-layout.test.ts tests/workspace-align.test.ts tests/workspace-overlap.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0",
+    "@types/d3-force": "3.0.10"
+  },
+  "dependencies": {
+    "@dtjoy-graph/model": "workspace:*",
+    "d3-force": "3.0.1"
+  }
+}

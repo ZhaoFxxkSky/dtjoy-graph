@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutStrata } from '../packages/core/src/layout/strata'
+import { layoutStrata } from '../packages/layout/src/strata/strata'
 import { buildModel } from '../packages/core/src/model'
 import type { Resolved } from '../packages/core/src/types'
 

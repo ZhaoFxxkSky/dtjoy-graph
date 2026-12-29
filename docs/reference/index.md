@@ -34,6 +34,8 @@ Vue 通过模板引用获取 `WorkspaceCanvasHandle`，React 使用 `handleRef`�
 
 ## 数据和计算
 
+以下代码适用于全量包。使用[独立计算包](/guide/packages.md#单独安装计算包)时，`validate`、`createAnalysisIndex` 和 `StrataData` 都可以从 `@dtjoy-graph/algorithm` 导入。只校验数据时选择 `@dtjoy-graph/model`，计算坐标时选择 `@dtjoy-graph/layout`。
+
 ```ts
 import { validate, createAnalysisIndex } from 'dtjoy-graph/headless'
 import type { StrataData } from 'dtjoy-graph/headless'

@@ -1,9 +1,9 @@
 // 隐藏层，和每层摆在哪：隐藏的层按 id 记（换数据、进出模式时还认得），在不在场从 1 缓到 0；
 // 主次的比例只拿可见的层去算，隐藏的层停在上下两个可见层中间淡出；穿透线在排版时按全景算一次。
 
-import { bridgesOf, type Bridge } from '../bridge.js'
+import { bridgesOf, type Bridge } from '@dtjoy-graph/algorithm'
 import { fadePresence } from '../pipeline.js'
-import { stageOf, type Stage } from '../stage.js'
+import { stageOf, type Stage } from '@dtjoy-graph/layout'
 import type { BaseEdge, BaseNode, Looks } from '../types.js'
 import { currentOf, hiddenOf, layersOf, type Core } from './core.js'
 import type { LayerInfo } from './types.js'

@@ -1,6 +1,8 @@
 # @dtjoy-graph/core
 
-Headless graph analysis, workspace layout, the Three.js engine and plugins for dtjoy-graph. This is a local preview. Build with `pnpm --filter @dtjoy-graph/core build` from the workspace root.
+Graph instances, the Three.js engine, plugins and the combined headless API for dtjoy-graph. Build this local preview with `pnpm --filter @dtjoy-graph/core... build` from the workspace root.
+
+For a single task, the standalone `@dtjoy-graph/model`, `@dtjoy-graph/algorithm` and `@dtjoy-graph/layout` packages expose the same validation, analysis and layout functions.
 
 Use the headless entry in a Node script or a 2D application.
 

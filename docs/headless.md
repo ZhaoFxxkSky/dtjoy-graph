@@ -8,7 +8,9 @@ This page shows how to use validation, layout and bridge computation from `dtjoy
 import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph/headless'
 ```
 
-`dtjoy-graph/headless` depends only on `d3-force` at runtime and uses no browser globals or Three.js. For a [core-only installation](./guide/packages.md), import from `@dtjoy-graph/core/headless` instead.
+`dtjoy-graph/headless` depends only on `d3-force` at runtime and uses no browser globals or Three.js. The equivalent scoped entry is `@dtjoy-graph/core/headless`.
+
+For [standalone computation](./guide/packages.md#单独安装计算包), use `@dtjoy-graph/model` for validation, `@dtjoy-graph/algorithm` for analysis and `@dtjoy-graph/layout` for placement. The 2D entry `@dtjoy-graph/layout/workspace` skips loading the multilayer force solver.
 
 ## What is in it
 

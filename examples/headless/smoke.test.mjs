@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { compareImpact, readImpactReport } from '@dtjoy-graph/core/headless'
+import { compareImpact, readImpactReport } from '@dtjoy-graph/algorithm'
 
 const dir = import.meta.dirname
 const load = name => JSON.parse(readFileSync(join(dir, name), 'utf8'))

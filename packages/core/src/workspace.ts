@@ -1,13 +1,9 @@
-import { relationId, validate } from './resolve.js'
+import { relationId, validate } from '@dtjoy-graph/model'
 import type { StrataData } from './types.js'
-import type { WorkspaceDirection, WorkspaceLayout } from './workspace-layout.js'
+import type { WorkspaceDirection, WorkspaceLayout, WorkspacePosition } from '@dtjoy-graph/layout/workspace'
 import { invalid, field, choice, frameId, frameReader, nodeStyle, edgeStyle, type CheckId } from './workspace-fields.js'
 
-export interface WorkspacePosition {
-  /** Finite coordinates in the editing canvas. */
-  x: number
-  y: number
-}
+export type { WorkspacePosition } from '@dtjoy-graph/layout/workspace'
 
 export interface WorkspaceNodeStyle {
   /** Six hexadecimal digits prefixed by #. */

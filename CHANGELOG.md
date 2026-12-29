@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.42.0-alpha.0 · local preview
+
+- Extract `@dtjoy-graph/model`, `@dtjoy-graph/algorithm` and `@dtjoy-graph/layout` as standalone pnpm packages. Graph queries and impact reports now require only the data model.
+- Use `@dtjoy-graph/layout/workspace` to compute 2D positions, alignment and overlap removal without loading the multilayer force solver. Keep existing full and core entries, worker URLs and saved workspace formats.
+
 ## 0.41.0-alpha.0 · local preview
 
 - Add `createGraphInstance(data, initial?)` to the headless and main entries. Read stable snapshots, commit related data and navigation changes together, and subscribe to revisions.

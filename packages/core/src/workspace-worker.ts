@@ -3,7 +3,7 @@ import type { WorkspacePosition } from './workspace.js'
 import {
   workspaceCoordinates, workspaceLayoutInput, workspacePositions,
   type WorkspaceLayoutInput, type WorkspaceLayoutOptions,
-} from './workspace-layout.js'
+} from '@dtjoy-graph/layout/workspace'
 import type { LayoutReply, LayoutRequest } from './workspace-layout.worker.js'
 
 // Keep the headless declaration usable with an ES-only TypeScript lib.

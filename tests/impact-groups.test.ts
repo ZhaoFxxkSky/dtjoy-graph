@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { panorama } from '../demo/src/data'
 import { diffAfter, layered } from '../demo/src/dependency'
-import { traceImpact, type ImpactResult } from '../packages/core/src/impact'
-import { groupImpact } from '../packages/core/src/impact-groups'
-import { resolve } from '../packages/core/src/resolve'
+import { traceImpact, groupImpact, type ImpactResult } from '@dtjoy-graph/algorithm'
+import { resolve } from '@dtjoy-graph/model'
 import type { StrataData } from '../packages/core/src/types'
 
 const payments = { root: 'payments', direction: 'incoming', types: ['depends', 'reads', 'maps-to'] } as const

@@ -1,6 +1,6 @@
 // 固定节点：位置是引擎状态，不是某个渲染器的临时补丁。
 import type { Core } from './core.js'
-import { refreshFrames } from '../layout/frames.js'
+import { refreshFrames } from '@dtjoy-graph/layout/internals'
 import type { StrataLayout } from '../types.js'
 
 export type { PinPosition } from '../types.js'

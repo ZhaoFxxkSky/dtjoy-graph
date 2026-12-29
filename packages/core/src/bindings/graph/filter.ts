@@ -1,6 +1,6 @@
 import { toolbarPopover } from './popover.js'
-import { pickText } from '../../locale.js'
-import { filterWorkspace, type WorkspaceFilter } from '../../workspace-filter.js'
+import { pickText } from '@dtjoy-graph/model'
+import { filterWorkspace, type WorkspaceFilter } from '@dtjoy-graph/algorithm'
 import type { GraphFrame } from './types.js'
 
 type ListKey = 'layers' | 'types' | 'relationTypes'

@@ -1,5 +1,4 @@
-import { normalize } from './resolve.js'
-import type { StrataData } from './types.js'
+import { normalize, type StrataData } from '@dtjoy-graph/model'
 
 /** Explicit traversal rules. Choose incoming when consumers point to their dependencies. */
 export interface ImpactQuery {

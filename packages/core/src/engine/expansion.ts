@@ -1,12 +1,11 @@
 // 数据到模型，和节点的展开：整理过的数据（什么都不丢）、全部收起时的那张图和它的布局都缓存着；
 // 展开只在收起时的布局上添子节点（顶层节点不动），按现在展开的节点重新生成要画的图、重建模型。
 
-import { layoutStrata, placeChildren } from '../layout/index.js'
-import { collapseGroups } from '../layout/group-collapse.js'
+import { layoutStrata, placeChildren, checkLayout } from '@dtjoy-graph/layout'
+import { collapseGroups } from '@dtjoy-graph/layout/internals'
 import { applyPins } from './pins.js'
-import { checkLayout } from '../layout-io.js'
 import { buildModel } from '../model.js'
-import { CHILD_LIMIT, project } from '../resolve.js'
+import { CHILD_LIMIT, project } from '@dtjoy-graph/model'
 import { Styler } from '../styler.js'
 import type { PlateInput, PlatesInput } from '../renderer/plates.js'
 import type { DataIssue, LayoutOptions, Normalized, Resolved, StrataLayout } from '../types.js'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Strata, calls, canvasOf, host, primeLooks, setPicked, userMoves } from './fixture'
 import { small } from '../fixtures/small'
 import type { Core } from '../../packages/core/src/engine/core'
-import { registerLocale } from '../../packages/core/src/locale'
+import { registerLocale } from '@dtjoy-graph/model'
 
 describe('看变化插件的接口', async () => {
   const { diffPlugin } = await import('../../packages/core/src/diff')

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Strata, calls, host } from './fixture'
 import { small } from '../fixtures/small'
-import { DARK } from '../../packages/core/src/theme'
+import { DARK } from '@dtjoy-graph/model'
 import type { Resolved, StrataLayout } from '../../packages/core/src/types'
 
 describe('setTheme', () => {

@@ -2,8 +2,17 @@ import type { ShaderMaterial } from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import { small } from './fixtures/small'
 import { Strata } from '../packages/core/src/engine'
-import { layoutStrata } from '../packages/core/src/layout'
-import { StrataError } from '../packages/core/src/locale'
+import { layoutStrata } from '@dtjoy-graph/layout'
+import {
+  StrataError,
+  normalize,
+  project,
+  DARK,
+  LIGHT,
+  backdropOf,
+  createTheme,
+  inkOf,
+} from '@dtjoy-graph/model'
 import { buildModel, nodeColor } from '../packages/core/src/model'
 import { StrataRenderer } from '../packages/core/src/renderer'
 import { Edges } from '../packages/core/src/renderer/edges'
@@ -11,9 +20,7 @@ import { createFog, placeFog, type Fog } from '../packages/core/src/renderer/fog
 import { Marks } from '../packages/core/src/renderer/marks'
 import { Nodes } from '../packages/core/src/renderer/nodes'
 import { Plates } from '../packages/core/src/renderer/plates'
-import { normalize, project } from '../packages/core/src/resolve'
 import { Styler } from '../packages/core/src/styler'
-import { DARK, LIGHT, backdropOf, createTheme, inkOf } from '../packages/core/src/theme'
 import { createInk } from '../packages/core/src/renderer/ink'
 
 // 主题按实例：createTheme 的结果互不相干；雾一个渲染器一份。

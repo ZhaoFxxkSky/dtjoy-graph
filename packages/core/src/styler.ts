@@ -1,7 +1,7 @@
-import type { Bridge } from './bridge.js'
+import type { Bridge } from '@dtjoy-graph/algorithm'
 import { mixHex } from './color.js'
 import { nodeColor, type Model } from './model.js'
-import type { Theme } from './theme.js'
+import type { Theme } from '@dtjoy-graph/model'
 import type { EdgeLook, LabelLook, LabelMode, LabelOptions, Looks, NodeLook, RelationVisibility } from './types.js'
 
 // 平时的样子：星等亮度、悬停点亮邻居、聚焦一层，以及叠加层插件要的“强调一串节点”

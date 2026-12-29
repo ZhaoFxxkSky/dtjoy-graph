@@ -3,7 +3,7 @@ import { Strata, calls, canvasOf, host, indexOfNode, primeLooks, setPicked } fro
 import { small } from '../fixtures/small'
 import type { SelectInfo } from '../../packages/core/src/engine'
 import type { Core } from '../../packages/core/src/engine/core'
-import { registerLocale } from '../../packages/core/src/locale'
+import { registerLocale } from '@dtjoy-graph/model'
 import type { LabelOptions } from '../../packages/core/src/types'
 
 describe('按稳定 id 更新名称', () => {

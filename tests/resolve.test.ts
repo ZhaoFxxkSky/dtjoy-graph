@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { isFatal, normalize, project, relationId, resolve, validate } from '../packages/core/src/resolve'
+import { isFatal, normalize, project, relationId, resolve, validate } from '@dtjoy-graph/model'
 import type { StrataData } from '../packages/core/src/types'
-import { layoutStrata } from '../packages/core/src/layout'
+import { layoutStrata } from '@dtjoy-graph/layout'
 import { toKgdiffGraph } from '../packages/core/src/diff'
 
 // 两层：本体（企业、自然人、投资）和表（两张表，各带字段）。字段是表的子节点

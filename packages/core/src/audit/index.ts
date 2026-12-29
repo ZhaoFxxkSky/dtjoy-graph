@@ -15,13 +15,12 @@
 import { mixHex } from '../color.js'
 import { buildModel, nodeColor, type Model } from '../model.js'
 import { Emitter, type ModeHandle, type StrataContext, type StrataMode, type StrataPlugin } from '../plugin.js'
-import { hasLocalizedText, project } from '../resolve.js'
+import { hasLocalizedText, project, type Theme } from '@dtjoy-graph/model'
 import { Styler, type StyleState } from '../styler.js'
-import type { Theme } from '../theme.js'
 import type { EdgeLook, Looks, StrataLayout } from '../types.js'
-import { auditMappings, type AuditOptions, type JoinAudit, type MappingAudit, type RelationAudit } from './compute.js'
+import { auditMappings, type AuditOptions, type JoinAudit, type MappingAudit, type RelationAudit } from '@dtjoy-graph/algorithm'
 
-export { auditMappings, type AuditOptions, type JoinAudit, type JoinPath, type MappingAudit, type RelationAudit } from './compute.js'
+export { auditMappings, type AuditOptions, type JoinAudit, type JoinPath, type MappingAudit, type RelationAudit } from '@dtjoy-graph/algorithm'
 
 // 装了审计插件，视图状态里多一项 audit
 declare module '../engine/types.js' {

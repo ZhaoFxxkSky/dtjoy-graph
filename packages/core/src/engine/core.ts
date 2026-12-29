@@ -1,12 +1,11 @@
 // 引擎内部各块共用的那一份状态。只在 src/engine/ 里流转：Strata 的公开方法、插件的 ctx 都是包在它外面的一层，
 // 使用者和插件都拿不到它。各块（主次、隐藏层、展开、取景、指针、视图状态、插件宿主）读写的是它的不同的几项。
 
-import type { Locale, MessageOverrides } from '../locale.js'
+import type { Locale, MessageOverrides, Theme } from '@dtjoy-graph/model'
 import type { Model } from '../model.js'
 import type { Emitter, StrataEvents, StrataMode } from '../plugin.js'
 import type { StrataRenderer } from '../renderer/index.js'
 import type { Styler, StyleState } from '../styler.js'
-import type { Theme } from '../theme.js'
 import type { LabelOptions, Looks } from '../types.js'
 import type { Expansion } from './expansion.js'
 import type { HeroState } from './hero.js'

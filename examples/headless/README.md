@@ -2,15 +2,15 @@
 
 [简体中文](#在-ci-中比较依赖影响)
 
-Use Node 24 and pnpm 11.25.0. The CLI imports `@dtjoy-graph/core/headless` and runs without Three.js, Vue, React or a network service. Build core once at the repository root.
+Use Node 24 and pnpm 11.25.0. The CLI imports `@dtjoy-graph/algorithm` and runs with just the algorithm and model packages. Build both once at the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter "@dtjoy-graph/core" build
+pnpm --filter "@dtjoy-graph/algorithm..." build
 cd examples/headless
 ```
 
-Run these commands in `examples/headless`. For a standalone copy, follow the [installation instructions](../README.md#use-one-outside-this-repository) with the core archive only.
+Run these commands in `examples/headless`. For a standalone copy, follow the [installation instructions](../README.md#use-one-outside-this-repository) with the algorithm and model archives.
 
 ```sh
 node impact.mjs before.json after.json rules.json
@@ -26,7 +26,7 @@ The last command writes a new file and intentionally exits with **1**. Without `
 
 ## 在 CI 中比较依赖影响
 
-使用 Node 24 和 pnpm 11.25.0。在仓库根目录安装依赖并构建一次 `@dtjoy-graph/core`，再进入 `examples/headless` 运行上面的比较和测试命令。CLI 使用 `@dtjoy-graph/core/headless`，无需 Three.js、Vue、React 或网络服务。外部项目按[独立安装说明](../README.md#在仓库外运行)安装 core 压缩包，再复制两个 `.mjs` 文件和三份示例 JSON 即可运行。
+使用 Node 24 和 pnpm 11.25.0。在仓库根目录安装依赖并按上面的命令构建 `@dtjoy-graph/algorithm` 及其依赖，再进入 `examples/headless` 运行比较和测试命令。CLI 只需要图分析和数据模型。外部项目按[独立安装说明](../README.md#在仓库外运行)安装 algorithm 和 model，再复制两个 `.mjs` 文件和三份示例 JSON 即可运行。
 
 两版图都使用 `StrataData` v2。在 [rules.json](rules.json) 填写两个版本号和一套查询规则。示例中的边从使用方指向依赖，沿 `incoming` 反查支付表的使用方。两版只改了一条关系的 id。标准输出的 JSON 摘要中，`added` 和 `removed` 均为空，但账单服务和销售看板的路径证据都发生变化，因此 `changed` 包含 `billing` 和 `sales_dashboard`。
 

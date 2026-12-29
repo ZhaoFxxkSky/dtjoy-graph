@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as threekingdoms from '../demo/src/threekingdoms'
 import * as troy from '../demo/src/troy'
 import { auditMappings } from '../packages/core/src/headless'
-import { validate } from '../packages/core/src/resolve'
+import { validate } from '@dtjoy-graph/model'
 import type { StrataData } from '../packages/core/src/types'
 
 // 效果页默认的演示数据：中文界面三国，英文界面特洛伊战争。宣传片的旁白按这里的审计结果、路径和第二版的改动来讲，改数据要对一遍

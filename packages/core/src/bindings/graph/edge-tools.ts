@@ -1,6 +1,5 @@
-import { pickText } from '../../locale.js'
-import { relationId } from '../../resolve.js'
-import { foldWorkspace } from '../../workspace-fold.js'
+import { pickText, relationId } from '@dtjoy-graph/model'
+import { foldWorkspace } from '@dtjoy-graph/algorithm'
 import { editWorkspaceEdges, WorkspaceReconnectError, type WorkspaceEdgeEdit } from '../../workspace-edge/edit.js'
 import { editorFields } from './fields.js'
 import { toolbarPopover } from './popover.js'

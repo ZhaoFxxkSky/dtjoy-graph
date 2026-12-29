@@ -1,5 +1,5 @@
 import { readGraphView, readViewFilter, resolveGraphView, type GraphViewSnapshot } from '../../graph-view/snapshot.js'
-import { filterWorkspace } from '../../workspace-filter.js'
+import { filterWorkspace } from '@dtjoy-graph/algorithm'
 import { supportsGraph, type GraphEvents, type GraphFrame, type GraphPhase } from './types.js'
 
 type Camera = GraphViewSnapshot['camera3d']

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { auditMappings, type MappingAudit } from '../packages/core/src/headless'
-import { StrataError } from '../packages/core/src/locale'
+import { StrataError } from '@dtjoy-graph/model'
 import type { RelationSpec, StrataData } from '../packages/core/src/types'
 import { panorama, layered } from '../demo/src/data'
 
