@@ -104,6 +104,7 @@ export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute, type Wor
 export { createSmartWorkspaceRouter, type WorkspaceSmartRouter, type WorkspaceSmartRoute } from './workspace-smart.js'
 export { snapWorkspace, alignWorkspace, type WorkspaceGuide, type WorkspaceSnapResult, type WorkspaceAlignment } from '@dtjoy-graph/layout/workspace'
 export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult } from '@dtjoy-graph/layout/workspace'
+export { layoutWorkspaceContainer, type WorkspaceContainerLayoutOptions, type WorkspaceContainerLayoutResult } from '@dtjoy-graph/layout/workspace'
 export { copyWorkspaceSelection, type WorkspaceCopy } from './workspace-copy.js'
 export * from './workspace-selection/index.js'
 export * from './workspace-edge/edit.js'

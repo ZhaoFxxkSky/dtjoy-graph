@@ -11,15 +11,17 @@ export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSe
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'|'handleRef'>, GraphOptions {
   instance?: never
   plugins?: never
+  containerDrop?: never
   commandPalette?: never
   handleRef?: Ref<GraphCanvasHandle> | RefObject<WorkspaceCanvasHandle | null>
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette' | 'containerDrop'> {
   instance: GraphInstance
   plugins?: GraphPluginHost
+  containerDrop?: WorkspaceCanvasProps['containerDrop']
   /** Enable the command picker and Ctrl/Meta+K inside this viewer. */
   commandPalette?: boolean
   data?: never
@@ -41,6 +43,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
       ...value,
       focusNode: (id, options) => controller.current?.focusNode(id, options?.duration) ?? value.focusNode(id, options),
       editSelection: (edit, options) => root.current?.dataset.phase === '2d' ? value.editSelection(edit, options) : null,
+      arrangeContainer: (id, options) => root.current?.dataset.phase === '2d' ? value.arrangeContainer(id, options) : null,
       captureView: () => controller.current?.captureView() ?? null,
       restoreView: view => controller.current?.restoreView(view) ?? Promise.resolve(false),
     }

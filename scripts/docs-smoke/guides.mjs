@@ -30,6 +30,16 @@ export async function containerGuide(page) {
   await expect(demo.locator('.ec-container')).toHaveCount(2)
   await button('重做').click()
   await expect(status).toContainText('1 个容器 · 已选 2 项')
+  await button('排列成员').click()
+  await settle()
+  const pay = await demo.locator('.ec-node[data-node-id="pay"]').boundingBox()
+  const stock = await demo.locator('.ec-node[data-node-id="stock"]').boundingBox()
+  assert.ok(pay && stock)
+  if (await demo.evaluate(el => el.clientWidth < 510)) {
+    assert.ok(Math.abs(pay.x - stock.x) < 1 && pay.y + pay.height < stock.y)
+  } else {
+    assert.ok(Math.abs(pay.y - stock.y) < 1 && pay.x + pay.width < stock.x)
+  }
 }
 
 export async function expansionGuide(page) {

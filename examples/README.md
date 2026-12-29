@@ -35,7 +35,7 @@ These packages are local previews. Copy an example without its generated `node_m
 
 ```diff
 -    "@dtjoy-graph/core": "workspace:*",
-+    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.52.0-alpha.0.tgz",
++    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.53.0-alpha.0.tgz",
 ```
 
 - Run `pnpm pack:packages` at the repository root to generate the archives in `artifacts/`. The CLI uses algorithm and model. Vue and React use core, model, algorithm, layout, interaction, editor and the matching framework archive.
@@ -47,12 +47,12 @@ For the scoped packages, create `pnpm-workspace.yaml` in the copy so indirect de
 packages: []
 autoInstallPeers: false
 overrides:
-  '@dtjoy-graph/model': 'file:./dtjoy-graph-model-0.52.0-alpha.0.tgz'
-  '@dtjoy-graph/algorithm': 'file:./dtjoy-graph-algorithm-0.52.0-alpha.0.tgz'
-  '@dtjoy-graph/layout': 'file:./dtjoy-graph-layout-0.52.0-alpha.0.tgz'
-  '@dtjoy-graph/interaction': 'file:./dtjoy-graph-interaction-0.52.0-alpha.0.tgz'
-  '@dtjoy-graph/editor': 'file:./dtjoy-graph-editor-0.52.0-alpha.0.tgz'
-  '@dtjoy-graph/core': 'file:./dtjoy-graph-core-0.52.0-alpha.0.tgz'
+  '@dtjoy-graph/model': 'file:./dtjoy-graph-model-0.53.0-alpha.0.tgz'
+  '@dtjoy-graph/algorithm': 'file:./dtjoy-graph-algorithm-0.53.0-alpha.0.tgz'
+  '@dtjoy-graph/layout': 'file:./dtjoy-graph-layout-0.53.0-alpha.0.tgz'
+  '@dtjoy-graph/interaction': 'file:./dtjoy-graph-interaction-0.53.0-alpha.0.tgz'
+  '@dtjoy-graph/editor': 'file:./dtjoy-graph-editor-0.53.0-alpha.0.tgz'
+  '@dtjoy-graph/core': 'file:./dtjoy-graph-core-0.53.0-alpha.0.tgz'
 ```
 
 Run `pnpm install` in the copy, then `pnpm dev` for a browser app or `pnpm demo` for the CLI.

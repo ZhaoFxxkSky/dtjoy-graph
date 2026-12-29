@@ -14,14 +14,16 @@ export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSe
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
   instance?: never
   plugins?: never
+  containerDrop?: never
   commandPalette?: never
   'onUpdate:filter'?: GraphOptions['onFilterChange']
   'onUpdate:mode'?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette' | 'containerDrop'> {
   instance: GraphInstance
   plugins?: GraphPluginHost
+  containerDrop?: WorkspaceCanvasProps['containerDrop']
   /** Enable the command picker and Ctrl/Meta+K inside this viewer. */
   commandPalette?: boolean
   data?: never
@@ -42,6 +44,7 @@ export const GraphCanvas = defineComponent({
     incremental: Boolean,
     moveSubtrees: Boolean,
     showContainers: Boolean,
+    containerDrop: Object as PropType<WorkspaceCanvasProps['containerDrop']>,
     pathIds: Array as PropType<readonly string[]>,
     spatialLayout: Function as PropType<GraphOptions['spatialLayout']>,
     hideModeControls: Boolean,
@@ -162,6 +165,7 @@ export const GraphCanvas = defineComponent({
     onBeforeUnmount(unmount)
     expose({
       editSelection: (edit, options) => phase.value === '2d' ? canvas.value?.editSelection(edit, options) ?? null : null,
+      arrangeContainer: (id, options) => phase.value === '2d' ? canvas.value?.arrangeContainer(id, options) ?? null : null,
       captureView: () => controller?.captureView() ?? null,
       restoreView: view => controller?.restoreView(view) ?? Promise.resolve(false),
       getCamera: () => canvas.value!.getCamera(),
@@ -197,6 +201,7 @@ export const GraphCanvas = defineComponent({
           frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
           motion: phase.value === '2d' ? props.motion : false, incremental: props.incremental,
           moveSubtrees: props.moveSubtrees, showContainers: props.showContainers,
+          containerDrop: props.containerDrop,
           extensions: props.extensions, nodeStyles: props.nodeStyles,
           edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':binding.value.onCollapse,

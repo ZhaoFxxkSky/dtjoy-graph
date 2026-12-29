@@ -1,6 +1,6 @@
 ---
 title: 嵌套容器与整体移动
-description: 用 Vue 和 React 的 GraphCanvas 创建嵌套容器，整体移动子树，收起成员并保留对外连线，撤销或重做结构变更。
+description: 在 Vue 和 React 的 GraphCanvas 中拖入、移出或排列容器成员，整体移动子树，收起成员并保留对外连线。
 ---
 
 <script setup>
@@ -9,13 +9,39 @@ import GraphContainersDemo from '../.vitepress/demos/GraphContainersDemo.vue'
 
 # 嵌套容器与整体移动
 
-「支付服务」和「库存服务」已经选中。点 **创建容器**，在「订单履约」里再建一层。拖动新容器的卡片，两项服务会一起移动。点卡片左上角的 **−2** 收起成员，外部连线会接到容器上。
+先点 **排列成员**，看看「支付服务」和「库存服务」如何排到「订单履约」下方。单击「支付服务」只选中它，再把它拖到边框外的空白处。看到橙色虚线后松手，就能将它移出。拖回绿色实线框内，两项服务会自动排好。
 
 <ClientOnly>
   <GraphContainersDemo />
 </ClientOnly>
 
-试着拖动收起的容器，再点 **+2**，成员会在新位置展开。选中内层容器并点 **解散容器**，两项服务会回到「订单履约」。点 **撤销** 可以还原这次结构变更。
+想试试嵌套，可以按住 Shift 选中两项服务，点 **创建容器**。拖动新容器时两项服务会一起移动。点卡片左上角的 **−2** 收起成员，对外连线会接到容器上。移动后点 **+2** 展开。选中内层容器并点 **解散容器**，再点 **撤销** 还原结构。
+
+## 拖拽归组
+
+在可编辑的二维画布上传入 `containerDrop: { containers }` 即可启用。这里的 `containers` 来自当前图实例的容器插件。不传时，拖动只更新坐标。建议同时启用 `showContainers` 和 `moveSubtrees`。
+
+| 拖动时的提示 | 松手后的结果 |
+| --- | --- |
+| 绿色实线 | 移入目标容器并排列其中的成员。拖到已收起的容器卡片上时，容器保持收起并被选中。 |
+| 橙色虚线 | 离开所有容器，成员回到根层。只离开内层、仍在外层里时，绿色实线会标出接收成员的外层。 |
+| 红色点线 | 目标跨层、选区不是同级成员或应用禁止此次变更。归属和坐标都保持原状。 |
+| 无提示 | 保持当前归属，直接调整位置。拖动过程中按 Esc 可以取消。 |
+
+命中测试使用被拖卡片的中心和按下时的边界。容器嵌套时，优先进入最深的一层。挂在普通业务节点下的成员仍按原方式移动。多选同级成员时，一次拖放只产生一次结构编辑。
+
+## 排列成员
+
+`containerDrop.layout` 指定拖入后的布局，传 `false` 保留落点。单独调用 `arrangeContainer(id, options)` 可以随时整理一个容器，包括已收起的成员。方法返回包含全部节点中心的 `positions` 和实际移动的 `movedIds`。目标不可见、不是容器、处于筛选预览或三维视图时返回 `null`。
+
+| 选项 | 作用 |
+| --- | --- |
+| `columns` | 每行最多放几个直属成员，默认把可移动成员数的平方根向上取整。 |
+| `gap` | 卡片之间的最小间距，默认 24 个画布单位，可设为 0。 |
+| `lockedIds` | 手动排列时追加的锁定范围。子树包含锁定节点时整块保留原位。 |
+| `preview` | 手动排列时传 `true` 只计算位置。只读画布也只返回预览。 |
+
+容器卡片保持原位。直属成员按 `data.nodes` 顺序排在下方，每个成员及其后代作为一整块移动，避开其他固定卡片。需要在画布外计算时，从 `@dtjoy-graph/layout/workspace` 或 `dtjoy-graph/headless` 导入 `layoutWorkspaceContainer(data, boxes, id, options)`。`boxes` 要包含每个节点的中心 `x、y` 和宽高 `w、h`，包括收起的成员。
 
 ## 容器和分组框怎么选
 
@@ -57,14 +83,24 @@ export function createSession(data: StrataData) {
 ```vue [Vue]
 <script setup lang="ts">
 import { shallowRef, watch } from 'vue'
-import type { StrataData } from 'dtjoy-graph/headless'
-import { GraphCanvas } from 'dtjoy-graph/vue/graph'
+import type { StrataData, WorkspacePosition } from 'dtjoy-graph/headless'
+import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/vue/graph'
 import 'dtjoy-graph/vue/workspace.css'
 import { createSession } from './containers'
 
-const props = defineProps<{ data: StrataData }>()
+const props = defineProps<{ data: StrataData; containerId: string }>()
 const session = shallowRef<ReturnType<typeof createSession>>()
+const canvas = shallowRef<GraphCanvasHandle>()
+const positions = shallowRef<Map<string, WorkspacePosition>>()
+function arrange() {
+  const plan = canvas.value?.arrangeContainer(props.containerId, { columns: 2, preview: true })
+  if (plan?.movedIds.length) canvas.value?.arrangeContainer(props.containerId, { columns: 2 })
+}
+function save(next: Map<string, WorkspacePosition> | null) {
+  positions.value = next ?? undefined
+}
 watch(() => props.data, (data, _, onCleanup) => {
+  positions.value = undefined
   const next = createSession(data)
   session.value = next
   onCleanup(next.plugins.dispose)
@@ -72,36 +108,51 @@ watch(() => props.data, (data, _, onCleanup) => {
 </script>
 
 <template>
-  <GraphCanvas v-if="session" :instance="session.graph" :plugins="session.plugins"
+  <button type="button" @click="arrange">排列成员</button>
+  <GraphCanvas v-if="session" ref="canvas" :instance="session.graph" :plugins="session.plugins"
+    :positions="positions" @positions="save"
+    :container-drop="{ containers: session.containers, layout: { columns: 2 } }"
     :read-only="false" show-containers move-subtrees incremental :motion="true"
     command-palette locale="zh-CN" style="height: 480px" />
 </template>
 ```
 
 ```tsx [React]
-import { useEffect, useState } from 'react'
-import type { StrataData } from 'dtjoy-graph/headless'
-import { GraphCanvas } from 'dtjoy-graph/react/graph'
+import { useEffect, useRef, useState } from 'react'
+import type { StrataData, WorkspacePosition } from 'dtjoy-graph/headless'
+import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/react/graph'
 import 'dtjoy-graph/react/workspace.css'
 import { createSession } from './containers'
 
-export function ContainerEditor({ data }: { data: StrataData }) {
+export function ContainerEditor({ data, containerId }: { data: StrataData; containerId: string }) {
   const [session, setSession] = useState<ReturnType<typeof createSession>>()
+  const canvas = useRef<GraphCanvasHandle>(null)
+  const [positions, save] = useState(new Map<string, WorkspacePosition>())
   useEffect(() => {
+    save(new Map())
     const next = createSession(data)
     setSession(next)
     return next.plugins.dispose
   }, [data])
   if (!session) return null
-  return <GraphCanvas instance={session.graph} plugins={session.plugins}
-    readOnly={false} showContainers moveSubtrees incremental motion
-    commandPalette locale="zh-CN" style={{ height: 480 }} />
+  function arrange() {
+    const plan = canvas.current?.arrangeContainer(containerId, { columns: 2, preview: true })
+    if (plan?.movedIds.length) canvas.current?.arrangeContainer(containerId, { columns: 2 })
+  }
+  return <>
+    <button type="button" onClick={arrange}>排列成员</button>
+    <GraphCanvas handleRef={canvas} instance={session.graph} plugins={session.plugins}
+      view={{ positions, nodeStyles: new Map() }} onPositions={next => save(next ?? new Map())}
+      containerDrop={{ containers: session.containers, layout: { columns: 2 } }}
+      readOnly={false} showContainers moveSubtrees incremental motion
+      commandPalette locale="zh-CN" style={{ height: 480 }} />
+  </>
 }
 ```
 
 :::
 
-- `showContainers` 在二维画布上为展开的容器绘制边界，颜色取自该节点的 `nodeStyles`。开启 `incremental` 后，新容器会在成员四周找空位，优先避开无关节点。边界按位置计算，拖动普通节点进出边界不会改变它的 `parent`。
+- `showContainers` 在二维画布上为展开的容器绘制边界，颜色取自该节点的 `nodeStyles`。开启 `incremental` 后，新容器会在成员四周找空位，优先避开无关节点。
 - `moveSubtrees` 对所有带子节点的父节点生效。拖动、方向键移动时，父子同时被选中也只会移动一次。锁定的分支留在原位。两个开关默认关闭，`WorkspaceCanvas` 也支持它们。
 - 三维视图使用同一份父子关系和[折叠状态](./folding.md)。独立控制 `collapsedIds` 时，应用需要接收折叠事件并更新它。
 
@@ -133,4 +184,4 @@ export function groupServices(containers: GraphContainers) {
 
 - 插件根据图实例的模式和筛选状态决定是否允许编辑。在 3D 或筛选预览中禁用命令。`readOnly` 控制画布手势，应用权限由 `canEdit(state)` 判断。只读场景可直接省略编辑插件。
 - `history: true` 显示共享编辑器的撤销、重做，并注册 Ctrl / ⌘ + Z 和 Ctrl / ⌘ + Shift + Z。`shortcuts: false` 关闭容器插件注册的快捷键。`maxNodes` 默认 60，包含容器本身。
-- 一次结构变更只提交一个版本。撤销会恢复因此消失的折叠状态。拖动坐标由 `positions` 事件交给应用保存。需要同时保存图和坐标时，参见[工作区文件](./workspaces.md)。
+- 编辑器撤销会恢复成员归属和因此消失的折叠状态。拖放和排列后的坐标通过 Vue 的 `positions` 事件或 React 的 `onPositions` 交给应用，编辑器撤销不会回滚坐标。需要同时保存图和坐标时，参见[工作区文件](./workspaces.md)。

@@ -390,6 +390,7 @@ packages/core/src/bindings/overview-labels.ts
 packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/overview.ts
 packages/core/src/bindings/store.ts
+packages/core/src/bindings/workspace-container.ts
 packages/core/src/bindings/workspace-entrance.ts
 packages/core/src/bindings/workspace-extensions.ts
 packages/core/src/bindings/workspace-focus.ts
@@ -529,6 +530,7 @@ packages/layout/src/strata/union.ts
 packages/layout/src/strata/util.ts
 packages/layout/src/types.ts
 packages/layout/src/workspace-align.ts
+packages/layout/src/workspace-container.ts
 packages/layout/src/workspace-layout.ts
 packages/layout/src/workspace-overlap.ts
 packages/layout/src/workspace-placement.ts
@@ -706,6 +708,7 @@ tests/workspace-align.test.ts
 tests/workspace-business.test.ts
 tests/workspace-canvas.test.tsx
 tests/workspace-connections.test.ts
+tests/workspace-container.test.ts
 tests/workspace-copy.test.ts
 tests/workspace-data.test.ts
 tests/workspace-edge.test.ts

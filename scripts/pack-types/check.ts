@@ -165,12 +165,23 @@ export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const revision: number = plugins.use(plugin).revision()
   const target: GraphCommandTarget = { kind: 'canvas' }
   if (plugins.menu(target)[0]?.enabled) void plugins.run('clear', target)
-  const props = {instance, plugins, commandPalette: true, incremental: true, motion: true, moveSubtrees: true, showContainers: true}
+  const props = {instance, plugins, commandPalette: true, incremental: true, motion: true,
+    moveSubtrees: true, showContainers: true, containerDrop: {containers, layout: {columns: 2}}}
   const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = props
   const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {...props, mode:'2d'}
   // @ts-expect-error Graph plugins require a shared graph instance.
   const invalid: import('dtjoy-graph/react/graph').GraphCanvasProps = {data, plugins}
+  // @ts-expect-error Container transactions require a shared graph instance.
+  const invalidDrop: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data, containerDrop: {containers}}
+  void invalidDrop
   return {react,vue,events,state,stop,navigation,plugins,revision,invalid}
+}
+
+export function containerLayout(data: StrataData, boxes: ReadonlyMap<string, core.WorkspaceBox>,
+  handle: import('dtjoy-graph/vue/graph').GraphCanvasHandle | import('dtjoy-graph/react/graph').GraphCanvasHandle) {
+  const plan: core.WorkspaceContainerLayoutResult = core.layoutWorkspaceContainer(data, boxes, 'flow')
+  const preview: typeof plan | null = handle.arrangeContainer('flow', { gap: 32, preview: true })
+  return { plan, preview }
 }
 
 export function liveMetrics(data: StrataData, row: core.WorkspaceMetricUpdate) {

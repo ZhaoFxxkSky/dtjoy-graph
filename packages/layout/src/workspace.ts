@@ -6,3 +6,4 @@ export {
 } from './workspace-layout.js'
 export * from './workspace-align.js'
 export * from './workspace-overlap.js'
+export * from './workspace-container.js'

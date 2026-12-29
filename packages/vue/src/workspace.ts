@@ -6,6 +6,7 @@ import {
   pickText, arrowStep, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, incrementalWorkspaceLayout, type WorkspaceCamera,
   foldWorkspace, visiblePositions, movingNodes, containerOutlines, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
+  arrangeContainer, beginContainerDrag, containerDropLabel, type WorkspaceContainerDrop, type WorkspaceContainerHandle,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard, workspaceMetricCard, type WorkspaceMetricStore,
   createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
   workspaceBusinessText as businessText, type WorkspaceBusinessCard,
@@ -27,6 +28,7 @@ import { common, enabled, controls } from './workspace-controls.js'
 export { WorkspaceOverview, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
 export type { WorkspaceFocusOptions } from '@dtjoy-graph/core/workspace'
 export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
+export type { WorkspaceContainerDrop, WorkspaceContainerLayoutOptions, WorkspaceContainerLayoutResult } from '@dtjoy-graph/core/workspace'
 export type { WorkspaceEdgeRenderProps, WorkspaceEdgeOverlayProps } from '@dtjoy-graph/core/workspace'
 export type WorkspaceExtensions = Extensions<VNode | VNode[]>
 export type { WorkspaceMotion, WorkspaceMotionOptions } from '@dtjoy-graph/core/workspace'
@@ -39,7 +41,7 @@ export type {
   WorkspaceOverlapOptions, WorkspaceOverlapResult, WorkspaceRouting,
 } from '@dtjoy-graph/core/workspace'
 
-export interface WorkspaceCanvasHandle extends WorkspaceSelectionHandle {
+export interface WorkspaceCanvasHandle extends WorkspaceSelectionHandle, WorkspaceContainerHandle {
   getCamera(): WorkspaceCamera | null
   setCamera(camera: WorkspaceCamera | null): void
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. */
@@ -70,6 +72,8 @@ export interface WorkspaceCanvasProps {
   moveSubtrees?: boolean
   /** Draw nested bounds for expanded parent nodes of type "container". */
   showContainers?: boolean
+  /** Opt into container membership changes on drop. */
+  containerDrop?: WorkspaceContainerDrop
   /** Controlled containment folds. Pass [] to show all branches with their toggles. */
   collapsedIds?: readonly string[]
   'onUpdate:collapsedIds'?: (ids: string[]) => void
@@ -316,6 +320,7 @@ export const WorkspaceCanvas = defineComponent({
     incremental: Boolean,
     moveSubtrees: Boolean,
     showContainers: Boolean,
+    containerDrop: Object as PropType<WorkspaceContainerDrop>,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
     onEdgeEdit: Function as PropType<WorkspaceCanvasProps['onEdgeEdit']>,
     frames: Object as PropType<WorkspaceCanvasProps['frames']>,
@@ -440,6 +445,7 @@ export const WorkspaceCanvas = defineComponent({
     let gesture: {
       pointer: number, start: Point, scale: number, view: View, id?: string, points: Positions, moved: boolean,
       ids: string[], members?: string[], toggle: boolean, raw: Point, port: boolean,
+      drop?: ReturnType<typeof beginContainerDrag>,
     } | undefined
 
     const connections = useWorkspaceConnections(props, {
@@ -509,10 +515,18 @@ export const WorkspaceCanvas = defineComponent({
       if (!controlled.value) selection.value = { edgeId: id }
       emit('edge', id)
     }
-    function commit(points: Positions | null, moving = false) {
+    function commit(points: Positions | null, moving = false, drop?: ReturnType<typeof beginContainerDrag>) {
       if (readonlyView.value) return
       if (fold.value?.hiddenBy.size) points = restoreHidden(points ?? new Map(), allPositions.value, fold.value,
         moving && props.moveSubtrees ? { data: props.data, locks: props.lockedIds } : undefined)
+      if (points && drop) {
+        const result = drop.finish(props.containerDrop, toRaw(props.data), points, boxes, props.lockedIds)
+        if (!result) return
+        points = result
+      }
+      commitAll(points)
+    }
+    function commitAll(points: Positions | null) {
       held.value = undefined
       if (!props.positions) local.value = points ?? undefined
       emit('positions', points && copyPositions(points))
@@ -557,7 +571,15 @@ export const WorkspaceCanvas = defineComponent({
     }
     const editSelection: WorkspaceSelectionHandle['editSelection'] = (edit, options) =>
       selectionEditor(props.data, props, active.value, readonlyView.value, result => emit('selectionEdit', result))(edit, options)
-    expose({ editSelection, align, resolveOverlaps, getRoutingReport, getPositions: () => copyPositions(draft.value ?? positions.value),
+    const arrange: WorkspaceContainerHandle['arrangeContainer'] = (id, options) => {
+      if (props.projection || !positions.value.has(id)) return null
+      const result = arrangeContainer(toRaw(props.data), boxes(allPositions.value), props.lockedIds, id, options)
+      if (!readonlyView.value && !options?.preview && !gesture && !connections.active && result?.movedIds.length) {
+        commitAll(copyPositions(result.positions))
+      }
+      return result
+    }
+    expose({ editSelection, align, resolveOverlaps, arrangeContainer: arrange, getRoutingReport, getPositions: () => copyPositions(draft.value ?? positions.value),
       fit: reset, zoom, focusNode, getCamera, setCamera })
     // Some browsers follow the keyboard shortcut with a native contextmenu.
     // A fresh pointerdown always starts a distinct interaction.
@@ -599,9 +621,12 @@ export const WorkspaceCanvas = defineComponent({
       if (!scale) return
       if (!connections.start(id, !!members, ports)) return
       svg.value.setPointerCapture(e.pointerId)
+      const ids = id === undefined || (!members && locked.value.has(id)) ? [] : moving(id, members)
+      const drop = id !== undefined && !members && !ports && !readonlyView.value && props.containerDrop
+        ? beginContainerDrag(props.containerDrop, toRaw(props.data), visible.value, visibleBounds.value, id, ids) : undefined
       gesture = { pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, scale,
         view: view.value, id, points: positions.value, moved: false, port: !!ports && ports.targetPort === undefined,
-        ids: id === undefined || (!members && locked.value.has(id)) ? [] : moving(id, members), members,
+        ids, members, drop,
         toggle: e.shiftKey || e.ctrlKey || e.metaKey, raw: { x: 0, y: 0 } }
       listen()
     }
@@ -615,7 +640,8 @@ export const WorkspaceCanvas = defineComponent({
       const threshold = Number.isFinite(props.snapThreshold) ? Math.max(0, props.snapThreshold) : 6
       const result = props.snap && !alt ? snapWorkspace(boxes(g.points), g.ids, g.raw, threshold / g.scale) : undefined
       guides.value = result?.guides ?? []
-      draft.value = moveNodes(g.points, g.ids, result?.delta ?? g.raw)
+      const delta = result?.delta ?? g.raw
+      draft.value = g.drop && Math.hypot(delta.x, delta.y) <= 1e-8 ? undefined : moveNodes(g.points, g.ids, delta)
     }
     function move(e: PointerEvent) {
       const g = gesture
@@ -646,7 +672,7 @@ export const WorkspaceCanvas = defineComponent({
         return
       }
       cancel()
-      if (next) commit(next, true)
+      if (next) commit(next, true, g.drop)
       if (g.members) selectFrame(g.members)
       else if (g.id !== undefined && !g.moved) select(g.id, g.toggle)
     }
@@ -704,6 +730,8 @@ export const WorkspaceCanvas = defineComponent({
       const { edgeId } = controlled.value ? props : selection.value
       const chosen = active.value
       const groups = draft.value ? framesFor(points) : frames.value
+      const drop = draft.value && gesture?.drop
+      const dropHint = draft.value && drop?.preview(draft.value)
       const { backgrounds, titles } = drawFrames(groups, chosen, selectFrame, down)
       const layers = new Map(data.layers.map((l, i) => [l.id, { i, name: pickText(l.name, locale) || l.id }]))
       const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) || n.id]))
@@ -805,13 +833,15 @@ export const WorkspaceCanvas = defineComponent({
           tabindex: props.onMenu ? 0 : undefined, onContextmenu: props.onMenu ? menu : undefined, onKeydown: canvasKey },
         [props.motion && h('g', { class:'ec-exits', 'pointer-events':'none', 'aria-hidden':'true' }),
           props.showContainers && h('g', outlines.value.map(box => h('rect', {
-            key: box.id, class: 'ec-container', ...box.attrs, 'data-active': String(chosen.has(box.id)),
+            key: box.id, class: 'ec-container', ...box.attrs, ...drop?.bounds.get(box.id), 'data-active': String(chosen.has(box.id)),
           }))),
           h('g', backgrounds), h('g', { 'aria-hidden': 'true' }, hits), h('g', lines), h('g', titles), h('g', cards),
+          dropHint && h('rect', { class: 'ec-container-drop', 'aria-hidden': 'true', ...dropHint }),
           !readOnly && props.onEdgeEdit && h('g', { ref:handles, class:'ec-waypoints' }),
           ...guides.value.map(guide),
           ...connections.preview(bounds, smart.value?.router),
         ]),
+        dropHint && h('span', { role: 'status', class: 'ec-drop-label' }, containerDropLabel(dropHint, names, zh)),
         actions,
         !props.hideControls && controls('ec', zh, zoom, reset, h('output', Math.round(100 * initial.value.w / v.w) + '%'),
           readOnly ? undefined : autoLayout),

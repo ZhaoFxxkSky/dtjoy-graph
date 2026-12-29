@@ -150,6 +150,33 @@
 }
 :where(.ec-surface) .ec-container[data-active="true"],
 :where(.ec-surface) .ec-frame[data-active="true"] { fill-opacity: 0.12; stroke-opacity: 1; stroke-width: 2; }
+:where(.ec-surface) .ec-container-drop {
+  pointer-events: none;
+  color: #109669;
+  fill: currentColor;
+  fill-opacity: 0.09;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+:where(.ec-surface) .ec-container-drop[data-drop-action="leave"] { color: #c67a12; stroke-dasharray: 7 4; }
+:where(.ec-surface) .ec-container-drop[data-drop-action="blocked"] { color: #dc4359; stroke-dasharray: 2 3; }
+:where(.ec-surface) .ec-drop-label {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  max-width: calc(100% - 136px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 7px 11px;
+  border: 1px solid var(--ec-border);
+  border-radius: 8px;
+  color: var(--ec-ink);
+  background: var(--ec-card);
+  font-weight: 600;
+  pointer-events: none;
+}
 :where(.ec-surface) .ec-frame-title { cursor: pointer; font-size: 12px; font-weight: 600; fill: var(--ec-ink); }
 :where(.ec-surface) .ec-frame-title rect {
   fill: color-mix(in srgb, var(--ec-frame) 14%, var(--ec-card));

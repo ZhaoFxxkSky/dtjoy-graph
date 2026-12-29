@@ -44,12 +44,14 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 0.32 adds two canvas modes, mirrored directions, pin snapshots and their worker bindings.
 // 0.37 baseline after accounting for the separately measured modules below.
 // 0.51 tracks whether the committed 3D layout was injected by a provider.
-const BASE_BYTES = 425_280 + 192
+// 0.53 re-exports layoutWorkspaceContainer in full and headless builds.
+const BASE_BYTES = 425_280 + 192 + 96
 const PLACEMENT_BYTES = 4_096
 // Includes the framework-specific props and event forwarding for both renderers.
 // v0.45 forwards motion settings through both GraphCanvas adapters.
 // 0.51 forwards the incremental flag and gates native spatial transitions.
-const GRAPH_ADAPTER_BYTES = 23_296 + 256 + 256
+// 0.53 forwards containerDrop and guards arrangeContainer in the spatial view.
+const GRAPH_ADAPTER_BYTES = 23_296 + 256 + 256 + 320
 // Plugin host forwarding and the empty command container in both adapters.
 const COMMAND_ADAPTER_BYTES = 384
 // Opt-in palette prop and forwarding menu events in both viewers.
@@ -75,7 +77,8 @@ const EXTENSION_ADAPTER_BYTES = 512
 // Per-framework committed positions, layout invalidation and camera binding.
 const INCREMENTAL_ADAPTER_BYTES = 576
 // v0.52 forwards subtree gestures, bounds and outline elements to each SVG renderer.
-const CONTAINER_ADAPTER_BYTES = 512
+// v0.53 adds drop feedback, gesture completion and an imperative layout method.
+const CONTAINER_ADAPTER_BYTES = 512 + 896
 // 0.45 binds the Vue camera and frame bounds to the painted positions.
 const VUE_MOTION_CANVAS_BYTES = 384
 const VUE_BYTES = 12_000
@@ -444,6 +447,9 @@ if (!searchBytes || !focusBytes || !finderBytes) fail('Missing search or focus m
 const foldBytes = sourceBytes(['algorithm/workspace-fold'])
 const foldMotionBytes = sourceBytes(['bindings/workspace-fold'])
 const subtreeBytes = sourceBytes(['bindings/workspace-subtree'])
+const containerDropBytes = sourceBytes(['bindings/workspace-container'])
+const containerLayoutBytes = sourceBytes(['layout/workspace-container'])
+if (!containerDropBytes || !containerLayoutBytes) fail('Missing container drop or layout implementation')
 if (!subtreeBytes) fail('Missing shared subtree controls')
 // Keep the pre-0.47 camera and scene allowance in the existing workspace limits.
 // Count shared overview growth once, with a separate cap on the complete renderer.
@@ -454,7 +460,7 @@ const overviewBytes = overviewModules.reduce((total, name) => {
   return total + size
 }, 0)
 const previousOverviewBytes = 11_634
-const sharedCanvasBytes = foldMotionBytes + subtreeBytes + focusBytes + selectionBindingBytes + handleBytes +
+const sharedCanvasBytes = foldMotionBytes + subtreeBytes + containerDropBytes + focusBytes + selectionBindingBytes + handleBytes +
   nodeActionBytes + gestureBytes + extensionBytes + motionBytes + incrementalBytes + Math.max(0, overviewBytes - previousOverviewBytes)
 if (!foldBytes || !foldMotionBytes) fail('Missing containment projection or motion in build report')
 if (!placementBytes) fail('Missing workspace placement in build report')
@@ -468,7 +474,9 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - containerLayoutBytes - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
+  ['Container layout', containerLayoutBytes, 2_816],
+  ['Container drop', containerDropBytes, 3_072],
   ['Workspace motion', motionBytes, 4_096 + 128],
   ['Incremental layout and entrance', incrementalBytes, 1_792],
   ['React motion', reactMotionBytes, 1_024],
@@ -588,7 +596,7 @@ const PUBLIC_DTS = [
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
   PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'interaction/plugins/command',
   EXPANSION, 'interaction/expansion/types', 'interaction/expansion/session', 'interaction/expansion/merge',
-  CONTAINERS, 'editor/containers/plan', 'bindings/workspace-subtree',
+  CONTAINERS, 'editor/containers/plan', 'bindings/workspace-subtree', 'bindings/workspace-container',
   'bindings/graph/commands', 'bindings/graph/command-input', 'bindings/graph/command-panel', 'bindings/graph/spatial-menu',
   'bindings/workspace-node', 'bindings/workspace-extensions', 'bindings/workspace-motion',
   ...incrementalSources,
@@ -604,7 +612,7 @@ const PUBLIC_DTS = [
   'algorithm/impact-groups', 'algorithm/neighborhood', 'algorithm/search', 'algorithm/bridge',
   'algorithm/workspace-filter', 'algorithm/workspace-fold', 'algorithm/workspace-locate',
   'layout/index', 'layout/workspace', 'layout/types', 'layout/strata/strata', 'layout/strata/children',
-  'layout/strata/union', 'layout/layout-io', 'layout/stage', 'layout/workspace-overlap',
+  'layout/strata/union', 'layout/layout-io', 'layout/stage', 'layout/workspace-overlap', 'layout/workspace-container',
   'path/index', 'path/steps', 'diff/index', 'diff/adapter', 'audit/index', 'algorithm/audit/compute', 'react/index', 'react/canvas', 'react/search', 'react/context', 'react/panels', 'bindings/store', 'bindings/workspace', 'react/path', 'react/diff', 'react/audit', 'react/styles',
 ]
 const HAN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/

@@ -8,6 +8,8 @@ export { validWorkspacePorts, workspaceConnectionPorts, workspacePortOffset, typ
 export { workspacePortRoute } from '../workspace-port-route.js'
 export { alignWorkspace, snapWorkspace, type WorkspaceAlignment, type WorkspaceGuide } from '@dtjoy-graph/layout/workspace'
 export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult } from '@dtjoy-graph/layout/workspace'
+export { layoutWorkspaceContainer, type WorkspaceContainerLayoutOptions, type WorkspaceContainerLayoutResult } from '@dtjoy-graph/layout/workspace'
+export * from './workspace-container.js'
 export { layoutWorkspace, type WorkspaceLayoutOptions } from '@dtjoy-graph/layout/workspace'
 export { foldWorkspace } from '@dtjoy-graph/algorithm'
 export type { WorkspaceFilterResult } from '@dtjoy-graph/algorithm'

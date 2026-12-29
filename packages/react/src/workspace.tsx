@@ -4,6 +4,7 @@ import {
   foldWorkspace, visiblePositions, movingNodes, containerOutlines, restoreHidden, foldControl, animateWorkspaceFold, readWorkspaceCamera, type WorkspaceCamera,
   cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
+  arrangeContainer, beginContainerDrag, containerDropLabel, type WorkspaceContainerDrop, type WorkspaceContainerHandle,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
   type WorkspaceRouting, type NodeSpec, type StrataData, type WorkspaceNodeRenderProps,
   type WorkspacePosition, type WorkspaceView, type WorkspaceEdgeRenderProps, type WorkspaceExtensions as Extensions,
@@ -27,6 +28,7 @@ import { MiniMap } from './workspace-minimap.js'
 
 export { WorkspaceOverview, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
 export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
+export type { WorkspaceContainerDrop, WorkspaceContainerLayoutOptions, WorkspaceContainerLayoutResult } from '@dtjoy-graph/core/workspace'
 
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
 const emptyMetrics = () => undefined
@@ -48,7 +50,7 @@ export type {
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNode
 
 /** Commands use visible canvas coordinates. Controlled hosts receive onPositions. */
-export interface WorkspaceCanvasHandle extends WorkspaceSelectionHandle {
+export interface WorkspaceCanvasHandle extends WorkspaceSelectionHandle, WorkspaceContainerHandle {
   getCamera(): WorkspaceCamera | null
   setCamera(camera: WorkspaceCamera | null): void
   /** Align movable nodes to the selection or a selected anchor, which may be locked. Distribution ignores the anchor. False if unchanged. */
@@ -92,6 +94,8 @@ export interface WorkspaceCanvasProps {
   moveSubtrees?: boolean
   /** Draw nested bounds for expanded parent nodes of type "container". */
   showContainers?: boolean
+  /** Opt into container membership changes on drop. */
+  containerDrop?: WorkspaceContainerDrop
   /** Controlled containment folds. Pass [] to show all branches with their toggles. */
   collapsedIds?: readonly string[]
   onCollapsedChange?: (ids: string[]) => void
@@ -139,7 +143,8 @@ export interface WorkspaceCanvasProps {
 }
 
 type Gesture = { id: number, start: Point, view: View, dragged?: boolean } & (
-  { mode: 'node', key: string, origins: Positions, ids: string[], toggle: boolean, frame?: string[], targetPort?: string }
+  { mode: 'node', key: string, origins: Positions, ids: string[], toggle: boolean, frame?: string[], targetPort?: string,
+    drop?: ReturnType<typeof beginContainerDrag> }
   | { mode: 'port', key: string, sourcePort?: string } | { mode: 'edge', key: string }
   | { mode: 'pan' } | { mode: 'pinch', span: number } | { mode: 'box', additive: boolean }
 )
@@ -204,10 +209,18 @@ function Scene(props: WorkspaceCanvasProps) {
   const [manual, setManual] = useState<Positions>(empty)
   const positions = props.view?.positions ?? manual
   const locks = props.lockedIds ?? props.view?.lockedIds
-  const onPositions = (next: Positions | null, moving = false) => {
+  const onPositions = (next: Positions | null, moving = false, drop?: ReturnType<typeof beginContainerDrag>) => {
     if (readOnly) return
     if (fold?.hiddenBy.size) next = restoreHidden(next ?? new Map(), allPositions, fold,
       moving && props.moveSubtrees ? { data: source, locks } : undefined)
+    if (drop && next) {
+      const result = drop.finish(props.containerDrop, source, next, allBoxes, locks)
+      if (!result) return
+      next = result
+    }
+    commitAll(next)
+  }
+  function commitAll(next: Positions | null) {
     if (!props.view) setManual(next ? copyPositions(next) : empty)
     props.onPositions?.(next && copyPositions(next))
   }
@@ -277,6 +290,9 @@ function Scene(props: WorkspaceCanvasProps) {
   const outlines = useMemo(() => props.showContainers ? containerOutlines(data, boxes, nodeStyles) : [],
     [props.showContainers, data, boxes, nodeStyles])
   const editBoxes = () => points === destination ? boxes : cardBoxes(destination,card.w,heights)
+  const allBoxes = (p: Positions) => cardBoxes(p, card.w, cardHeights(source, nodeStyles, small))
+  const drop = draft && gesture.current?.mode === 'node' ? gesture.current.drop : undefined
+  const dropHint = draft && drop?.preview(draft)
   const smart = useMemo(() => routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [routing, data, boxes])
   const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart,edgeStyles,source),
     [data,points,small,zh,heights,groups,boxes,routing,smart,edgeStyles,source])
@@ -469,7 +485,9 @@ function Scene(props: WorkspaceCanvasProps) {
       setLink({ from, sourcePort, end: world(start, camera) })
     } else if (node !== undefined) {
       const ids = locked.has(node) ? [] : moving(activeIds.has(node) ? activeIds : [node])
-      gesture.current = { ...base, mode: 'node', key: node, origins: destination, ids, targetPort, toggle: additive || boxing }
+      const drop = !readOnly && !link && props.containerDrop
+        ? beginContainerDrag(props.containerDrop, source, data, boxes, node, ids) : undefined
+      gesture.current = { ...base, mode: 'node', key: node, origins: destination, ids, targetPort, drop, toggle: additive || boxing }
     } else if (boxing || additive) gesture.current = { ...base, mode: 'box', additive }
     else if (edge !== undefined) gesture.current = { ...base, mode: 'edge', key: edge }
     else gesture.current = { ...base, mode: 'pan' }
@@ -482,7 +500,7 @@ function Scene(props: WorkspaceCanvasProps) {
       : {delta:raw, guides:[]}
     const next = new Map(g.origins)
     for (const id of g.ids) next.set(id,move(g.origins.get(id)!,delta.x,delta.y))
-    return { next, guides }
+    return { next, guides, delta }
   }
   function drag(event: PointerEvent<SVGSVGElement>) {
     const g = gesture.current
@@ -512,7 +530,7 @@ function Scene(props: WorkspaceCanvasProps) {
     else if (g.mode === 'node' && g.ids.length && !link && !readOnly) {
       setView(g.view)
       const result = displaced(g,end,event.altKey)
-      setDraft(result.next)
+      setDraft(g.drop && Math.hypot(result.delta.x, result.delta.y) <= 1e-8 ? undefined : result.next)
       setGuides(result.guides)
     }
   }
@@ -541,7 +559,7 @@ function Scene(props: WorkspaceCanvasProps) {
         const {next} = displaced(g,end,event.altKey)
         if (g.ids.some(id => distance(next.get(id)!,g.origins.get(id)!) > 1e-8)) {
           setHeld(undefined)
-          onPositions(next, true)
+          onPositions(next, true, g.drop)
         }
       }
       if (g.frame) onSelect(g.frame)
@@ -594,6 +612,15 @@ function Scene(props: WorkspaceCanvasProps) {
       const distribute = command === 'distributeX' || command === 'distributeY'
       const ids = [...activeIds].filter(id => !locked.has(id) || (!distribute && id === anchorId))
       return !readOnly && ids.length >= (distribute ? 3 : 2) && commitMove(alignWorkspace(editBoxes(),ids,command,anchorId))
+    },
+    arrangeContainer(id, options) {
+      if (projection || !layout.has(id)) return null
+      const result = arrangeContainer(source, allBoxes(allPositions), locks, id, options)
+      if (!readOnly && !options?.preview && !gesture.current && !link && result?.movedIds.length) {
+        setHeld(undefined)
+        commitAll(result.positions)
+      }
+      return result
     },
     resolveOverlaps(options = {}) {
       if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Expected overlap options')
@@ -735,7 +762,8 @@ function Scene(props: WorkspaceCanvasProps) {
         </marker>}
         <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.zoom})`}>
           {props.motion && <g className="ec-exits" pointerEvents="none" aria-hidden="true" />}
-          {outlines.map(box => <rect key={box.id} className="ec-container" {...box.attrs} data-active={activeIds.has(box.id)} />)}
+          {outlines.map(box => <rect key={box.id} className="ec-container" {...box.attrs}
+            {...drop?.bounds.get(box.id)} data-active={activeIds.has(box.id)} />)}
           {groups.map(g => <rect key={g.id} className="ec-frame" data-frame-id={g.id} data-count={g.count}
             x={g.x} y={g.y} width={g.w} height={g.h} rx="15" fill={g.color} stroke={g.color}
             data-active={g.ids.every(id => activeIds.has(id))} />)}
@@ -847,6 +875,7 @@ function Scene(props: WorkspaceCanvasProps) {
               </g>
             )
           })}
+          {dropHint && <rect className="ec-container-drop" aria-hidden="true" {...dropHint} />}
           {!readOnly && props.onEdgeEdit && <g ref={handles} className="ec-waypoints" />}
           {!readOnly && guides.map(line => <line key={line.axis} className="ec-guide" data-axis={line.axis}
             aria-hidden="true" pointerEvents="none" vectorEffect="non-scaling-stroke"
@@ -858,6 +887,7 @@ function Scene(props: WorkspaceCanvasProps) {
             width={marquee.w} height={marquee.h} rx="3" />}
         </g>
       </svg>
+      {dropHint && <span role="status" className="ec-drop-label">{containerDropLabel(dropHint, names, zh)}</span>}
       {actionSlot && actions != null && actions !== false &&
         <NodeActions key={actionSlot.node.id} label={actionSlot.name + (zh ? ' · 节点操作' : ' · Node actions')}>
           {actions}

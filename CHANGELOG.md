@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.53.0-alpha.0 · local preview
+
+- Opt into `containerDrop` in Vue and React to reparent siblings by dragging. Frozen hit areas, folded targets and live drop feedback use the existing container plugin. Rejected and cancelled drops publish no edits or positions.
+- Call `arrangeContainer` to preview or apply a grid of child subtrees. Folded members participate, locked branches stay fixed and unrelated cards remain obstacles. Use `layoutWorkspaceContainer` from the layout workspace or headless entry to compute the same positions without a canvas.
+- Dragging into a container arranges its members by default. Set `containerDrop.layout` to `false` to keep the drop coordinates. Editor history covers structure. Applications own coordinate history through the positions event.
+
 ## 0.52.0-alpha.0 · local preview
 
 - Add `@dtjoy-graph/editor/containers` and `dtjoy-graph/containers`. Plan a batch or install `graphContainerPlugin` to create and dissolve same-layer containers, move siblings between them and use the shared editor history.

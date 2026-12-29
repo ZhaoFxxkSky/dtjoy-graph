@@ -17,6 +17,9 @@ export interface GraphContainerOptions {
 }
 
 export interface GraphContainers {
+  readonly instance: BoundGraphEditor['instance']
+  /** Reject stale data snapshots and drags that outlive the plugin. */
+  isCurrent(data: GraphState['data']): boolean
   canApply(edit: GraphContainerEdit): boolean
   /** Commits the structure and the resulting selection together. */
   apply(edit: GraphContainerEdit): GraphState
@@ -59,6 +62,8 @@ export function graphContainerPlugin(editor: BoundGraphEditor, options: GraphCon
         return result
       }
       const api: GraphContainers = {
+        instance: editor.instance,
+        isCurrent: data => !ctx.signal.aborted && ctx.getSnapshot().data === data,
         canApply(edit) {
           try { plan(edit); return true } catch (error) {
             if (error instanceof GraphContainerError) return false
