@@ -80,10 +80,20 @@ export function graphViews(port: ViewPort, events: GraphEvents) {
       pending = { view, schedule, cancel: () => finish(false) }
       try {
         port.clearSearch()
-        if (diff.folds && !events.reveal(view.collapsedIds ?? [])) return finish(false)
-        if (diff.filter) frame.onFilterChange?.(view.filter)
-        if (diff.selection) events.selection(view.selectedIds, view.edgeId)
-        if (diff.mode) events.choose(view.mode)
+        if (events.request) {
+          const selection = view.edgeId === null ? { selectedIds:view.selectedIds } : { edgeId:view.edgeId }
+          if (!events.request({
+            ...(diff.folds && { collapsedIds:view.collapsedIds ?? [] }),
+            ...(diff.filter && { filter:view.filter }),
+            ...(diff.selection && selection),
+            ...(diff.mode && { mode:view.mode }),
+          })) return finish(false)
+        } else {
+          if (diff.folds && !events.reveal(view.collapsedIds ?? [])) return finish(false)
+          if (diff.filter) frame.onFilterChange?.(view.filter)
+          if (diff.selection) events.selection(view.selectedIds, view.edgeId)
+          if (diff.mode) events.choose(view.mode)
+        }
         schedule()
       } catch (error) { fail(error) }
     })

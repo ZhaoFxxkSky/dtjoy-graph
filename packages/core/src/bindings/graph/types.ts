@@ -93,7 +93,17 @@ export function graphText(locale?: 'zh-CN' | 'en') {
         error: '3D unavailable. Check the graph, network and WebGL 2. The 2D view remains available.', close: 'Dismiss' }
 }
 
+/** One controller request can affect several fields of shared graph state. */
+export interface GraphRequest {
+  mode?: GraphMode
+  filter?: WorkspaceFilter | null
+  selectedIds?: string[]
+  edgeId?: string | null
+  collapsedIds?: string[]
+}
+
 export interface GraphEvents {
+  request?(change: GraphRequest): boolean
   getCamera(): WorkspaceCamera | null
   setCamera(camera: WorkspaceCamera | null): void
   choose(mode: GraphMode): void

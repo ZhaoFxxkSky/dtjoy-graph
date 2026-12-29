@@ -152,6 +152,7 @@ docs/guide/connections.md
 docs/guide/edge-editing.md
 docs/guide/filtering.md
 docs/guide/folding.md
+docs/guide/graph-instance.md
 docs/guide/import-checks.md
 docs/guide/installation.md
 docs/guide/layout.md
@@ -212,12 +213,14 @@ e2e/design.spec.ts
 e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
+e2e/fixtures/graph-instance.tsx
 e2e/fixtures/graph.tsx
 e2e/fixtures/live-metrics.tsx
 e2e/fixtures/node-actions.tsx
 e2e/fixtures/open-graph.ts
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
+e2e/graph-instance.spec.ts
 e2e/graph.spec.ts
 e2e/impact-files.spec.ts
 e2e/impact-groups.spec.ts
@@ -331,6 +334,7 @@ packages/core/src/bindings/graph/popover.ts
 packages/core/src/bindings/graph/search.ts
 packages/core/src/bindings/graph/selection.ts
 packages/core/src/bindings/graph/space.ts
+packages/core/src/bindings/graph/state.ts
 packages/core/src/bindings/graph/toolbar.ts
 packages/core/src/bindings/graph/types.ts
 packages/core/src/bindings/graph/views.ts
@@ -365,6 +369,8 @@ packages/core/src/engine/stage.ts
 packages/core/src/engine/transition.ts
 packages/core/src/engine/types.ts
 packages/core/src/engine/view.ts
+packages/core/src/graph-instance/index.ts
+packages/core/src/graph-instance/state.ts
 packages/core/src/graph-view/camera.ts
 packages/core/src/graph-view/library.ts
 packages/core/src/graph-view/snapshot.ts
@@ -560,6 +566,7 @@ tests/engine/plugins.test.ts
 tests/engine/styling.test.ts
 tests/explorer-data.test.ts
 tests/fixtures/small.ts
+tests/graph-instance.test.ts
 tests/graph-view.test.ts
 tests/graph.test.tsx
 tests/group-collapse.test.ts

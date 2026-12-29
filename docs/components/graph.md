@@ -68,6 +68,7 @@ export function Diagram({ data }: { data: StrataData }) {
 
 | 参数 | 用法 |
 | --- | --- |
+| `data` / `instance` | 二选一。传入 `StrataData` 或[共享图实例](/guide/graph-instance.md)，同步数据、模式、选区、折叠和筛选。 |
 | `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |
 | `transition.duration` | 单程毫秒数，默认 600。传 0 立即切换。系统开启减少动态效果时自动跳过动画。 |
 | `pathIds` | 按顺序传入节点 ID，同时标出路径节点与相邻节点间的正向连线。平行边会一起高亮。 |

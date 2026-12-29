@@ -135,6 +135,16 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
+  const instance: core.GraphInstance = core.createGraphInstance(data)
+  const events: core.GraphChange[] = []
+  const stop = instance.subscribe(change => events.push(change))
+  const state: core.GraphState = instance.update(patch)
+  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance}
+  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, mode:'2d'}
+  return {react,vue,events,state,stop}
+}
+
 export function liveMetrics(data: StrataData, row: core.WorkspaceMetricUpdate) {
   const metrics: core.WorkspaceMetricStore = core.createWorkspaceMetricStore(data)
   const snapshot: core.WorkspaceMetricSnapshot = metrics.apply([row])

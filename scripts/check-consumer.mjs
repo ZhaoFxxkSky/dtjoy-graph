@@ -568,6 +568,9 @@ try {
     assert.equal(core.readGraphWorkspace(core.createGraphWorkspace(data,batch.changes)).view.nodeStyles.get('a').shape, 'round')
     const edgeKey = headless.relationId(data.relations[0])
     const metrics = headless.createWorkspaceMetricStore(data)
+    const instance = headless.createGraphInstance(data,{selectedIds:['a']})
+    assert.deepEqual(instance.update({edgeId:edgeKey}).selectedIds,[])
+    assert.equal(instance.getSnapshot().edgeId,edgeKey)
     metrics.apply([{id:'a',seq:1,value:86,tone:'warning'}])
     assert.equal(core.workspaceMetricCard(metrics.getSnapshot().get('a'),'zh-CN').status, '预警')
     const route = headless.editWorkspaceEdges(data, undefined, [edgeKey], { waypoints:[{x:80,y:120}], style:{width:3} })
@@ -586,13 +589,14 @@ try {
     console.log('External consumer passed:', metadata.name, metadata.version)
   `, `
     import {
-      createWorkspaceLayoutRunner, createWorkspacePatchStore, workspaceTokens,
+      createGraphInstance, type GraphState, createWorkspaceLayoutRunner, createWorkspacePatchStore, workspaceTokens,
       createWorkspaceRouter, copyWorkspaceSelection, alignWorkspace, snapWorkspace, workspaceNodeTemplates,
       createHttpWorkspaceStorage, createWorkspaceSync, mergeGraphWorkspaces, type GraphWorkspace, type WorkspaceStorage,
       createGraphWorkspace, readGraphWorkspace, type WorkspaceCanvasSettings,
       type StrataData, type WorkspaceLayoutResult, type WorkspaceBox, type WorkspaceView,
     } from 'dtjoy-graph/headless'
     declare const graph: StrataData
+    export const snapshot: GraphState = createGraphInstance(graph).update({mode:'3d'})
     const runner = createWorkspaceLayoutRunner()
     const store = createWorkspacePatchStore(graph)
     export const result: Promise<WorkspaceLayoutResult> = runner.run(store.snapshot())

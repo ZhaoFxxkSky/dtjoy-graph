@@ -48,6 +48,7 @@ export function trace(graph: StrataData, source: string, target: string) {
 | 任务 | 方法或类型 | 说明 |
 | --- | --- | --- |
 | 建模 | `StrataData`、`NodeSpec`、`RelationSpec` | [v2 图数据](/data.zh-CN.md) |
+| 实例 | `createGraphInstance`、`GraphState`、`GraphUpdate`、`GraphChange` | [图实例与状态同步](/guide/graph-instance.md#状态与事件) |
 | 搜索与子图 | `searchNodes`、`extractNeighborhood` | [无渲染分析](/headless.zh-CN.md) |
 | 路径与影响 | `createAnalysisIndex` | [可操作示例](/examples/analysis.md) |
 | 编辑与历史 | `createGraphEditor`、`createWorkspaceHistory` | [工作区历史](/workspace.zh-CN.md) |

@@ -58,6 +58,7 @@ git diff --cached --stat
 ## Layout of the repository
 
 - `packages/core/src/` contains the engine, layout, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
+  - `graph-instance/` owns graph membership, navigation state and revision notifications. It must run in Node without framework, renderer or DOM imports. `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.
   - `graph-view/` owns JSON validation, graph reference reconciliation and the bookmark collection. Pass storage in explicitly so these modules also work in Node.
   - `workspace-selection/` computes changes to frame membership, node styles and position locks. Keep file and editor validation consistent in `workspace-fields.ts`. Both adapters publish changes through `bindings/workspace-selection.ts`.
   - `workspace-edge/` prepares controlled endpoint, waypoint and appearance edits. Both frameworks use `bindings/edge-handles.ts` for SVG interaction and `bindings/graph/edge-tools.ts` for the toolbar panel.

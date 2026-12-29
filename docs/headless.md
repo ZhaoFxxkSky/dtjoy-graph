@@ -25,6 +25,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `searchNodes(data, options?)` | [Search nodes](#search-nodes) by id or name and filter by layer and type. |
 | `locateWorkspaceNode(data, id, options?)` | Find the ancestors to expand for a node and its shortest path. |
 | `editWorkspaceSelection(data, state, ids, edit)` | Prepare frame membership, node appearance and position locks together. Merge the returned changes into a single workspace history entry. |
+| `createGraphInstance(data, initial?)` | Share [graph state](guide/graph-instance.md) between viewers. Read with `getSnapshot()`, commit related changes with `update(patch)` and observe revisions with `subscribe(listener)`. |
 | `editWorkspaceEdges(data, styles, ids, edit, rules?)` | Reconnect one edge, change its waypoints or style multiple edges. Adopt the returned data and edgeStyles together. |
 | `createWorkspaceMetricStore(data)` | Apply batches of [live readings](guide/live-metrics.md) for a fixed set of node IDs. Ignore stale sequences and keep metrics separate from workspace data. Format a reading with `workspaceMetricCard(metric, locale)`. |
 | `manualWorkspaceRoute(data, edge, boxes, waypoints, original?)` | Route a polyline through 1–16 world points. Returns undefined for automatic routing or a projected endpoint. |

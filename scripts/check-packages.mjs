@@ -183,8 +183,10 @@ try {
 
   verify('headless', ['core'], [], graph + `
     import { layoutWorkspace, shortestPath, validate, validateWorkspaceConnection, createWorkspaceNodeCatalog, reconnectWorkspaceRelation, workspaceBusinessCard } from '@dtjoy-graph/core/headless'
-    import { createGraphWorkspace, readGraphWorkspace } from '@dtjoy-graph/core/headless'
+    import { createGraphInstance, createGraphWorkspace, readGraphWorkspace } from '@dtjoy-graph/core/headless'
     import { layoutWorkspace as shared, alignWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter } from '@dtjoy-graph/core/workspace'
+    const instance = createGraphInstance(data)
+    assert.deepEqual(instance.update({selectedIds:['pay']}).selectedIds,['pay'])
     const locked = createGraphWorkspace(data, { lockedIds:['pay'] })
     assert.deepEqual(readGraphWorkspace(locked).view.lockedIds, ['pay'])
     const boxes = new Map([['a',{x:5,y:2,w:20,h:8}],['b',{x:35,y:1,w:30,h:6}]])
@@ -255,7 +257,12 @@ try {
 
   verify('plugins', ['core', 'vue', 'react'], [
     ...react, 'vue', 'three', '@types/three', '@kgdiff/core', '@kgdiff/scene', '@kgdiff/compute',
-  ], `
+  ], graph + `
+    import { createElement } from 'react'
+    import { renderToStaticMarkup } from 'react-dom/server'
+    import { h, createSSRApp } from 'vue'
+    import { renderToString } from 'vue/server-renderer'
+    import { createGraphInstance } from '@dtjoy-graph/core/headless'
     import { Strata } from '@dtjoy-graph/core'
     import { pathPlugin } from '@dtjoy-graph/core/path'
     import { auditPlugin } from '@dtjoy-graph/core/audit'
@@ -273,6 +280,15 @@ try {
       assert.equal(typeof fn, 'function')
     }
     assert.ok(ReactCanvas && VueCanvas && ReactGraph && VueGraph)
+    const instance = createGraphInstance(data,{filter:{query:'Payments'},selectedIds:['pay']})
+    for (const html of [
+      renderToStaticMarkup(createElement(ReactGraph,{instance})),
+      await renderToString(createSSRApp({render:() => h(VueGraph,{instance})})),
+    ]) {
+      assert.ok(!html.includes('data-node-id="order"'))
+      assert.match(html, /<g (?=[^>]*data-node-id="pay")[^>]*aria-pressed="true"/)
+    }
+    assert.equal(instance.getSnapshot().revision,0)
     assert.deepEqual([pathPlugin().name,auditPlugin().name,diffPlugin().name], ['path','audit','diff'])
     assert.ok(css('@dtjoy-graph/react/styles.css').includes('.kgs-panel'))
   `, { 'check.ts': fixture('check.ts'), 'check-vue.ts': fixture('check-vue.ts'), 'shared.ts': `

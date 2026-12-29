@@ -1,5 +1,10 @@
 # dtjoy-graph changelog
 
+## 0.41.0-alpha.0 · local preview
+
+- Add `createGraphInstance(data, initial?)` to the headless and main entries. Read stable snapshots, commit related data and navigation changes together, and subscribe to revisions.
+- Vue and React `GraphCanvas` accept an `instance` in place of `data`. Linked viewers share selection, filter, folds and requested mode. Controlled props take precedence. Each viewer owns its camera and transitions.
+
 ## 0.40.0-alpha.0 · local preview
 
 - Stream live node readings to Vue and React with `createWorkspaceMetricStore` and the `metrics` prop. Publish one immutable snapshot per accepted batch and ignore stale sequences, including after a reading is cleared.

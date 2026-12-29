@@ -355,6 +355,9 @@ const edgePanelBytes = sourceBytes(['bindings/graph/edge-tools', 'bindings/graph
 const handleBytes = sourceBytes(['bindings/edge-handles'])
 const nodeActionBytes = sourceBytes(['bindings/workspace-node'])
 const metricBytes = sourceBytes(['workspace-metrics/store', 'workspace-metrics/card'])
+const instanceBytes = sourceBytes(['graph-instance/index','graph-instance/state'])
+const bindingBytes = sourceBytes(['bindings/graph/state'])
+if (!instanceBytes || !bindingBytes) fail('Missing graph instance or shared bindings')
 const spatialMetricBytes = sourceBytes(['bindings/graph/metric'])
 if (!metricBytes || !spatialMetricBytes) fail('Missing live metric modules')
 if (!nodeActionBytes) fail('Missing shared workspace node actions')
@@ -378,7 +381,9 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes, BASE_BYTES],
+  ['图实例与状态更新', instanceBytes, 3_584],
+  ['画布状态与事件适配', bindingBytes, 2_048],
   ['实时指标与卡片', metricBytes, 3_072],
   ['3D 实时读数与告警', spatialMetricBytes, 896],
   ['连线编辑与手动路径', edgeEditBytes, 3_584],
@@ -405,7 +410,7 @@ for (const [name, size, limit] of [
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes, WORKSPACE_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes, GRAPH_ADAPTER_BYTES],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - bindingBytes, GRAPH_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes, VUE_WORKSPACE_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
@@ -473,6 +478,7 @@ const PUBLIC_DTS = [
   'bindings/workspace-selection', 'workspace-selection/index', 'workspace-selection/types', 'workspace-selection/frames',
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
+  'graph-instance/index', 'graph-instance/state',
   'bindings/workspace-node',
   'ripple/index', 'analysis', 'editor', 'workspace', 'workspace-history', 'workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',

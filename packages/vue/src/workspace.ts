@@ -374,6 +374,8 @@ export const WorkspaceCanvas = defineComponent({
   props: {
     ...common, readOnly: enabled, edgeId: String,
     projection: Object as PropType<WorkspaceFilterResult>,
+    // GraphCanvas commits node deselection and edge selection in one shared revision.
+    graphEdge: Function as PropType<(id: string) => void>,
     collapsedIds: Array as PropType<readonly string[]>,
     'onUpdate:collapsedIds': Function as PropType<(ids: string[]) => void>,
     nodeStyles: Object as PropType<WorkspaceCanvasProps['nodeStyles']>,
@@ -550,6 +552,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     function selectEdge(id: string) {
       connections.dismiss()
+      if (props.graphEdge) return props.graphEdge(id)
       if (props.selectedIds !== undefined) emit('selectionChange', [])
       if (!controlled.value) selection.value = { edgeId: id }
       emit('edge', id)

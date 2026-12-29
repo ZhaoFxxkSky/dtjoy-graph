@@ -71,7 +71,9 @@ import 'dtjoy-graph/react/workspace.css'
 | 三维 TypeScript 项目 | 建议安装与 `three` 版本一致的 `@types/three` |
 | 两版语义对比插件 | 按需安装 `@kgdiff/core`、`@kgdiff/scene`、`@kgdiff/compute`，版本范围均为 `^0.12.3` |
 
-Vue 和 React 依赖可按项目选装。使用 Vue 3.5.44 时建议 TypeScript 5.4.5 或更高版本。组件包自带类型声明，Vite 项目建议使用 `moduleResolution: "bundler"`。样式按组件入口单独引入，具体路径见[选择组件](/guide/choosing.md)。
+Vue 和 React 依赖可按项目选装。组件包自带类型声明，Vite 项目建议使用 `moduleResolution: "bundler"`。样式按组件入口单独引入，具体路径见[选择组件](/guide/choosing.md)。
+
+使用 Vue 3.5.44 时建议使用 TypeScript 5.4.5 或更高版本。TypeScript 5.2.2 检查该版本 Vue 的类型声明时会报找不到 `NoInfer`，升级 TypeScript 后再执行类型检查。
 
 <details id="确认安装" class="details custom-block">
 <summary>无法解析包名时，如何确认安装？</summary>

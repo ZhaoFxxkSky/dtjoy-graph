@@ -1,17 +1,24 @@
 import {
-  computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef,
+  computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef, watch,
   type ComponentPublicInstance, type PropType, type PublicProps,
 } from 'vue'
 import {
-  attachGraph, filterWorkspace, graphText, supportsGraph, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
+  attachGraph, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
+  type GraphInstance, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
 import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceCanvasSlots } from './workspace.js'
 
 export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandle {}
 export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
+  instance?: never
   'onUpdate:filter'?: GraphOptions['onFilterChange']
   'onUpdate:mode'?: (mode: GraphMode) => void
+}
+
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance'> {
+  instance: GraphInstance
+  data?: never
 }
 
 /** Editable workspace with a lazy spatial view. Import the Vue workspace CSS once. */
@@ -20,7 +27,8 @@ export const GraphCanvas = defineComponent({
   inheritAttrs: false,
   props: {
     mode: String as PropType<GraphMode>,
-    data: { type: Object as PropType<WorkspaceCanvasProps['data']>, required: true },
+    data: Object as PropType<WorkspaceCanvasProps['data']>,
+    instance: Object as PropType<GraphInstance>,
     transition: Object as PropType<GraphOptions['transition']>,
     pathIds: Array as PropType<readonly string[]>,
     spatialLayout: Function as PropType<GraphOptions['spatialLayout']>,
@@ -53,54 +61,56 @@ export const GraphCanvas = defineComponent({
     const root = shallowRef<HTMLElement>()
     const space = shallowRef<HTMLElement>()
     const canvas = shallowRef<WorkspaceCanvasHandle>()
-    const local = shallowRef<GraphMode>('2d')
+    const local = shallowRef<GraphLocalState>({})
     const phase = shallowRef<GraphPhase>('2d')
     const failed = shallowRef(false)
-    const localFilter = shallowRef<WorkspaceFilter | null>(null)
-    const supported = computed(() => supportsGraph(props.data))
-    const filter = computed(() => supported.value
-      ? props.filter === undefined ? localFilter.value : props.filter : null)
-    const projection = computed(() => filter.value ? filterWorkspace(props.data,filter.value) : undefined)
-    const data = computed(() => projection.value?.data ?? props.data)
+    const snapshot = shallowRef(props.instance?.getSnapshot())
+    let controller: ReturnType<typeof attachGraph> | undefined
+    let unsubscribe: (() => void) | undefined
+    function connect() {
+      unsubscribe?.()
+      const instance = props.instance
+      snapshot.value = instance?.getSnapshot()
+      unsubscribe = controller ? instance?.subscribe(event => { snapshot.value = event.current }) : undefined
+    }
+    watch(() => props.instance,connect,{flush:'sync'})
+    const binding = computed(() => bindGraphState(props,snapshot.value,local.value,
+      patch => { local.value = { ...local.value,...patch } }, change => {
+        if (change.filter !== undefined) {
+          emit('update:filter',change.filter)
+          emit('filterChange',change.filter)
+        }
+        if (change.selectedIds) emit('selectionChange',change.selectedIds)
+        if (change.edgeId != null) emit('edge',change.edgeId)
+        if (change.mode) {
+          failed.value = false
+          emit('update:mode',change.mode)
+        }
+      },props['onUpdate:collapsedIds']))
+    const source = computed(() => binding.value.source)
+    const filter = computed(() => binding.value.filter)
+    const projection = computed(() => filter.value ? filterWorkspace(source.value,filter.value) : undefined)
+    const data = computed(() => projection.value?.data ?? source.value)
     const available = computed(() => supportsGraph(data.value))
-    const requested = computed(() => props.mode ?? local.value)
+    const requested = computed(() => binding.value.mode)
     const displayed = computed(() => available.value ? requested.value : '2d')
     const editable = computed(() => !props.readOnly && phase.value === '2d' && requested.value === '2d' && !filter.value)
     const onEdgeEdit = computed(() => editable.value && props.showEdges ? props.onEdgeEdit : undefined)
-    const controlled = computed(() => props.selectedIds !== undefined || props.selectedId !== undefined || props.edgeId !== undefined)
-    const selection = shallowRef<{ ids: string[]; edge?: string }>({ ids: [] })
-    const ids = computed(() => controlled.value
-      ? props.selectedIds ?? (props.selectedId === undefined ? [] : [props.selectedId])
-      : selection.value.ids)
-    const edgeId = computed(() => controlled.value ? props.edgeId : selection.value.edge)
-    let controller: ReturnType<typeof attachGraph> | undefined
-
-    function choose(mode: GraphMode) {
-      failed.value = false
-      if (props.mode === undefined) local.value = mode
-      emit('update:mode', mode)
-    }
-    function select(next: string[]) {
-      if (!controlled.value) selection.value = { ids: next }
-      emit('selectionChange', next)
-    }
+    function choose(mode: GraphMode) { binding.value.request({mode}) }
+    function select(ids: string[]) { binding.value.request({selectedIds:ids}) }
     function edge(id: string) {
-      if (!controlled.value) selection.value = { ids: [], edge: id }
-      emit('edge', id)
+      emit('selectionChange',[])
+      binding.value.request({edgeId:id})
     }
     function update() {
       controller?.update({
-        mode: requested.value, data:data.value, source:props.data, selectedIds: ids.value, edgeId: edgeId.value,
+        mode: requested.value, data:data.value, source:source.value, selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId,
         selectionTools: props.selectionTools, frames: props.frames, metrics:props.metrics,
         edgeTools: props.edgeTools, edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
         editSelection: editable.value && props.onSelectionEdit
           ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
-        filterable:props.filterable, filter:filter.value, onFilterChange(next) {
-          if (props.filter === undefined) localFilter.value = next
-          emit('update:filter',next)
-          emit('filterChange',next)
-        },
-        bookmarks:props.bookmarks, collapsedIds:props.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
+        filterable:props.filterable, filter:filter.value, onFilterChange: next => binding.value.request({filter:next}),
+        bookmarks:props.bookmarks, collapsedIds:binding.value.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
         light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
         transition: props.transition, pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
@@ -108,34 +118,23 @@ export const GraphCanvas = defineComponent({
     function mount() {
       if (controller) return
       controller = attachGraph(root.value!, space.value!, {
-        choose,
-        selection(next, edgeId) {
-          if (edgeId !== null) return edge(edgeId)
-          select(next)
-          if (next.length === 1) emit('select', next[0])
-        },
+        ...graphRequests(change => binding.value.request(change),id => emit('select',id)),
         getCamera: () => canvas.value?.getCamera() ?? null,
         setCamera: camera => canvas.value?.setCamera(camera),
         focus: (id,duration) => canvas.value?.focusNode(id,{duration}) ?? false,
-        reveal(ids) {
-          const change = props['onUpdate:collapsedIds']
-          change?.(ids)
-          return !!change
-        },
         phase: value => { phase.value = value },
-        select(id) {
-          select([id])
-          emit('select', id)
-        },
         fail(cause) {
           choose('2d')
           failed.value = true
           emit('graphError', cause)
         },
       })
+      connect()
       update()
     }
     function unmount() {
+      unsubscribe?.()
+      unsubscribe = undefined
       controller?.dispose()
       controller = undefined
     }
@@ -168,19 +167,19 @@ export const GraphCanvas = defineComponent({
       }, mode.toUpperCase())
       return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
-        (props.filterable || props.bookmarks || props.selectionTools || props.edgeTools) && supported.value && h('div', { class: 'dg-toolbar' }, [
+        (props.filterable || props.bookmarks || props.selectionTools || props.edgeTools) && binding.value.supported && h('div', { class: 'dg-toolbar' }, [
           props.filterable && h('div', { class: 'dg-filter' }),
           props.selectionTools && h('div', { class: 'dg-selection' }),
           props.edgeTools && h('div', { class: 'dg-edge-tools' }),
           props.bookmarks && h('div', { class: 'dg-bookmarks' }),
         ]),
         h(WorkspaceCanvas, {
-          ...workspace, ref: canvas, data: props.data, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
+          ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
           edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
-          'onUpdate:collapsedIds':props['onUpdate:collapsedIds'],
-          selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
-          onSelect: (id: string) => emit('select', id), onEdge: edge,
+          'onUpdate:collapsedIds':binding.value.onCollapse,
+          selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId, collapsedIds:binding.value.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
+          onSelect: (id: string) => emit('select', id), graphEdge: edge,
         }, slots),
         h('div', { ref: space, class: 'dg-space' }),
         props.search && available.value && h('div', {class:'dg-search'}),
@@ -196,6 +195,6 @@ export const GraphCanvas = defineComponent({
       ])
     }
   },
-}) as unknown as new () => ComponentPublicInstance<GraphCanvasProps & PublicProps> & GraphCanvasHandle & {
+}) as unknown as new () => ComponentPublicInstance<(GraphCanvasProps | GraphInstanceCanvasProps) & PublicProps> & GraphCanvasHandle & {
   $slots: WorkspaceCanvasSlots
 }

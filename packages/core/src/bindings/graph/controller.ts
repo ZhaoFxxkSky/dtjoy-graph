@@ -82,14 +82,18 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
   }
   function choose(plan: WorkspaceLocation) {
     views.cancel()
-    if (plan.expandedIds.length && !events.reveal(plan.collapsedIds)) {
+    const folds = plan.expandedIds.length ? plan.collapsedIds : undefined
+    const accepted = events.request
+      ? events.request({ selectedIds:[plan.id], collapsedIds:folds })
+      : !folds || events.reveal(folds)
+    if (!accepted) {
       finder?.unavailable()
       return
     }
     result = structuredClone(plan)
     pending.add('2d')
     pending.add('3d')
-    events.select(plan.id)
+    if (!events.request) events.select(plan.id)
     raw.onLocate?.(plan)
     update(raw)
   }

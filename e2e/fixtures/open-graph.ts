@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
 
-export async function openGraph(page: Page, query: string, fixture = 'graph') {
+export async function openFixture(page: Page, query: string, fixture: string) {
   const entry = '/@fs/' + resolve('e2e/fixtures/' + fixture + '.tsx').replaceAll('\\', '/')
   await page.route('**/src/main.tsx*', route => route.fulfill({
     contentType: 'application/javascript',
@@ -12,6 +12,11 @@ export async function openGraph(page: Page, query: string, fixture = 'graph') {
   page.on('pageerror', error => errors.push(error.message))
   page.on('request', req => requests.push(req.url()))
   await page.goto('/?' + query)
+  return { errors, requests }
+}
+
+export async function openGraph(page: Page, query: string, fixture = 'graph') {
+  const { errors, requests } = await openFixture(page,query,fixture)
   const graph = page.locator('.dg-graph')
   await expect(graph).toHaveAttribute('data-phase', '2d')
   expect(requests.filter(url => /graph\/space\.ts|\/three[.\/]/.test(url))).toEqual([])

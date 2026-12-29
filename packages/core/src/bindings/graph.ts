@@ -1,4 +1,6 @@
 export { attachGraph } from './graph/controller.js'
+export { bindGraphState, graphRequests, type GraphLocalState } from './graph/state.js'
+export type { GraphInstance, GraphNavigation, GraphState } from '../graph-instance/index.js'
 export * from './graph/types.js'
 export { filterWorkspace, type WorkspaceFilter } from '../workspace-filter.js'
 export type { GraphViewSnapshot } from '../graph-view/snapshot.js'
