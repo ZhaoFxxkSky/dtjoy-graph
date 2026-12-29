@@ -3,6 +3,35 @@ import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
 import { base } from './paths.mjs'
 
+export async function containerGuide(page) {
+  const demo = page.locator('.container-demo')
+  const status = demo.getByRole('status').first()
+  const button = name => demo.getByRole('button', { name, exact: true })
+  const toggle = demo.locator('[data-fold-id="container-1"]')
+  const settle = () => expect(demo.locator('.ec-canvas[data-moving]')).toHaveCount(0)
+  await expect(status).toContainText('1 个容器 · 已选 2 项')
+  await button('创建容器').click()
+  await expect(demo.locator('.ec-container')).toHaveCount(2)
+  await settle()
+  const outer = await demo.locator('[data-container-id="flow"]').boundingBox()
+  const inner = await demo.locator('[data-container-id="container-1"]').boundingBox()
+  assert.ok(outer && inner && inner.y > outer.y && inner.y + inner.height < outer.y + outer.height)
+  const card = await demo.locator('[data-node-id="container-1"]').boundingBox()
+  assert.ok(card && card.width >= 90, 'container should remain readable')
+  expect(await demo.locator('.dg-commands').evaluate(bar => bar.scrollWidth <= bar.clientWidth)).toBe(true)
+  await toggle.click()
+  await expect(demo.locator('.ec-node')).toHaveCount(4)
+  await expect(demo.locator('.ec-edge')).toHaveCount(4)
+  await button('解散容器').click()
+  await expect(status).toContainText('1 个容器 · 已选 2 项')
+  await button('撤销').click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(demo.locator('.ec-container')).toHaveCount(2)
+  await button('重做').click()
+  await expect(status).toContainText('1 个容器 · 已选 2 项')
+}
+
 export async function expansionGuide(page) {
   const demo = page.locator('.expansion-demo')
   const nodes = demo.locator('.ec-node')

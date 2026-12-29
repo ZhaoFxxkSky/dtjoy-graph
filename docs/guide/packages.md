@@ -12,6 +12,7 @@
 | [浏览历史与插件命令](./graph-plugins.md) | `@dtjoy-graph/interaction` | 从 `@dtjoy-graph/interaction/plugins` 导入插件宿主和历史插件 |
 | [按需加载子图](./graph-expansion.md) | `@dtjoy-graph/interaction` | 从 `@dtjoy-graph/interaction/expansion` 导入 `graphExpansionPlugin` |
 | 批量修改、校验连线、撤销与重做 | `@dtjoy-graph/editor` | `createGraphEditor`、`bindGraphEditor`、`/connections` |
+| [嵌套容器与整体移动](./graph-containers.md) | `@dtjoy-graph/editor` | 从 `@dtjoy-graph/editor/containers` 导入 `graphContainerPlugin` 和 `planGraphContainer` |
 | 调用引擎或使用完整计算接口 | `@dtjoy-graph/core` | `@dtjoy-graph/core/headless` |
 | 嵌入 Vue 或 React 画布 | `@dtjoy-graph/core` 加 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` | 见下方框架接入代码 |
 | 浏览器导出 PNG 或 SVG | `@dtjoy-graph/workspace-image` | `exportWorkspaceImage` |

@@ -43,6 +43,7 @@ const guide = [
     page('连线编辑与手动路径','guide/edge-editing'),
     page('连线动画与分组框','guide/canvas-design'),
     page('节点分组与批量编辑','guide/selection'),
+    page('嵌套容器与整体移动','guide/graph-containers'),
   ]},
   { text:'保存与分享', items:[
     page('工作区文件','guide/workspaces'), page('导出图片与演示','guide/sharing'),

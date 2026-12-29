@@ -4,7 +4,7 @@ import {
 } from 'vue'
 import {
   pickText, arrowStep, relationId, alignWorkspace, snapWorkspace, layoutWorkspace, incrementalWorkspaceLayout, type WorkspaceCamera,
-  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
+  foldWorkspace, visiblePositions, movingNodes, containerOutlines, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard, workspaceMetricCard, type WorkspaceMetricStore,
   createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
@@ -66,6 +66,10 @@ export interface WorkspaceCanvasProps {
   layout?: WorkspaceLayoutOptions
   /** Keep committed centers and manual camera position when updating a neighborhood. */
   incremental?: boolean
+  /** Drag or nudge a parent together with its unlocked descendants, including folded nodes. */
+  moveSubtrees?: boolean
+  /** Draw nested bounds for expanded parent nodes of type "container". */
+  showContainers?: boolean
   /** Controlled containment folds. Pass [] to show all branches with their toggles. */
   collapsedIds?: readonly string[]
   'onUpdate:collapsedIds'?: (ids: string[]) => void
@@ -176,7 +180,7 @@ function moveNodes(points: Positions, ids: readonly string[], delta: Point) {
   return next
 }
 
-function fit(points: Positions, namedPorts: boolean, routes?: WorkspaceSmartRoute[]): View {
+function fit(points: Positions, namedPorts: boolean, routes: { points: readonly Point[] }[]): View {
   const values = [...points.values()]
   const xs = values.map(p => p.x), ys = values.map(p => p.y)
   const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys)
@@ -310,6 +314,8 @@ export const WorkspaceCanvas = defineComponent({
     extensions: Object as PropType<WorkspaceExtensions>,
     motion: { type: [Boolean, Object] as PropType<WorkspaceMotion>, default: undefined },
     incremental: Boolean,
+    moveSubtrees: Boolean,
+    showContainers: Boolean,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
     onEdgeEdit: Function as PropType<WorkspaceCanvasProps['onEdgeEdit']>,
     frames: Object as PropType<WorkspaceCanvasProps['frames']>,
@@ -351,7 +357,7 @@ export const WorkspaceCanvas = defineComponent({
     const generation = shallowRef(0)
     let committed: ReturnType<typeof incrementalWorkspaceLayout> | undefined
     const placement = computed(() => props.incremental && !oversized.value && props.data.nodes.length
-      ? incrementalWorkspaceLayout(toRaw(props.data), props.layout, props.positions ?? local.value, committed, generation.value)
+      ? incrementalWorkspaceLayout(toRaw(props.data), props.layout, props.positions ?? local.value, committed, generation.value, props.showContainers)
       : undefined)
     watchPostEffect(() => { committed = placement.value })
     const automatic = computed(() => oversized.value || !props.data.nodes.length
@@ -378,6 +384,8 @@ export const WorkspaceCanvas = defineComponent({
     const fitted = computed(() => draft.value ? positions.value : displayed.value)
     const frames = computed(() => framesFor(fitted.value))
     const visibleBounds = computed(() => boxes(displayed.value))
+    const outlines = computed(() => props.showContainers
+      ? containerOutlines(visible.value, visibleBounds.value, props.nodeStyles) : [])
     const edges = computed(() => {
       if (!props.showEdges || oversized.value || !props.data.nodes.length) return []
       const pairs = new Map<string, string[]>()
@@ -404,7 +412,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     const initial = computed(() => fitFrames(
       fit(animatedFit.value ?? fitted.value, props.showEdges && props.data.nodes.some(node => !!node.ports),
-        smart.value?.lines ?? manual.value.filter((line): line is WorkspaceSmartRoute => !!line)), frames.value))
+        [...(smart.value?.lines ?? manual.value.filter((line): line is WorkspaceSmartRoute => !!line)), ...outlines.value]), frames.value))
     const handles = shallowRef<SVGGElement | null>(null)
     watchPostEffect(cleanup => {
       if (!handles.value || !props.showEdges || readonlyView.value) return
@@ -426,7 +434,9 @@ export const WorkspaceCanvas = defineComponent({
     function movable(ids: Iterable<string>, anchor?: string) {
       return [...ids].filter(id => !locked.value.has(id) || id === anchor)
     }
-    function moving(id: string) { return movable(active.value.has(id) ? active.value : [id]) }
+    function moving(id: string, members?: string[]) {
+      return movingNodes(visible.value, members ?? (active.value.has(id) ? active.value : [id]), locked.value, props.moveSubtrees)
+    }
     let gesture: {
       pointer: number, start: Point, scale: number, view: View, id?: string, points: Positions, moved: boolean,
       ids: string[], members?: string[], toggle: boolean, raw: Point, port: boolean,
@@ -456,6 +466,7 @@ export const WorkspaceCanvas = defineComponent({
     }
     onBeforeUnmount(cancel)
     watch(readonlyView, cancel)
+    watch(() => props.moveSubtrees, cancel)
     let savedCamera: View | undefined
     watch(() => props.projection, (next, previous) => {
       if (!previous) savedCamera = camera.value
@@ -498,9 +509,10 @@ export const WorkspaceCanvas = defineComponent({
       if (!controlled.value) selection.value = { edgeId: id }
       emit('edge', id)
     }
-    function commit(points: Positions | null) {
+    function commit(points: Positions | null, moving = false) {
       if (readonlyView.value) return
-      if (fold.value?.hiddenBy.size) points = restoreHidden(points ?? new Map(), allPositions.value, fold.value)
+      if (fold.value?.hiddenBy.size) points = restoreHidden(points ?? new Map(), allPositions.value, fold.value,
+        moving && props.moveSubtrees ? { data: props.data, locks: props.lockedIds } : undefined)
       held.value = undefined
       if (!props.positions) local.value = points ?? undefined
       emit('positions', points && copyPositions(points))
@@ -589,7 +601,7 @@ export const WorkspaceCanvas = defineComponent({
       svg.value.setPointerCapture(e.pointerId)
       gesture = { pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, scale,
         view: view.value, id, points: positions.value, moved: false, port: !!ports && ports.targetPort === undefined,
-        ids: members ? movable(members) : id === undefined || locked.value.has(id) ? [] : moving(id), members,
+        ids: id === undefined || (!members && locked.value.has(id)) ? [] : moving(id, members), members,
         toggle: e.shiftKey || e.ctrlKey || e.metaKey, raw: { x: 0, y: 0 } }
       listen()
     }
@@ -634,7 +646,7 @@ export const WorkspaceCanvas = defineComponent({
         return
       }
       cancel()
-      if (next) commit(next)
+      if (next) commit(next, true)
       if (g.members) selectFrame(g.members)
       else if (g.id !== undefined && !g.moved) select(g.id, g.toggle)
     }
@@ -655,7 +667,7 @@ export const WorkspaceCanvas = defineComponent({
         if (!ids.length) return
         const step = e.shiftKey ? 40 : 10
         camera.value = view.value
-        commit(moveNodes(positions.value, ids, { x: dx * step, y: dy * step }))
+        commit(moveNodes(positions.value, ids, { x: dx * step, y: dy * step }), true)
         return
       }
       let best = Infinity, target: string | undefined
@@ -792,6 +804,9 @@ export const WorkspaceCanvas = defineComponent({
           onPointermove: move, onPointerup: up, onPointercancel: interrupted, onLostpointercapture: interrupted,
           tabindex: props.onMenu ? 0 : undefined, onContextmenu: props.onMenu ? menu : undefined, onKeydown: canvasKey },
         [props.motion && h('g', { class:'ec-exits', 'pointer-events':'none', 'aria-hidden':'true' }),
+          props.showContainers && h('g', outlines.value.map(box => h('rect', {
+            key: box.id, class: 'ec-container', ...box.attrs, 'data-active': String(chosen.has(box.id)),
+          }))),
           h('g', backgrounds), h('g', { 'aria-hidden': 'true' }, hits), h('g', lines), h('g', titles), h('g', cards),
           !readOnly && props.onEdgeEdit && h('g', { ref:handles, class:'ec-waypoints' }),
           ...guides.value.map(guide),

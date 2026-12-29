@@ -1,6 +1,6 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.51.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.52.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
@@ -8,6 +8,7 @@ dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护�
 
 ## 预览进度
 
+- 0.52 增加[嵌套容器与整体移动](guide/graph-containers.md)。编辑器按一次事务更新包含关系与选区。两套画布共享边界计算、折叠移动和锁定规则。
 - 0.51 增加[画布增量布局](guide/layout.md#保留已有位置)。二维画布保留已有节点中心和手动镜头，支持邻居入场和收起过渡。三维视图对符合条件的新增节点尝试局部插入。
 - 0.50 增加[按需加载子图](guide/graph-expansion.md)。独立的 `@dtjoy-graph/interaction/expansion` 入口支持远程加载、取消、重试与分支回收，Vue 和 React 共用同一份展开状态。
 - 0.49 增加[命令面板、快捷键与右键菜单](guide/graph-plugins.md#命令入口)。Vue 和 React 共用命令与可用性判断，支持按 2D 或 3D 点击目标执行，保留原选区。

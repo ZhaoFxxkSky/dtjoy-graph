@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/editor",
-  "version": "0.51.0-alpha.0",
+  "version": "0.52.0-alpha.0",
   "private": true,
   "description": "Graph transactions, undo, redo, connection rules and incremental updates.",
   "license": "MIT",
@@ -21,6 +21,10 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json",
+    "./containers": {
+      "types": "./dist/containers/index.d.ts",
+      "default": "./dist/containers/index.js"
+    },
     "./connections": {
       "types": "./dist/workspace-connections.d.ts",
       "default": "./dist/workspace-connections.js"
@@ -32,7 +36,7 @@
   "scripts": {
     "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.check.json",
-    "test": "vitest run --root ../.. tests/editor.test.ts tests/workspace-connections.test.ts tests/workspace-patch.test.ts tests/bound-editor.test.ts"
+    "test": "vitest run --root ../.. tests/editor.test.ts tests/workspace-connections.test.ts tests/workspace-patch.test.ts tests/bound-editor.test.ts tests/graph-containers.test.ts"
   },
   "devDependencies": {
     "typescript": "7.0.2",

@@ -67,6 +67,7 @@ docs/.vitepress/demos/EdgeEditDemo.vue
 docs/.vitepress/demos/FilterDemo.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
+docs/.vitepress/demos/GraphContainersDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
 docs/.vitepress/demos/GraphExpansionDemo.vue
 docs/.vitepress/demos/GraphPluginsDemo.vue
@@ -156,6 +157,7 @@ docs/guide/connections.md
 docs/guide/edge-editing.md
 docs/guide/filtering.md
 docs/guide/folding.md
+docs/guide/graph-containers.md
 docs/guide/graph-expansion.md
 docs/guide/graph-instance.md
 docs/guide/graph-plugins.md
@@ -223,6 +225,7 @@ e2e/design.spec.ts
 e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
+e2e/fixtures/graph-containers.tsx
 e2e/fixtures/graph-expansion.tsx
 e2e/fixtures/graph-instance.tsx
 e2e/fixtures/graph-plugins.tsx
@@ -235,6 +238,7 @@ e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
 e2e/fixtures/workspace-extensions.tsx
 e2e/fixtures/workspace-motion.tsx
+e2e/graph-containers.spec.ts
 e2e/graph-expansion.spec.ts
 e2e/graph-instance.spec.ts
 e2e/graph-plugins.spec.ts
@@ -394,6 +398,7 @@ packages/core/src/bindings/workspace-incremental.ts
 packages/core/src/bindings/workspace-motion.ts
 packages/core/src/bindings/workspace-node.ts
 packages/core/src/bindings/workspace-selection.ts
+packages/core/src/bindings/workspace-subtree.ts
 packages/core/src/bindings/workspace.ts
 packages/core/src/color.ts
 packages/core/src/diff/adapter.ts
@@ -470,6 +475,8 @@ packages/core/tsconfig.json
 packages/editor/README.md
 packages/editor/package.json
 packages/editor/src/bound-editor.ts
+packages/editor/src/containers/index.ts
+packages/editor/src/containers/plan.ts
 packages/editor/src/editor.ts
 packages/editor/src/history-error.ts
 packages/editor/src/index.ts
@@ -650,6 +657,7 @@ tests/engine/styling.test.ts
 tests/explorer-data.test.ts
 tests/fixtures/small.ts
 tests/gestures.test.ts
+tests/graph-containers.test.ts
 tests/graph-expansion.test.ts
 tests/graph-instance.test.ts
 tests/graph-plugins.test.ts

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { StrataData } from '@dtjoy-graph/model'
 import { layoutWorkspace } from '@dtjoy-graph/layout/workspace'
 import { incrementalWorkspaceLayout as plan } from '../packages/core/src/bindings/workspace-incremental'
+import { containerOutlines, movingNodes, restoreHidden } from '../packages/core/src/bindings/workspace-subtree'
+import { foldWorkspace } from '@dtjoy-graph/algorithm'
 
 function graph(...ids: string[]): StrataData {
   return {
@@ -12,6 +14,44 @@ function graph(...ids: string[]): StrataData {
 }
 
 describe('incremental workspace placement', () => {
+  it('places nested parents near their children, avoiding occupied space and honoring seeds', () => {
+    const data = graph('outer', 'inner', 'a', 'b', 'block')
+    for (const node of data.nodes) {
+      if (node.id === 'outer' || node.id === 'inner') node.type = 'container'
+      if (node.id === 'inner') node.parent = 'outer'
+      if (['a','b'].includes(node.id)) node.parent = 'inner'
+    }
+    const saved = new Map([['a', { x: 200, y: 0 }], ['b', { x: 200, y: 120 }], ['block', { x: 200, y: -120 }]])
+    const { positions } = plan(data, undefined, saved, undefined, 0, true)
+    expect(positions.get('inner')).toEqual({ x: 200, y: 240 })
+    expect(positions.get('outer')).toEqual({ x: 200, y: 360 })
+    for (const [id, p] of saved) expect(positions.get(id)).toEqual(p)
+    const boxes = new Map([...positions].map(([id, point]) => [id, { ...point, w: 140, h: 60 }]))
+    const [outer, inner] = containerOutlines(data, boxes)
+    expect(outer.id).toBe('outer')
+    expect(outer.attrs.x).toBeLessThan(inner.attrs.x)
+    expect(outer.attrs.y).toBeLessThan(inner.attrs.y)
+    expect(outer.attrs.y).toBeGreaterThan(-90)
+    saved.set('inner', { x: -320, y: 80 })
+    expect(plan(data, undefined, saved, undefined, 0, true).positions.get('inner')).toEqual(saved.get('inner'))
+  })
+
+  it('never moves a locked branch implicitly, even when hidden behind another parent', () => {
+    const data = graph('a', 'b', 'c', 'd')
+    data.nodes[1].parent = 'a'
+    data.nodes[2].parent = 'b'
+    data.nodes[3].parent = 'a'
+    const before = layoutWorkspace(data)
+    const locked = new Set(['b'])
+    expect(movingNodes(data, ['a'], locked)).toEqual(['a'])
+    expect(movingNodes(data, ['a'], locked, true)).toEqual(['a', 'd'])
+    const fold = foldWorkspace(data, ['a','b'])
+    const point = before.get('a')!
+    const next = restoreHidden(new Map([['a', { x: point.x + 36, y: point.y }]]), before, fold, { data, locks: ['b'] })
+    expect(next.get('c')).toEqual(before.get('c'))
+    expect(next.get('d')!.x).toBe(before.get('d')!.x + 36)
+  })
+
   it('keeps committed centers across expansions, reordering and collapse without freezing removed ids', () => {
     const base = plan(graph('a', 'b'), undefined, undefined, undefined, 0)
     const more = plan(graph('c', 'a', 'b', 'd'), {}, undefined, base, 0)

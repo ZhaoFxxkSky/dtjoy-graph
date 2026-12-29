@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.52.0-alpha.0 · local preview
+
+- Add `@dtjoy-graph/editor/containers` and `dtjoy-graph/containers`. Plan a batch or install `graphContainerPlugin` to create and dissolve same-layer containers, move siblings between them and use the shared editor history.
+- Add opt-in `showContainers` and `moveSubtrees` in both canvas adapters. Display nested bounds, place new parents near their children in incremental mode and move visible and folded branches together. Locked branches keep their positions.
+- `bindGraphEditor` exposes its `instance` for plugin ownership checks. Undo and redo restore lost folds when a parent or its last child returns. Existing folds keep the user's navigation choices.
+
 ## 0.51.0-alpha.0 · local preview
 
 - Add opt-in `incremental` placement to Vue and React `WorkspaceCanvas` and `GraphCanvas`. Retain existing centers and manual 2D cameras when nodes arrive or disappear. Explicit positions and `layout.previous` take priority.

@@ -13,7 +13,7 @@ import {
 } from './docs-smoke/pages.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
-  businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide, pluginGuide, expansionGuide,
+  businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide, pluginGuide, expansionGuide, containerGuide,
 } from './docs-smoke/guides.mjs'
 
 const types = {
@@ -54,6 +54,7 @@ const checks = {
   'guide/ports': portsGuide,
   'guide/graph-plugins': pluginGuide,
   'guide/graph-expansion': expansionGuide,
+  'guide/graph-containers': containerGuide,
   'guide/canvas-design': designGuide,
   'guide/selection': selectionGuide,
   'guide/edge-editing': edgeEditingGuide,

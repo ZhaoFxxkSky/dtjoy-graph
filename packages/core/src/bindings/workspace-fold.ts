@@ -16,14 +16,6 @@ export function visiblePositions(all: Positions, fold?: WorkspaceFold, projectio
   return new Map([...all].filter(([id]) => !fold.hiddenBy.has(id)))
 }
 
-/** Keep the offscreen coordinates when a gesture commits a visible subset. */
-export function restoreHidden(points: Positions, all: Positions, fold?: WorkspaceFold) {
-  if (!fold?.hiddenBy.size) return points
-  const result = new Map(points)
-  for (const id of fold.hiddenBy.keys()) result.set(id, all.get(id)!)
-  return result
-}
-
 export function foldControl(fold: WorkspaceFold | undefined, id: string, name: string, zh: boolean) {
   const count = fold?.counts.get(id)
   if (!fold || !count) return

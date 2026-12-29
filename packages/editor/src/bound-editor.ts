@@ -9,6 +9,8 @@ export type GraphEditSelection =
   | { edgeId: string | null; selectedIds?: never }
 
 export interface BoundGraphEditor {
+  /** The graph receiving this editor's transactions. */
+  readonly instance: GraphInstance
   readonly canUndo: boolean
   readonly canRedo: boolean
   /** Publish data and optional selection in a single graph revision. No-op batches leave selection alone. */
@@ -19,7 +21,7 @@ export interface BoundGraphEditor {
   redo(): GraphState
 }
 
-type Frame = Pick<GraphState, 'data' | 'selectedIds' | 'edgeId'>
+type Frame = Pick<GraphState, 'data' | 'selectedIds' | 'edgeId' | 'collapsedIds'>
 type Command =
   | { kind: 'apply'; edit: GraphEdit | readonly GraphEdit[]; selection?: GraphEditSelection }
   | { kind: 'undo' | 'redo' }
@@ -57,7 +59,7 @@ export function bindGraphEditor(graph: GraphInstance, options: GraphEditorOption
       if (!previous && command.kind !== 'apply') return state
       // Only the first edit of a host graph needs a private copy.
       const data = previous?.data ?? snapshot(copy(state.data))
-      const frame = { data, selectedIds: state.selectedIds, edgeId: state.edgeId }
+      const frame = { data, selectedIds: state.selectedIds, edgeId: state.edgeId, collapsedIds: state.collapsedIds }
       let pending: History
       let focus: GraphEditSelection | Frame | undefined
       if (command.kind === 'apply') {
@@ -75,7 +77,14 @@ export function bindGraphEditor(graph: GraphInstance, options: GraphEditorOption
           : { data: focus.data, past: [...past, frame], future: future.slice(0, -1) }
       }
 
-      const patch = { data: pending.data, selectedIds: focus?.selectedIds, edgeId: focus?.edgeId }
+      // Only recover folds that disappeared with a deleted parent or its last
+      // child. Navigation on branches that still exist belongs to the user.
+      let collapsedIds: readonly string[] | undefined
+      if (focus && 'collapsedIds' in focus && focus.collapsedIds.length) {
+        const parents = new Set(state.data.nodes.map(node => node.parent))
+        collapsedIds = [...state.collapsedIds, ...focus.collapsedIds.filter(id => !parents.has(id))]
+      }
+      const patch = { data: pending.data, selectedIds: focus?.selectedIds, edgeId: focus?.edgeId, collapsedIds }
       // Synchronous subscribers must already see the correct undo and redo flags.
       history = pending
       try {
@@ -91,6 +100,7 @@ export function bindGraphEditor(graph: GraphInstance, options: GraphEditorOption
   }
 
   return {
+    instance: graph,
     get canUndo() { current(); return !!history?.past.length },
     get canRedo() { current(); return !!history?.future.length },
     apply: (edit, selection) => change({ kind:'apply', edit, selection }),

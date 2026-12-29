@@ -12,6 +12,7 @@ export { layoutWorkspace, type WorkspaceLayoutOptions } from '@dtjoy-graph/layou
 export { foldWorkspace } from '@dtjoy-graph/algorithm'
 export type { WorkspaceFilterResult } from '@dtjoy-graph/algorithm'
 export * from './workspace-fold.js'
+export { movingNodes, restoreHidden, containerOutlines } from './workspace-subtree.js'
 export * from './workspace-focus.js'
 export * from './workspace-motion.js'
 export { incrementalWorkspaceLayout } from './workspace-incremental.js'

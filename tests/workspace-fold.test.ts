@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { foldWorkspace, relationId, validate, type StrataData } from '../packages/core/src/headless'
-import { foldControl, restoreHidden, visiblePositions } from '../packages/core/src/bindings/workspace-fold'
+import { foldControl, visiblePositions } from '../packages/core/src/bindings/workspace-fold'
+import { restoreHidden } from '../packages/core/src/bindings/workspace-subtree'
 
 function graph(): StrataData {
   return {

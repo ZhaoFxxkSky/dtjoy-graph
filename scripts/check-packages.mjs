@@ -19,7 +19,7 @@ const packages = {
   algorithm: [''],
   layout: ['', 'workspace', 'internals'],
   interaction: ['', 'gestures', 'plugins', 'expansion'],
-  editor: ['', 'connections'],
+  editor: ['', 'connections', 'containers'],
   core: ['', 'overview', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
   react: ['', 'overview', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
   vue: ['', 'overview', 'workspace', 'workspace.css', 'graph'],
@@ -126,6 +126,7 @@ function fixture(file) {
     /\b(from\s+|import\s*\(?\s*)(['"])dtjoy-graph(\/[^'"]*)?\2/g,
     (_, prefix, quote, path = '') => {
       if (path === '/plugins' || path === '/expansion') return prefix + quote + scoped('interaction') + path + quote
+      if (path === '/containers') return prefix + quote + scoped('editor') + path + quote
       const spec = /^\/(vue|react|workspace-image)(\/|$)/.test(path)
         ? '@dtjoy-graph' + path : scoped('core') + path
       return prefix + quote + spec + quote
@@ -319,14 +320,19 @@ try {
   verify('editor', ['editor'], [], graph + `
     import { createGraphEditor, createWorkspacePatchStore, validateWorkspaceConnection } from '@dtjoy-graph/editor'
     import { validateWorkspaceConnection as check } from '@dtjoy-graph/editor/connections'
+    import { planGraphContainer } from '@dtjoy-graph/editor/containers'
     absent('three','react','vue','d3-force','@dtjoy-graph/layout','@dtjoy-graph/core')
     assert.equal(check,validateWorkspaceConnection)
     const editor = createGraphEditor(data)
     assert.equal(editor.apply({type:'removeNode',id:'pay'}).relations.length,0)
     assert.equal(editor.undo().relations.length,1)
+    const group = planGraphContainer(data, {action:'group', ids:['order','pay']})
+    assert.equal(editor.apply(group.edits).nodes[0].parent, group.selectedIds[0])
     assert.equal(createWorkspacePatchStore(data).revision,0)
   `, { 'editor.ts': `
     import { createGraphEditor, type StrataData, type GraphEditor } from '@dtjoy-graph/editor'
+    import { planGraphContainer, type GraphContainerPlan } from '@dtjoy-graph/editor/containers'
+    export const plan = (data: StrataData): GraphContainerPlan => planGraphContainer(data, {action:'group',ids:['pay']})
     export const open = (data: StrataData): GraphEditor => createGraphEditor(data)
   ` }, false)
 
@@ -442,7 +448,7 @@ try {
     export const draw = (data: WorkspaceCanvasProps['data']) => createElement(WorkspaceCanvas, {data,readOnly:false,connectionRules:{allowParallel:false},onConnect:(_a,_b,ports)=>void ports?.sourcePort,onConnectRejected:issue=>void issue.code})
   ` })
 
-  verify('plugins', ['core', 'vue', 'react', 'interaction'], [
+  verify('plugins', ['core', 'vue', 'react', 'interaction', 'editor'], [
     ...react, 'vue', 'three', '@types/three', '@kgdiff/core', '@kgdiff/scene', '@kgdiff/compute',
   ], graph + `
     import { createElement } from 'react'
@@ -451,6 +457,8 @@ try {
     import { renderToString } from 'vue/server-renderer'
     import { createGraphInstance } from '@dtjoy-graph/core/headless'
     import { createGraphPluginHost, navigationHistoryPlugin } from '@dtjoy-graph/interaction/plugins'
+    import { bindGraphEditor } from '@dtjoy-graph/editor'
+    import { graphContainerPlugin } from '@dtjoy-graph/editor/containers'
     import { Strata } from '@dtjoy-graph/core'
     import { pathPlugin } from '@dtjoy-graph/core/path'
     import { auditPlugin } from '@dtjoy-graph/core/audit'
@@ -480,6 +488,14 @@ try {
       assert.match(html, /<g (?=[^>]*data-node-id="pay")[^>]*aria-pressed="true"/)
     }
     assert.equal(instance.getSnapshot().revision,0)
+    instance.update({ filter: null })
+    const containers = plugins.use(graphContainerPlugin(bindGraphEditor(instance)))
+    containers.apply({ action: 'group', id: 'shop', ids: ['order', 'pay'] })
+    const props = { instance, plugins, incremental: true, moveSubtrees: true, showContainers: true }
+    for (const html of [
+      renderToStaticMarkup(createElement(ReactGraph, props)),
+      await renderToString(createSSRApp({render: () => h(VueGraph, props)})),
+    ]) assert.match(html, /data-container-id="shop"/)
     plugins.dispose()
     assert.deepEqual([pathPlugin().name,auditPlugin().name,diffPlugin().name], ['path','audit','diff'])
     assert.ok(css('@dtjoy-graph/react/styles.css').includes('.kgs-panel'))

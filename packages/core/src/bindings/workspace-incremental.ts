@@ -1,5 +1,6 @@
 import { layoutWorkspace, type WorkspaceLayoutOptions, type WorkspacePosition } from '@dtjoy-graph/layout/workspace'
 import type { StrataData } from '@dtjoy-graph/model'
+import { placeContainers } from './workspace-subtree.js'
 
 interface Placement {
   key: string
@@ -13,7 +14,8 @@ interface Placement {
  * abandoned render or an intermediate animation frame cannot pin a new node.
  */
 export function incrementalWorkspaceLayout(data: StrataData, layout: WorkspaceLayoutOptions | undefined,
-  saved: ReadonlyMap<string, WorkspacePosition> | undefined, previous: Placement | undefined, reset: number): Placement {
+  saved: ReadonlyMap<string, WorkspacePosition> | undefined, previous: Placement | undefined, reset: number,
+  containers = false): Placement {
   const { mode = 'layered', direction = 'LR', gapX = 232, gapY = 120, root } = layout ?? {}
   const key = JSON.stringify([mode, direction, gapX, gapY, root, reset])
   const reuse = previous?.key === key ? previous : undefined
@@ -35,5 +37,7 @@ export function incrementalWorkspaceLayout(data: StrataData, layout: WorkspaceLa
       fixed.set(id, prior)
     }
   }
-  return { key, retained, overrides, positions: layoutWorkspace(data, { ...layout, previous: fixed }) }
+  const positions = layoutWorkspace(data, { ...layout, previous: fixed })
+  if (containers) placeContainers(data, positions, fixed, gapX, gapY)
+  return { key, retained, overrides, positions }
 }

@@ -1,7 +1,7 @@
 import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
   alignWorkspace, snapWorkspace, pickText, layoutWorkspace, incrementalWorkspaceLayout, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
-  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, readWorkspaceCamera, type WorkspaceCamera,
+  foldWorkspace, visiblePositions, movingNodes, containerOutlines, restoreHidden, foldControl, animateWorkspaceFold, readWorkspaceCamera, type WorkspaceCamera,
   cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
@@ -88,6 +88,10 @@ export interface WorkspaceCanvasProps {
   layout?: WorkspaceLayoutOptions
   /** Keep committed centers and manual camera position when updating a neighborhood. */
   incremental?: boolean
+  /** Drag or nudge a parent together with its unlocked descendants, including folded nodes. */
+  moveSubtrees?: boolean
+  /** Draw nested bounds for expanded parent nodes of type "container". */
+  showContainers?: boolean
   /** Controlled containment folds. Pass [] to show all branches with their toggles. */
   collapsedIds?: readonly string[]
   onCollapsedChange?: (ids: string[]) => void
@@ -199,9 +203,11 @@ function Scene(props: WorkspaceCanvasProps) {
   const { nodeStyles = empty, edgeStyles = empty, frames = empty } = props.view ?? {}
   const [manual, setManual] = useState<Positions>(empty)
   const positions = props.view?.positions ?? manual
-  const onPositions = (next: Positions | null) => {
+  const locks = props.lockedIds ?? props.view?.lockedIds
+  const onPositions = (next: Positions | null, moving = false) => {
     if (readOnly) return
-    if (fold?.hiddenBy.size) next = restoreHidden(next ?? new Map(), allPositions, fold)
+    if (fold?.hiddenBy.size) next = restoreHidden(next ?? new Map(), allPositions, fold,
+      moving && props.moveSubtrees ? { data: source, locks } : undefined)
     if (!props.view) setManual(next ? copyPositions(next) : empty)
     props.onPositions?.(next && copyPositions(next))
   }
@@ -247,12 +253,13 @@ function Scene(props: WorkspaceCanvasProps) {
   const [generation, relayout] = useState(0)
   const committed = useRef<ReturnType<typeof incrementalWorkspaceLayout> | undefined>(undefined)
   const placement = useMemo(() => props.incremental ? incrementalWorkspaceLayout(
-    source, { mode, direction, root, gapX, gapY, previous }, positions, committed.current, generation,
-  ) : undefined, [source, props.incremental, mode, direction, root, gapX, gapY, previous, positions, generation])
+    source, { mode, direction, root, gapX, gapY, previous }, positions, committed.current, generation, props.showContainers,
+  ) : undefined, [source, props.incremental, mode, direction, root, gapX, gapY, previous, positions, generation, props.showContainers])
   useIsomorphicLayoutEffect(() => { committed.current = placement }, [placement])
   const membership = JSON.stringify((baseFold?.data ?? source).nodes.map(n => n.id).sort())
   const nodesById = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data])
-  const locked = new Set((props.lockedIds ?? props.view?.lockedIds)?.filter(id => nodesById.has(id)))
+  const locked = new Set(locks?.filter(id => nodesById.has(id)))
+  const moving = (ids: Iterable<string>) => movingNodes(data, ids, locked, props.moveSubtrees)
   const lockKey = JSON.stringify([...locked].sort())
   const initial = useMemo(() => placement?.positions ?? (customLayout
     ? layoutWorkspace(source, { mode, direction, root, gapX, gapY, previous })
@@ -267,6 +274,8 @@ function Scene(props: WorkspaceCanvasProps) {
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
   const groups = useMemo(() => frameLayout(frames, points, heights, card), [frames, points, heights, card])
   const boxes = useMemo(() => cardBoxes(points,card.w,heights), [points,card,heights])
+  const outlines = useMemo(() => props.showContainers ? containerOutlines(data, boxes, nodeStyles) : [],
+    [props.showContainers, data, boxes, nodeStyles])
   const editBoxes = () => points === destination ? boxes : cardBoxes(destination,card.w,heights)
   const smart = useMemo(() => routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [routing, data, boxes])
   const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart,edgeStyles,source),
@@ -279,8 +288,9 @@ function Scene(props: WorkspaceCanvasProps) {
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
   const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) ?? n.id]))
   const camera = useMemo(() => view ?? fit(animatedFit ?? points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
-    data.nodes.some(n => !!n.ports), paths.flatMap(p => routing !== 'curve' || edgeStyles.get(p.id)?.waypoints ? p.routePoints : [])),
-  [view,points,animatedFit,size,small,paths,groups,routing,data.nodes,edgeStyles])
+    data.nodes.some(n => !!n.ports), paths.flatMap(p => routing !== 'curve' || edgeStyles.get(p.id)?.waypoints ? p.routePoints : [])
+      .concat(outlines.flatMap(box => box.points))),
+  [view,points,animatedFit,size,small,paths,groups,routing,data.nodes,edgeStyles,outlines])
   const cancel = useCallback(() => {
     cancelWorkspaceFocus(svg.current)
     window.clearTimeout(hold.current)
@@ -333,7 +343,7 @@ function Scene(props: WorkspaceCanvasProps) {
   }, [projection, cancel])
   useEffect(() => {
     if (gesture.current?.mode === 'node') cancel()
-  }, [lockKey, cancel])
+  }, [lockKey, cancel, props.moveSubtrees])
   useEffect(() => {
     cancel()
     if (!placement?.retained) setBaseView(undefined)
@@ -453,13 +463,12 @@ function Scene(props: WorkspaceCanvasProps) {
     if (frame) {
       setLink(undefined)
       gesture.current = { ...base, mode: 'node', key: frame.id, origins: destination,
-        ids: frame.ids.filter(id => !locked.has(id)), frame: frame.ids, toggle: false }
+        ids: moving(frame.ids), frame: frame.ids, toggle: false }
     } else if (from !== undefined && canConnect) {
       gesture.current = { ...base, mode: 'port', key: from, sourcePort }
       setLink({ from, sourcePort, end: world(start, camera) })
     } else if (node !== undefined) {
-      const ids = locked.has(node) ? [] : activeIds.has(node)
-        ? [...activeIds].filter(key => points.has(key) && !locked.has(key)) : [node]
+      const ids = locked.has(node) ? [] : moving(activeIds.has(node) ? activeIds : [node])
       gesture.current = { ...base, mode: 'node', key: node, origins: destination, ids, targetPort, toggle: additive || boxing }
     } else if (boxing || additive) gesture.current = { ...base, mode: 'box', additive }
     else if (edge !== undefined) gesture.current = { ...base, mode: 'edge', key: edge }
@@ -532,7 +541,7 @@ function Scene(props: WorkspaceCanvasProps) {
         const {next} = displaced(g,end,event.altKey)
         if (g.ids.some(id => distance(next.get(id)!,g.origins.get(id)!) > 1e-8)) {
           setHeld(undefined)
-          onPositions(next)
+          onPositions(next, true)
         }
       }
       if (g.frame) onSelect(g.frame)
@@ -546,12 +555,12 @@ function Scene(props: WorkspaceCanvasProps) {
       if (click && g.mode === 'edge') onEdge(g.key)
     }
   }
-  function applyMove(next: Positions) {
+  function applyMove(next: Positions, moving = false) {
     setHeld(undefined)
     setView(camera)
-    onPositions(next)
+    onPositions(next, moving)
   }
-  function commitMove(next: Positions) {
+  function commitMove(next: Positions, moving = false) {
     if (readOnly || gesture.current || link) return false
     let changed = false
     for (const [id,p] of next) {
@@ -559,16 +568,16 @@ function Scene(props: WorkspaceCanvasProps) {
       if (distance(destination.get(id)!,p)>1e-8) changed = true
     }
     if (!changed) return false
-    applyMove(next)
+    applyMove(next, moving)
     return true
   }
   function nudge(dx:number,dy:number,ids=activeIds) {
     const next = new Map(destination)
-    for (const id of ids) {
+    for (const id of moving(ids)) {
       const p = destination.get(id)
-      if (p && !locked.has(id)) next.set(id,move(p,dx,dy))
+      if (p) next.set(id,move(p,dx,dy))
     }
-    return commitMove(next)
+    return commitMove(next, true)
   }
   useImperativeHandle(props.handleRef,()=>({
     editSelection: selectionEditor(source, { nodeStyles, frames, lockedIds: props.lockedIds ?? props.view?.lockedIds },
@@ -726,6 +735,7 @@ function Scene(props: WorkspaceCanvasProps) {
         </marker>}
         <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.zoom})`}>
           {props.motion && <g className="ec-exits" pointerEvents="none" aria-hidden="true" />}
+          {outlines.map(box => <rect key={box.id} className="ec-container" {...box.attrs} data-active={activeIds.has(box.id)} />)}
           {groups.map(g => <rect key={g.id} className="ec-frame" data-frame-id={g.id} data-count={g.count}
             x={g.x} y={g.y} width={g.w} height={g.h} rx="15" fill={g.color} stroke={g.color}
             data-active={g.ids.every(id => activeIds.has(id))} />)}
