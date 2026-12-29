@@ -374,6 +374,18 @@ function grouped() {
   }
 }
 
+test('edge paint edits and resets preserve independent, imported waypoint coordinates', () => {
+  const edge = 'pay|calls|fee'
+  const input = { ...grouped(), edge }
+  const waypoints = [{ x:100,y:50 }]
+  input.edgeStyles.set(edge, { width:3, waypoints })
+  const reset = edit(input, { type:'edgeStyle', patch:null })
+  assert.deepEqual(reset.edgeStyles.get(edge), { waypoints })
+  reset.edgeStyles.get(edge).waypoints[0].x = 25
+  assert.equal(waypoints[0].x,100)
+  reject(input, { type:'edgeStyle', patch:{waypoints:[]} }, /控制点/)
+})
+
 test('edge patches distinguish omitted fields, undefined fields, explicit off and full reset', () => {
   const edge = 'pay|calls|fee'
   const input = { ...grouped(), edge }

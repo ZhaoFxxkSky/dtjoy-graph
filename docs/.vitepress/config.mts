@@ -35,6 +35,7 @@ const guide = [
   ]},
   { text:'连线与分组', items:[
     page('端口与连线规则','guide/connections'), page('多端口与改接','guide/ports'),
+    page('连线编辑与手动路径','guide/edge-editing'),
     page('连线动画与分组框','guide/canvas-design'),
     page('节点分组与批量编辑','guide/selection'),
   ]},

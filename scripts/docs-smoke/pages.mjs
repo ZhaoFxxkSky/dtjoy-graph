@@ -97,7 +97,8 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(20)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(21)
+  await expect(doc.locator('.example-tasks a[href$="guide/edge-editing.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/selection.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/bookmarks.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/filtering.html"]')).toHaveCount(1)
@@ -107,6 +108,30 @@ export async function exampleIndex(page) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function edgeEditingGuide(page) {
+  const demo = page.locator('.edge-edit-demo')
+  const button = name => demo.getByRole('button', {name, exact:true})
+  const status = demo.locator('.summary')
+  await expect(demo.locator('.ec-bend')).toHaveCount(2)
+  await button('编辑连线').click()
+  await demo.getByLabel('终点',{exact:true}).selectOption('audit')
+  await demo.getByLabel('终点端口').selectOption('实时')
+  await demo.getByLabel('恢复自动路径').check()
+  await demo.getByLabel('线宽').selectOption('4')
+  await button('应用更改').click()
+  await expect(status).toContainText('实时')
+  await expect(status).toContainText('自动布线')
+  await button('撤销').click()
+  await expect(status).toContainText('新增')
+  await expect(demo.locator('.ec-bend')).toHaveCount(2)
+  await button('重做').click()
+  await expect(status).toContainText('实时')
+  const code = page.locator('.vp-code-group').first()
+  await expect(code.locator('pre:visible')).toContainText('@edge-edit')
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onEdgeEdit')
 }
 
 export async function selectionGuide(page) {

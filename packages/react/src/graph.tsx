@@ -15,7 +15,7 @@ export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps) {
   const { mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
-    className, style, handleRef, bookmarks, selectionTools, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
+    className, style, handleRef, bookmarks, selectionTools, edgeTools, search, onLocate, filterable, filter:controlledFilter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const controller = useRef<ReturnType<typeof attachGraph> | undefined>(undefined)
@@ -48,6 +48,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const available = supportsGraph(data)
   const requested = mode ?? local
   const displayed = available ? requested : '2d'
+  const editable = props.readOnly === false && phase === '2d' && requested === '2d' && !filter
+  const onEdgeEdit = editable ? props.onEdgeEdit : undefined
 
   function choose(next: GraphMode) {
     setFailed(false)
@@ -103,7 +105,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
     controller.current?.update({
       mode: requested, data, source:props.data, selectedIds, edgeId, light: props.light ?? false,
       selectionTools, frames: props.view?.frames,
-      editSelection: props.readOnly === false && props.onSelectionEdit && phase === '2d' && requested === '2d' && !filter
+      edgeTools, edgeStyles: props.view?.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit,
+      editSelection: editable && props.onSelectionEdit
         ? (edit, options) => canvas.current?.editSelection(edit, options) ?? null : undefined,
       filterable, filter, onFilterChange(next) {
         if (controlledFilter === undefined) setFilter(next)
@@ -116,12 +119,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
 
   return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
     style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
-    {(filterable || bookmarks || selectionTools) && supported && <div className="dg-toolbar">
+    {(filterable || bookmarks || selectionTools || edgeTools) && supported && <div className="dg-toolbar">
       {filterable && <div className="dg-filter" />}
       {selectionTools && <div className="dg-selection" />}
+      {edgeTools && <div className="dg-edge-tools" />}
       {bookmarks && <div className="dg-bookmarks" />}
     </div>}
-    <WorkspaceCanvas {...workspace} projection={projection} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
+    <WorkspaceCanvas {...workspace} projection={projection} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} onEdgeEdit={onEdgeEdit} />
     <div className="dg-space" ref={space} />
     {search && available && <div className="dg-search" />}
     {!hideModeControls && <div className="dg-modes" role="group" aria-label={text.group}>

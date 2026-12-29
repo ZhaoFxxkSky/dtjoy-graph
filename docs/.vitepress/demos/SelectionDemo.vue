@@ -68,19 +68,4 @@ function navigate(direction: 'undo' | 'redo') {
   </section>
 </template>
 
-<style scoped>
-.selection-demo { margin:22px 0; border:1px solid var(--vp-c-divider); border-radius:14px; overflow:hidden; font:500 14px/1.5 var(--vp-font-family-base) }
-.bar,.summary { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:12px 14px }
-.bar { border-bottom:1px solid var(--vp-c-divider) }
-.bar strong { margin-right:auto; font-size:15px }
-.bar button { padding:5px 9px; font-size:13px; border-radius:7px; border:1px solid var(--vp-c-divider); background:var(--vp-c-bg-soft); color:var(--vp-c-text-1) }
-.bar button:disabled { opacity:.45; cursor:default }
-.bar button:enabled:hover { border-color:currentColor; color:var(--vp-c-brand-1) }
-.summary { justify-content:space-between; border-top:1px solid var(--vp-c-divider); font-size:13px; color:var(--vp-c-text-2) }
-.summary b { color:var(--vp-c-brand-1); margin-left:3px }
-@media (max-width:510px) {
-  .bar,.summary { padding:10px }
-  .bar strong { display:none }
-  .bar button { flex:1 0 auto; padding:6px }
-}
-</style>
+<style scoped src="./edit-demo.css"></style>

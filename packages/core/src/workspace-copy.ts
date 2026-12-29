@@ -2,6 +2,7 @@ import type { GraphEdit } from './editor.js'
 import type { LocalizedText, StrataData } from './types.js'
 import type { WorkspacePosition, WorkspaceView } from './workspace.js'
 import { relationId } from './resolve.js'
+import { readWaypoints } from './workspace-fields.js'
 
 export interface WorkspaceCopy {
   /** New node IDs in selection order. */
@@ -94,7 +95,9 @@ export function copyWorkspaceSelection(data:StrataData, view:WorkspaceView, ids:
     const style = view.edgeStyles?.get(key)
     if (style) {
       if (next.edgeStyles===view.edgeStyles) next.edgeStyles = new Map(view.edgeStyles)
-      next.edgeStyles!.set(id,{...style})
+      const copy = { ...style }
+      if (style.waypoints) copy.waypoints = readWaypoints(style.waypoints.map(p => ({ x:p.x+offset.x, y:p.y+offset.y })))
+      next.edgeStyles!.set(id,copy)
     }
   }
   if (view.frames) {

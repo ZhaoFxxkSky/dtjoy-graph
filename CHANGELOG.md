@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.38.0-alpha.0 · local preview
+
+- Enable `edgeTools` in Vue and React GraphCanvas to reconnect named ports and edit the appearance of visible or internal edges in one update.
+- Use `onEdgeEdit` on the 2D canvas to drag or keyboard-edit up to 16 waypoints. Images include the route and omit editing handles.
+- Prepare changes with `editWorkspaceEdges` and inspect paths with `manualWorkspaceRoute`. Workspace files store optional `edgeStyles[].waypoints`. Older files continue to use automatic routing.
+
 ## 0.37.0-alpha.0 · local preview
 
 - Enable `selectionTools` on an editable GraphCanvas to create and edit frames, transfer members explicitly and apply node styles or position locks together.

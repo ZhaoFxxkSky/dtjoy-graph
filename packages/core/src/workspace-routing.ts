@@ -7,7 +7,7 @@ export interface WorkspaceBox extends WorkspacePosition {
 }
 
 export interface WorkspaceRoute {
-  /** Ordered orthogonal polyline including both endpoints. */
+  /** Ordered polyline including both endpoints. */
   points: WorkspacePosition[]
   /** SVG path. Rounded routers also use quadratic bends. */
   d: string
@@ -85,18 +85,18 @@ function simplify(points: Point[]) {
 // Prefer a central horizontal stretch where a typical 64 x 18 label fits.
 export function describe(points: Point[], cards: WorkspaceBox[], blocked: boolean): WorkspaceRoute {
   const end = points[points.length - 1], before = points[points.length - 2]
-  const angle = end.x === before.x ? (end.y > before.y ? 90 : -90) : end.x > before.x ? 0 : 180
+  const angle = Math.atan2(end.y - before.y, end.x - before.x) * 180 / Math.PI
   let d = 'M' + points[0].x + ' ' + points[0].y
   let total = 0
   for (let i = 1; i < points.length; i++) {
     const p = points[i], q = points[i - 1]
-    total += Math.abs(p.x - q.x) + Math.abs(p.y - q.y)
+    total += Math.hypot(p.x - q.x, p.y - q.y)
     d += ' L' + p.x + ' ' + p.y
   }
   let best = Infinity, x = end.x, y = end.y, distance = 0
   for (let i = 1; i < points.length; i++) {
     const p = points[i], q = points[i - 1]
-    const length = Math.abs(p.x - q.x) + Math.abs(p.y - q.y)
+    const length = Math.hypot(p.x - q.x, p.y - q.y)
     for (const t of [0.5, 0.25, 0.75]) {
       const u = q.x + (p.x - q.x) * t, v = q.y + (p.y - q.y) * t
       let score = Math.abs(distance + t * length - total / 2) + (p.y === q.y ? 0 : 36)

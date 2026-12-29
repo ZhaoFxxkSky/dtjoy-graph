@@ -63,6 +63,7 @@ docs/.vitepress/demos/AnalysisDemo.vue
 docs/.vitepress/demos/BookmarkDemo.vue
 docs/.vitepress/demos/CanvasDemo.vue
 docs/.vitepress/demos/CommerceGraph.vue
+docs/.vitepress/demos/EdgeEditDemo.vue
 docs/.vitepress/demos/FilterDemo.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
@@ -98,6 +99,7 @@ docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
 docs/.vitepress/demos/cases.css
 docs/.vitepress/demos/commerce.ts
+docs/.vitepress/demos/edit-demo.css
 docs/.vitepress/demos/json-location.ts
 docs/.vitepress/demos/playground-arrange.ts
 docs/.vitepress/demos/playground-business.ts
@@ -145,6 +147,7 @@ docs/guide/business-cards.md
 docs/guide/canvas-design.md
 docs/guide/choosing.md
 docs/guide/connections.md
+docs/guide/edge-editing.md
 docs/guide/filtering.md
 docs/guide/folding.md
 docs/guide/import-checks.md
@@ -202,6 +205,7 @@ e2e/bookmarks.spec.ts
 e2e/components.spec.ts
 e2e/demo.spec.ts
 e2e/design.spec.ts
+e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
 e2e/fixtures/graph.tsx
@@ -306,9 +310,12 @@ packages/core/package.json
 packages/core/src/analysis.ts
 packages/core/src/audit/compute.ts
 packages/core/src/audit/index.ts
+packages/core/src/bindings/edge-handles.ts
 packages/core/src/bindings/graph.ts
 packages/core/src/bindings/graph/bookmarks.ts
 packages/core/src/bindings/graph/controller.ts
+packages/core/src/bindings/graph/edge-tools.ts
+packages/core/src/bindings/graph/fields.ts
 packages/core/src/bindings/graph/filter.ts
 packages/core/src/bindings/graph/flight.ts
 packages/core/src/bindings/graph/popover.ts
@@ -409,6 +416,8 @@ packages/core/src/workspace-business.ts
 packages/core/src/workspace-catalog.ts
 packages/core/src/workspace-connections.ts
 packages/core/src/workspace-copy.ts
+packages/core/src/workspace-edge/edit.ts
+packages/core/src/workspace-edge/route.ts
 packages/core/src/workspace-fields.ts
 packages/core/src/workspace-filter.ts
 packages/core/src/workspace-fold.ts
@@ -584,6 +593,7 @@ tests/workspace-canvas.test.tsx
 tests/workspace-connections.test.ts
 tests/workspace-copy.test.ts
 tests/workspace-data.test.ts
+tests/workspace-edge.test.ts
 tests/workspace-filter.test.ts
 tests/workspace-fold.test.ts
 tests/workspace-history.test.ts

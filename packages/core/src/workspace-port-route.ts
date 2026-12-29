@@ -3,7 +3,7 @@ import type { WorkspacePosition as Point } from './workspace.js'
 import { describe, type WorkspaceBox, type WorkspaceRoute } from './workspace-routing.js'
 import { workspacePortOffset } from './workspace-ports.js'
 
-function socket(p: WorkspaceBox, names: readonly string[] | undefined, name: string | undefined, side: number) {
+export function socket(p: WorkspaceBox, names: readonly string[] | undefined, name: string | undefined, side: number) {
   const index = name === undefined ? 0 : Math.max(0, names?.indexOf(name) ?? 0)
   return {
     x: p.x + side * (p.w / 2 + (side < 0 ? (names?.length ? 7 : 3) : 0)),

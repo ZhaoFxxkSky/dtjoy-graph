@@ -409,9 +409,18 @@
 
 .ec-surface .ec-canvas:focus-visible { outline:2px solid var(--ec-accent); outline-offset:-2px }
 .ec-surface .ec-guide { stroke:#ff729c; stroke-width:1.5; stroke-dasharray:5 3 }
+.ec-waypoints g { cursor:grab; touch-action:none; outline:none }
+.ec-waypoints g:active { cursor:grabbing }
+.ec-waypoints circle { fill:var(--ec-accent); stroke:white; stroke-width:2 }
+.ec-waypoints .ec-bend-add circle { fill:white; stroke:var(--ec-accent); stroke-width:1.5 }
+.ec-waypoints .ec-bend-add path { fill:none; stroke:var(--ec-accent); stroke-width:1.8; pointer-events:none }
+.ec-waypoints g:focus-visible circle, .ec-waypoints g:hover circle { stroke:#d97416; stroke-width:3 }
+.ec-waypoints g circle.ec-bend-target { fill:transparent; stroke:none }
+.ec-bend-preview { fill:none; stroke:var(--ec-accent); stroke-width:2.5; stroke-dasharray:6 4; pointer-events:none }
 .ec-surface[data-light="true"] .ec-guide { stroke:#bd3267 }
 
 .dg-graph {
+  container-type:inline-size;
   --dg-bar:46px;
   --dg-paper:#132437;
   --dg-text:#e3eef9;
@@ -439,6 +448,7 @@
 }
 .dg-filter { display:flex; align-items:center; gap:6px; flex:1; min-width:0 }
 .dg-bookmarks { margin-left:auto }
+.dg-edge-tools:only-child { margin-left:auto }
 .dg-toolbar button, .dg-toolbar select, .dg-filter input[type=search], .dg-bookmark-panel input, .dg-selection input[type=text] {
   box-sizing:border-box; border:1px solid var(--dg-border); border-radius:7px;
   padding:5px 9px; color:inherit; background:var(--dg-paper); font:inherit; cursor:pointer; line-height:1.5;
@@ -450,7 +460,7 @@
 .dg-filter>span { margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap }
 .dg-bookmark-panel, .dg-filter-panel, .dg-selection-panel {
   display:flex; flex-direction:column; position:absolute; top:calc(100% + 5px); left:8px; outline:none;
-  width:min(376px,calc(100% - 16px)); box-sizing:border-box; max-height:calc(var(--dg-panel-height, 360px) - 60px);
+  width:min(376px,calc(100% - 16px)); box-sizing:border-box; max-height:calc(var(--dg-panel-height, 360px) - var(--dg-bar) - 14px);
   border:1px solid var(--dg-border); border-radius:12px; background:var(--dg-paper);
   box-shadow:0 12px 32px #0b203228; text-align:left; font-size:13px;
 }
@@ -474,12 +484,18 @@
 .dg-bookmark-panel span, .dg-bookmark-panel>div:last-child { font-size:12px; opacity:.8 }
 .dg-bookmark-panel>div:last-child, .dg-bookmark-panel [role=status]:not(:empty) { margin-top:8px }
 @container (max-width:430px) {
-  .dg-filter:has(~.dg-bookmarks,~.dg-selection)>span { display:none }
+  .dg-filter:has(~.dg-bookmarks,~.dg-selection,~.dg-edge-tools)>span { display:none }
   .dg-toolbar button { padding-inline:5px }
   .dg-filter { gap:3px }
 }
 @container (max-width:370px) {
-  .dg-filter:has(+.dg-selection ~ .dg-bookmarks)>button, .dg-selection>button, .dg-bookmarks>button { padding-inline:4px }
+  .dg-filter:has(+.dg-selection ~ .dg-bookmarks)>button, .dg-selection>button, .dg-bookmarks>button, .dg-edge-tools>button { padding-inline:4px }
+  .dg-toolbar:has(>:nth-child(4)), .dg-toolbar:has(>:nth-child(4)) ~ * { --dg-bar:82px }
+  .dg-toolbar:has(>:nth-child(4)) {
+    display:grid; grid-template-columns:1fr 1fr; gap:2px 8px;
+  }
+  .dg-toolbar:has(>:nth-child(4))>div { margin:0 }
+  .dg-toolbar:has(>:nth-child(4))>div>button { flex:1; width:100% }
 }
 .dg-filter-panel>div:first-child { padding:14px; overflow:auto; overscroll-behavior:contain }
 .dg-filter input[type=search] { width:100%; padding:7px 10px; cursor:text }

@@ -101,6 +101,8 @@ export { snapWorkspace, alignWorkspace, type WorkspaceGuide, type WorkspaceSnapR
 export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult } from './workspace-overlap.js'
 export { copyWorkspaceSelection, type WorkspaceCopy } from './workspace-copy.js'
 export * from './workspace-selection/index.js'
+export * from './workspace-edge/edit.js'
+export { manualWorkspaceRoute } from './workspace-edge/route.js'
 export { workspaceNodeTemplates, type WorkspaceNodeTemplate } from './workspace-templates.js'
 export * from './workspace-connections.js'
 export * from './workspace-ports.js'

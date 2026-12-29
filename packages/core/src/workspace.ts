@@ -1,7 +1,7 @@
 import { relationId, validate } from './resolve.js'
 import type { StrataData } from './types.js'
 import type { WorkspaceDirection, WorkspaceLayout } from './workspace-layout.js'
-import { invalid, field, choice, colorOf, frameId, frameReader, nodeStyle, type CheckId } from './workspace-fields.js'
+import { invalid, field, choice, frameId, frameReader, nodeStyle, edgeStyle, type CheckId } from './workspace-fields.js'
 
 export interface WorkspacePosition {
   /** Finite coordinates in the editing canvas. */
@@ -25,6 +25,8 @@ export interface WorkspaceNodeStyle {
 
 /** Appearance of a single original relation on the editing canvas. */
 export interface WorkspaceEdgeStyle {
+  /** One to sixteen intermediate world-space points. Omit to use automatic routing. */
+  waypoints?: WorkspacePosition[]
   /** Six hexadecimal digits prefixed by #. */
   color?: string
   pattern?: 'solid' | 'dashed' | 'dotted'
@@ -179,20 +181,6 @@ function settings(input: object, output: Pick<WorkspaceView, 'theme' | 'routing'
     canvas[key] = flag
   }
   output.canvas = canvas
-}
-
-function edgeStyle(row: object): WorkspaceEdgeStyle {
-  const color = field(row, 'color'), pattern = field(row, 'pattern')
-  const width = field(row, 'width'), flow = field(row, 'flow')
-  const out: WorkspaceEdgeStyle = {}
-  if (color !== undefined) out.color = colorOf(color)
-  if (pattern !== undefined) out.pattern = choice(pattern, ['solid', 'dashed', 'dotted'], 'edge style pattern')
-  if (width !== undefined) {
-    if (typeof width !== 'number' || !Number.isFinite(width) || width < 1 || width > 6) invalid('edge style width')
-    out.width = width
-  }
-  if (flow !== undefined) out.flow = choice(flow, ['off', 'slow', 'normal', 'fast'], 'edge style flow')
-  return out
 }
 
 function known(ids: Set<string>, kind: 'node' | 'relation'): CheckId {

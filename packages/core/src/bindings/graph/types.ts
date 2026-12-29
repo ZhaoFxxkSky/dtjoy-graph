@@ -5,6 +5,9 @@ import type { WorkspaceLocation } from '../../workspace-locate.js'
 import type { GraphViewSnapshot } from '../../graph-view/snapshot.js'
 import type { WorkspaceCamera } from '../../graph-view/camera.js'
 import type { WorkspaceSelectionHandle, WorkspaceSelectionState } from '../../workspace-selection/types.js'
+import type { WorkspaceEdgeStyle } from '../../workspace.js'
+import type { WorkspaceEdgeResult } from '../../workspace-edge/edit.js'
+import type { WorkspaceConnectionRules } from '../../workspace-connections.js'
 export type { WorkspaceLocation }
 
 export interface GraphViewHandle {
@@ -28,6 +31,8 @@ export interface GraphTransition {
   duration?: number
 }
 export interface GraphOptions {
+  /** Show the 2D connection inspector. Requires edit mode and an onEdgeEdit listener. */
+  edgeTools?: boolean
   /** Show the optional 2D batch editor. Requires edit mode and an onSelectionEdit listener. */
   selectionTools?: boolean
   /** Show named views. Omit storageKey to keep bookmarks in memory only. */
@@ -55,6 +60,9 @@ export interface GraphOptions {
 }
 
 export interface GraphFrame extends GraphOptions {
+  edgeStyles?: ReadonlyMap<string, WorkspaceEdgeStyle>
+  connectionRules?: WorkspaceConnectionRules
+  onEdgeEdit?: (result: WorkspaceEdgeResult) => void
   editSelection?: WorkspaceSelectionHandle['editSelection']
   frames?: WorkspaceSelectionState['frames']
   source: StrataData

@@ -12,6 +12,7 @@ import {
   workspaceConnectionPorts, workspacePortOffset, workspacePortRoute, type WorkspacePortSelection,
   workspaceBusinessCard,
   selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
+  edgeHandles, type WorkspaceEdgeResult,
 } from '@dtjoy-graph/core/workspace'
 import {
   arrange, boxBetween, cardBoxes, cardHeights, clamp, compact, distance, fit, frameLayout, inBounds, move,
@@ -111,6 +112,8 @@ export interface WorkspaceCanvasProps {
   /** Adopt result.changes in one update to the controlled view. */
   onSelectionEdit?: (result: WorkspaceSelectionResult) => void
   onEdge?: (id: string) => void
+  /** Enables waypoint handles in edit mode. Adopt data and edgeStyles together. */
+  onEdgeEdit?: (result: WorkspaceEdgeResult) => void
   /** Moves preserve hidden positions. Auto layout retains hidden and locked positions. */
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
   /** Enables ports in edit mode. The third argument is supplied only for named ports. */
@@ -247,15 +250,18 @@ function Scene(props: WorkspaceCanvasProps) {
   const groups = useMemo(() => frameLayout(frames, points, heights, card), [frames, points, heights, card])
   const boxes = useMemo(() => cardBoxes(points,card.w,heights), [points,card,heights])
   const smart = useMemo(() => routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [routing, data, boxes])
-  const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart),
-    [data,points,small,zh,heights,groups,boxes,routing,smart])
+  const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart,edgeStyles,source),
+    [data,points,small,zh,heights,groups,boxes,routing,smart,edgeStyles,source])
+  const handles = useRef<SVGGElement>(null)
+  useIsomorphicLayoutEffect(() => edgeHandles(handles.current, source, data, boxes, edgeId, edgeStyles,
+    readOnly ? undefined : props.onEdgeEdit, zh), [source, data, boxes, edgeId, edgeStyles, readOnly, props.onEdgeEdit, zh])
   const selected = paths.find(path => path.id === edgeId)
   const activeIds = new Set(edgeId !== undefined ? [] : selectedIds.filter(id => layout.has(id)))
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
   const names = new Map(data.nodes.map(n => [n.id, pickText(n.label, locale) ?? n.id]))
   const camera = useMemo(() => view ?? fit(points, size, small, routing === 'curve' ? paths.filter(p => p.source === p.target).map(p => p.source) : [], groups,
-    data.nodes.some(n => !!n.ports), routing === 'curve' ? undefined : paths.flatMap(p=>p.routePoints)),
-  [view,points,size,small,paths,groups,routing,data.nodes])
+    data.nodes.some(n => !!n.ports), paths.flatMap(p => routing !== 'curve' || edgeStyles.get(p.id)?.waypoints ? p.routePoints : [])),
+  [view,points,size,small,paths,groups,routing,data.nodes,edgeStyles])
   const cancel = useCallback(() => {
     cancelWorkspaceFocus(svg.current)
     window.clearTimeout(hold.current)
@@ -700,7 +706,7 @@ function Scene(props: WorkspaceCanvasProps) {
             const near = activeIds.has(path.source) || activeIds.has(path.target)
             const caption = pickText(path.label, locale) || path.type || path.text
             const label = [names.get(path.source), caption, names.get(path.target)].filter(Boolean).join(' → ')
-              + (smart && path.blocked ? (zh ? ' · 路线受阻' : ' · Route blocked') : '')
+              + ((smart || edgeStyles.get(path.id)?.waypoints) && path.blocked ? (zh ? ' · 路线受阻' : ' · Route blocked') : '')
             const { x, y, w, h } = path.box
             const style = edgeStyles.get(path.id)
             const pattern = style?.pattern ?? 'solid', flow = style?.flow
@@ -808,6 +814,7 @@ function Scene(props: WorkspaceCanvasProps) {
               </g>
             )
           })}
+          {!readOnly && props.onEdgeEdit && <g ref={handles} className="ec-waypoints" />}
           {!readOnly && guides.map(line => <line key={line.axis} className="ec-guide" data-axis={line.axis}
             aria-hidden="true" pointerEvents="none" vectorEffect="non-scaling-stroke"
             x1={line.axis==='x'?line.value:line.from} y1={line.axis==='y'?line.value:line.from}

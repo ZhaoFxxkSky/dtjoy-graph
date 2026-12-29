@@ -72,7 +72,7 @@ function linked(graph: StrataData, source: string, target: string, ports?: Works
   })
   if (edgeStyles?.size) maps.push({
     name: 'edgeStyles', prop: 'edge-styles', type: 'WorkspaceEdgeStyle',
-    rows: Array.from(edgeStyles, ([id, { color, pattern, width, flow }]) => [id, { color, pattern, width, flow }]),
+    rows: Array.from(edgeStyles, ([id, { color, pattern, width, flow, waypoints }]) => [id, { color, pattern, width, flow, waypoints }]),
   })
   if (frames?.size) maps.push({
     name: 'frames', prop: 'frames', type: 'WorkspaceFrame',

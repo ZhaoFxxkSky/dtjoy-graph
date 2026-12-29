@@ -1,5 +1,6 @@
 import {
   createWorkspaceRouter, pickText, relationId, workspacePortRoute, type StrataData, type WorkspaceBox, type WorkspaceSmartRouter,
+  manualWorkspaceRoute, type WorkspaceEdgeStyle,
 } from '@dtjoy-graph/core/workspace'
 import {
   clamp, compact, distance, move, overlap, regular, truncate, type Group, type Point, type Positions,
@@ -38,7 +39,8 @@ export function curve(a: Point, b: Point, card: typeof regular, lane: number, pr
 }
 
 export function links(data: StrataData, points: Positions, small: boolean, zh: boolean, heights: Map<string, number>,
-  frames: Group[], boxes: Map<string,WorkspaceBox>, orthogonal: boolean, smart?: WorkspaceSmartRouter) {
+  frames: Group[], boxes: Map<string,WorkspaceBox>, orthogonal: boolean, smart?: WorkspaceSmartRouter,
+  styles?: ReadonlyMap<string, WorkspaceEdgeStyle>, original?: StrataData) {
   const router = orthogonal ? createWorkspaceRouter(boxes) : undefined
   const card = small ? compact : regular
   const nodes = [...points.values()]
@@ -59,7 +61,7 @@ export function links(data: StrataData, points: Positions, small: boolean, zh: b
     const lane = group.indexOf(id) - (group.length - 1) / 2
     const text = truncate(r.type || pickText(r.label, zh ? 'zh-CN' : 'en') || (zh ? '关联' : 'link'), small ? 3.65 : 5.25)
     const w = Array.from(text).reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? 11 : 6.1), 9)
-    const routed = smart?.(r, lane * 12)
+    const routed = manualWorkspaceRoute(data, r, boxes, styles?.get(id)?.waypoints, original) ?? smart?.(r, lane * 12)
     const path = routed ?? workspacePortRoute(data, r, boxes, lane * 12, orthogonal) ?? router?.(r.source, r.target, lane * 12)
     if (path) {
       const spans = path.points.slice(1).map((end,i)=>{

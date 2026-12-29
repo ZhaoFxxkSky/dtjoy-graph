@@ -1,3 +1,4 @@
+import { editorFields } from './fields.js'
 import { WorkspaceFrameError, type WorkspaceSelectionEdit } from '../../workspace-selection/index.js'
 import { toolbarPopover } from './popover.js'
 import type { GraphFrame } from './types.js'
@@ -27,25 +28,7 @@ export function attachSelectionTools(host: HTMLElement) {
     footer.className = 'dg-filter-footer'
     const status = doc.createElement('span')
     status.setAttribute('role', 'status')
-    function field(label: string, type: 'text' | 'color' | 'checkbox' | 'select') {
-      const row = doc.createElement('label')
-      const el = type === 'select' ? doc.createElement('select') : doc.createElement('input')
-      if (el.tagName === 'INPUT') (el as HTMLInputElement).type = type
-      el.setAttribute('aria-label', label)
-      row.append(label, el)
-      fields.append(row)
-      return el
-    }
-    function select(label: string, items: [string, string][]) {
-      const el = field(label, 'select') as HTMLSelectElement
-      for (const [value, caption] of items) {
-        const option = doc.createElement('option')
-        option.value = value
-        option.textContent = caption
-        el.append(option)
-      }
-      return el
-    }
+    const { field, select } = editorFields(fields)
     const keep: [string, string] = ['', text('保持不变', 'Keep')]
     const groups = [...frame.frames ?? []]
     const action = select(text('分组操作', 'Frame action'), [
@@ -53,10 +36,10 @@ export function attachSelectionTools(host: HTMLElement) {
       ['update', text('修改整组', 'Edit whole frame')], ['remove', text('移出分组', 'Remove from frames')],
     ])
     const target = select(text('目标分组', 'Target frame'), groups.map(([key, value]) => [key, value.title]))
-    const title = field(text('分组名称', 'Frame name'), 'text') as HTMLInputElement
+    const title = field(text('分组名称', 'Frame name'), 'text')
     const color = field(text('分组颜色', 'Frame color'), 'color')
     color.value = '#087864'
-    const transfer = field(text('允许跨组移动', 'Allow transfer'), 'checkbox') as HTMLInputElement
+    const transfer = field(text('允许跨组移动', 'Allow transfer'), 'checkbox')
     const paint = select(text('节点颜色', 'Node color'), [
       keep, ['custom', text('自定义', 'Custom')], ['clear', text('恢复默认', 'Default')],
     ])

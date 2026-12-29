@@ -32,6 +32,10 @@ export const GraphCanvas = defineComponent({
     search: [Boolean,Object] as PropType<GraphOptions['search']>,
     bookmarks: [Boolean, Object] as PropType<GraphOptions['bookmarks']>,
     selectionTools: Boolean,
+    edgeTools: Boolean,
+    edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
+    connectionRules: Object as PropType<WorkspaceCanvasProps['connectionRules']>,
+    onEdgeEdit: Function as PropType<WorkspaceCanvasProps['onEdgeEdit']>,
     frames: Object as PropType<WorkspaceCanvasProps['frames']>,
     readOnly: { type: Boolean, default: true },
     onSelectionEdit: Function as PropType<WorkspaceCanvasProps['onSelectionEdit']>,
@@ -60,6 +64,8 @@ export const GraphCanvas = defineComponent({
     const available = computed(() => supportsGraph(data.value))
     const requested = computed(() => props.mode ?? local.value)
     const displayed = computed(() => available.value ? requested.value : '2d')
+    const editable = computed(() => !props.readOnly && phase.value === '2d' && requested.value === '2d' && !filter.value)
+    const onEdgeEdit = computed(() => editable.value && props.showEdges ? props.onEdgeEdit : undefined)
     const controlled = computed(() => props.selectedIds !== undefined || props.selectedId !== undefined || props.edgeId !== undefined)
     const selection = shallowRef<{ ids: string[]; edge?: string }>({ ids: [] })
     const ids = computed(() => controlled.value
@@ -85,7 +91,8 @@ export const GraphCanvas = defineComponent({
       controller?.update({
         mode: requested.value, data:data.value, source:props.data, selectedIds: ids.value, edgeId: edgeId.value,
         selectionTools: props.selectionTools, frames: props.frames,
-        editSelection: !props.readOnly && props.onSelectionEdit && phase.value === '2d' && requested.value === '2d' && !filter.value
+        edgeTools: props.edgeTools, edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
+        editSelection: editable.value && props.onSelectionEdit
           ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
         filterable:props.filterable, filter:filter.value, onFilterChange(next) {
           if (props.filter === undefined) localFilter.value = next
@@ -160,14 +167,16 @@ export const GraphCanvas = defineComponent({
       }, mode.toUpperCase())
       return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
-        (props.filterable || props.bookmarks || props.selectionTools) && supported.value && h('div', { class: 'dg-toolbar' }, [
+        (props.filterable || props.bookmarks || props.selectionTools || props.edgeTools) && supported.value && h('div', { class: 'dg-toolbar' }, [
           props.filterable && h('div', { class: 'dg-filter' }),
           props.selectionTools && h('div', { class: 'dg-selection' }),
+          props.edgeTools && h('div', { class: 'dg-edge-tools' }),
           props.bookmarks && h('div', { class: 'dg-bookmarks' }),
         ]),
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: props.data, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           frames: props.frames, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
+          edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':props['onUpdate:collapsedIds'],
           selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
           onSelect: (id: string) => emit('select', id), onEdge: edge,

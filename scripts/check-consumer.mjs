@@ -566,6 +566,11 @@ try {
     assert.deepEqual(batch.changes.frames.get(batch.frameId).members, ['a','b'])
     assert.deepEqual(batch.changes.lockedIds, ['a','b'])
     assert.equal(core.readGraphWorkspace(core.createGraphWorkspace(data,batch.changes)).view.nodeStyles.get('a').shape, 'round')
+    const edgeKey = headless.relationId(data.relations[0])
+    const route = headless.editWorkspaceEdges(data, undefined, [edgeKey], { waypoints:[{x:80,y:120}], style:{width:3} })
+    const saved = core.createGraphWorkspace(route.data, {edgeStyles:route.edgeStyles})
+    assert.deepEqual(core.readGraphWorkspace(saved).view.edgeStyles.get(edgeKey), {width:3,waypoints:[{x:80,y:120}]})
+    assert.deepEqual(core.editWorkspaceEdges(data, route.edgeStyles, [edgeKey], {waypoints:null}).edgeStyles.get(edgeKey), {width:3})
     const view = headless.readGraphView({kind:'dtjoy-graph/view',version:1,mode:'2d',selectedIds:['a','missing'],
       collapsedIds:null,edgeId:null,filter:null,camera2d:null,camera3d:null})
     assert.deepEqual(core.resolveGraphView(data,view).selectedIds,['a'])

@@ -135,7 +135,10 @@ export function retainExtras(doc: Extras, data: StrataData): Extras {
     const edges = new Set(data.relations.map(relationId))
     result.edgeStyles = new Map()
     for (const [id, style] of doc.edgeStyles) {
-      if (edges.has(id)) result.edgeStyles.set(id, { ...style })
+      if (!edges.has(id)) continue
+      const copy = { ...style }
+      if (style.waypoints) copy.waypoints = style.waypoints.map(point => ({ ...point }))
+      result.edgeStyles.set(id, copy)
     }
   }
   if (doc.frames) {

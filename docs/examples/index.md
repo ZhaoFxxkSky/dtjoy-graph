@@ -33,6 +33,7 @@ const groups = [
     ['批量编辑','/guide/selection.html','将两个服务归组并锁定，再一步撤销','自定义工具栏','/guide/selection.html#自定义工具栏'],
     ['无环连线','panel=connections','尝试让支付服务连回收银台','校验规则','/guide/connections.html'],
     ['多端口改接','panel=ports','区分支付和退款路径，修改端口','命名端口','/guide/ports.html'],
+    ['连线编辑','/guide/edge-editing.html','拖动控制点，改接端口，批量调整线型','路径与保存','/guide/edge-editing.html#自定义路径与保存'],
     ['智能避障','panel=routing','模拟端口遮挡，恢复受阻路线','路线报告','/components/canvas.html#智能避障'],
     ['流动动画','panel=edge','改变支付连线的方向提示和流速','连线样式','/guide/canvas-design.html'],
     ['分组框','panel=frames','拖动框标题，一起移动组内节点','分组与复制','/guide/canvas-design.html#把交易入口放进一个框'],

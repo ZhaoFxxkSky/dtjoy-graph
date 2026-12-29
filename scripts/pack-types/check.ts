@@ -135,6 +135,14 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function edgeEditing(data: StrataData, view: core.WorkspaceView, id: string) {
+  const edit: core.WorkspaceEdgeEdit = { style:{ pattern:'dashed', width:2 }, waypoints:[{x:80,y:120}] }
+  const result = core.editWorkspaceEdges(data, view.edgeStyles, [id], edit)
+  const onEdgeEdit = (change: core.WorkspaceEdgeResult) => ({data:change.data, view:{ ...view, edgeStyles:change.edgeStyles }})
+  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data,view,readOnly:false,edgeTools:true,onEdgeEdit}
+  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data,...view,readOnly:false,edgeTools:true,onEdgeEdit}
+  return { react, vue, result }
+}
 export function batchSelection(data: StrataData, view: core.WorkspaceView, ids: string[],
   handle: import('dtjoy-graph/react/workspace').WorkspaceCanvasHandle | import('dtjoy-graph/vue/workspace').WorkspaceCanvasHandle) {
   const edit: core.WorkspaceSelectionEdit = {

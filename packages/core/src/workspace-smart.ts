@@ -12,7 +12,7 @@ export type WorkspaceSmartRouter = (edge: RelationSpec, lane?: number) => Worksp
 
 // Intersect open parameter intervals on the segment. A corner touch, a segment
 // along a side or a zero-length self reference does not pass through a card.
-function crosses(a: WorkspaceBox, b: WorkspaceBox, card: WorkspaceBox) {
+export function crosses(a: Pick<WorkspaceBox, 'x' | 'y'>, b: Pick<WorkspaceBox, 'x' | 'y'>, card: WorkspaceBox) {
   let enter = 0, exit = 1
   for (const axis of ['x', 'y'] as const) {
     const delta = b[axis] - a[axis], half = (axis === 'x' ? card.w : card.h) / 2

@@ -32,7 +32,7 @@ export type EditCommand =
   | { type: 'reconnect'; source: string; target: string; rules?: WorkspaceConnectionRules; ports?: WorkspacePortSelection }
   | { type: 'node'; name?: string; layer?: string; style?: WorkspaceNodeStyle }
   | { type: 'edge'; label: string }
-  | { type: 'edgeStyle'; patch: Partial<WorkspaceEdgeStyle> | null }
+  | { type: 'edgeStyle'; patch: Omit<WorkspaceEdgeStyle,'waypoints'> | null }
   | { type: 'frame'; title: string; color: string; id?: string; members?: string[] }
   | { type: 'unframe'; id: string }
   | { type: 'frameMembers'; id: string; action: 'add' | 'remove' }
@@ -74,15 +74,18 @@ function patchStyle(styles: EditState['styles'], id: string, patch: WorkspaceNod
   else styles.delete(id)
 }
 
-function patchEdgeStyle(styles: Map<string, WorkspaceEdgeStyle>, id: string, patch: Partial<WorkspaceEdgeStyle> | null) {
+function patchEdgeStyle(styles: Map<string, WorkspaceEdgeStyle>, id: string, patch: Omit<WorkspaceEdgeStyle,'waypoints'> | null) {
   if (patch === null) {
-    styles.delete(id)
+    const waypoints = styles.get(id)?.waypoints
+    if (waypoints) styles.set(id, { waypoints })
+    else styles.delete(id)
     return
   }
   if (typeof patch !== 'object' || Array.isArray(patch)) throw new Error('连线样式应为对象。')
+  if ('waypoints' in patch) throw new Error('请在连线编辑器中修改控制点。')
   const style = { ...styles.get(id), ...patch }
   for (const key of Object.keys(style) as (keyof WorkspaceEdgeStyle)[]) {
-    if (!['color', 'pattern', 'width', 'flow'].includes(key)) throw new Error('连线样式字段无效。')
+    if (!['color', 'pattern', 'width', 'flow', 'waypoints'].includes(key)) throw new Error('连线样式字段无效。')
     if (style[key] === undefined) delete style[key]
   }
   const { color, pattern, width, flow } = style

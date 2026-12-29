@@ -1,5 +1,5 @@
 import { businessStyleText } from './workspace-business.js'
-import type { WorkspaceFrame, WorkspaceNodeStyle } from './workspace.js'
+import type { WorkspaceEdgeStyle, WorkspacePosition, WorkspaceFrame, WorkspaceNodeStyle } from './workspace.js'
 
 const hex = /^#[0-9a-f]{6}$/i
 
@@ -69,4 +69,37 @@ export function frameReader(nodeId: CheckId) {
     }
     return { title, color, members }
   }
+}
+
+export const maxWaypoints = 16
+
+export function readWaypoints(value: unknown): WorkspacePosition[] {
+  if (!Array.isArray(value) || !value.length || value.length > maxWaypoints) invalid('edge style waypoints')
+  const result = []
+  for (let i = 0; i < value.length; i++) {
+    const point = field(value, String(i))
+    if (!point || typeof point !== 'object' || Array.isArray(point)) invalid('edge style waypoint')
+    const x = field(point, 'x'), y = field(point, 'y')
+    if (typeof x !== 'number' || typeof y !== 'number' || !(Math.abs(x) <= 100000 && Math.abs(y) <= 100000)) {
+      invalid('edge style waypoint coordinates')
+    }
+    result.push({ x, y })
+  }
+  return result
+}
+
+export function edgeStyle(row: object): WorkspaceEdgeStyle {
+  const color = field(row, 'color'), pattern = field(row, 'pattern')
+  const width = field(row, 'width'), flow = field(row, 'flow')
+  const out: WorkspaceEdgeStyle = {}
+  if (color !== undefined) out.color = colorOf(color)
+  if (pattern !== undefined) out.pattern = choice(pattern, ['solid', 'dashed', 'dotted'], 'edge style pattern')
+  if (width !== undefined) {
+    if (typeof width !== 'number' || !Number.isFinite(width) || width < 1 || width > 6) invalid('edge style width')
+    out.width = width
+  }
+  if (flow !== undefined) out.flow = choice(flow, ['off', 'slow', 'normal', 'fast'], 'edge style flow')
+  const path = field(row, 'waypoints')
+  if (path !== undefined) out.waypoints = readWaypoints(path)
+  return out
 }

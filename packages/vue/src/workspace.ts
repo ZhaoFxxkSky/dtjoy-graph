@@ -14,6 +14,7 @@ import {
   type WorkspaceFrame, type WorkspaceNodeStyle, type WorkspacePosition, type WorkspaceConnectionRules,
   type WorkspaceConnectionIssue, type WorkspacePortSelection,
   selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
+  edgeHandles, manualWorkspaceRoute, type WorkspaceEdgeResult,
 } from '@dtjoy-graph/core/workspace'
 import { drawEdge, drawFrames, fitFrames, frameLayout, trigger, truncate, useEdgeMotion } from './workspace-decorations.js'
 import { connectionProps, useWorkspaceConnections } from './workspace-connections.js'
@@ -94,6 +95,8 @@ export interface WorkspaceCanvasProps {
   /** Adopt result.changes in one update to the controlled view. */
   onSelectionEdit?: (result: WorkspaceSelectionResult) => void
   onEdge?: (id: string) => void
+  /** Enables waypoint handles in edit mode. Adopt data and edgeStyles together. */
+  onEdgeEdit?: (result: WorkspaceEdgeResult) => void
   /** Enable ports when editing. Named ports are reported in the optional third argument. */
   onConnect?: ((from: string, to: string, ports?: WorkspacePortSelection) => void) | undefined
   /** Optional checks for new directed links. The canvas locale is used by default. */
@@ -377,6 +380,7 @@ export const WorkspaceCanvas = defineComponent({
     nodeStyles: Object as PropType<WorkspaceCanvasProps['nodeStyles']>,
     nodeRenderers: Object as PropType<WorkspaceCanvasProps['nodeRenderers']>,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
+    onEdgeEdit: Function as PropType<WorkspaceCanvasProps['onEdgeEdit']>,
     frames: Object as PropType<WorkspaceCanvasProps['frames']>,
     minimap: Boolean, hideControls: Boolean,
     onMenu: Function as PropType<WorkspaceCanvasProps['onMenu']>,
@@ -433,17 +437,28 @@ export const WorkspaceCanvas = defineComponent({
       return items.map(({ r, group, id }) => ({ r, id, lane: group.indexOf(id) - (group.length - 1) / 2 }))
     })
     // Share the same paths across fitting, rendering and the host's routing report.
+    const manual = computed(() => edges.value.map(({ r, id }) =>
+      manualWorkspaceRoute(visible.value, r, visibleBounds.value, props.edgeStyles?.get(id)?.waypoints, props.data)))
     const smart = computed(() => {
       if (props.routing !== 'smart' || oversized.value || !props.data.nodes.length) return
       const router = createSmartWorkspaceRouter(visible.value, visibleBounds.value)
-      return { router, lines: edges.value.map(({ r, lane }) => router(r, lane * 12)) }
+      return { router, lines: edges.value.map(({ r, lane }, i) => manual.value[i] ?? router(r, lane * 12)) }
     })
     function getRoutingReport() {
       return smart.value?.lines.map(({ blocked, obstacleIds }, i) =>
         ({ id: edges.value[i].id, blocked, obstacleIds: [...obstacleIds] })) ?? []
     }
     const initial = computed(() => fitFrames(
-      fit(positions.value, props.showEdges && props.data.nodes.some(node => !!node.ports), smart.value?.lines), frames.value))
+      fit(positions.value, props.showEdges && props.data.nodes.some(node => !!node.ports),
+        smart.value?.lines ?? manual.value.filter((line): line is WorkspaceSmartRoute => !!line)), frames.value))
+    const handles = shallowRef<SVGGElement | null>(null)
+    watchPostEffect(cleanup => {
+      if (!handles.value || !props.showEdges || readonlyView.value) return
+      const id = controlled.value ? props.edgeId : selection.value.edgeId
+      const dispose = edgeHandles(handles.value, props.data, visible.value, visibleBounds.value,
+        id, props.edgeStyles, props.onEdgeEdit, props.locale === 'zh-CN')
+      if (dispose) cleanup(dispose)
+    })
     const { camera, view, fit: reset, zoom, focusNode, minimap, getCamera, setCamera } = useWorkspaceNavigation({
       svg, initial, positions, width, height, cancel, enabled: () => props.minimap,
     })
@@ -732,7 +747,7 @@ export const WorkspaceCanvas = defineComponent({
       const lines = edges.value.map(({ r, id, lane }, index) => {
         const near = chosen.has(r.source) || chosen.has(r.target), active = edgeId === id
         if (active || near) { neighbors.add(r.source); neighbors.add(r.target) }
-        const planned = smart.value?.lines[index]
+        const planned = smart.value?.lines[index] ?? manual.value[index]
         const line = planned ?? workspacePortRoute(data, r, bounds, lane * 12, !!router) ??
           (router ? router(r.source, r.target, lane * 12)
             : route(points.get(r.source)!, points.get(r.target)!, lane * (r.source > r.target ? -36 : 36), nodes))
@@ -798,6 +813,7 @@ export const WorkspaceCanvas = defineComponent({
           onPointermove: move, onPointerup: up, onPointercancel: interrupted, onLostpointercapture: interrupted,
           tabindex: props.onMenu ? 0 : undefined, onContextmenu: props.onMenu ? menu : undefined, onKeydown: canvasKey },
         [h('g', backgrounds), h('g', { 'aria-hidden': 'true' }, hits), h('g', lines), h('g', titles), h('g', cards),
+          !readOnly && props.onEdgeEdit && h('g', { ref:handles, class:'ec-waypoints' }),
           ...guides.value.map(guide),
           ...connections.preview(bounds, smart.value?.router),
         ]),

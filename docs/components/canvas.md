@@ -110,7 +110,7 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | `projection` | `WorkspaceFilterResult` | 预览由同一份 `data` 计算的[筛选结果](/guide/filtering.md#独立计算)，期间保留原图位置并暂停编辑和折叠。移除后恢复原视图。 |
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
-| `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度和流动效果。 |
+| `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度、流动效果和[路径控制点](/guide/edge-editing.md)。 |
 | `frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |
 | `readOnly` | `boolean`，默认 `true` | 只读时可以选择、平移和缩放。设为 `false` 后可移动节点。 |
 | `routing` | `curve`、`orthogonal` 或 `smart` | 默认曲线。智能路由提供圆角绕行、命名端口避障和路线报告。 |
@@ -132,6 +132,7 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 | `@select` | `id: string` | 普通点击或用 Enter、空格选中节点。仅使用 `selectedId` 单选时，选中分组框会返回首个可见成员。 |
 | `@selection-change` | `ids: string[]` | 选择分组框时返回可见成员 ID。传入 `selectedIds` 后，单选、多选和改选关系也会通知宿主。 |
 | `@selection-edit` / `onSelectionEdit` | `result: WorkspaceSelectionResult` | 调用实例方法 [editSelection()](/guide/selection.md#自定义工具栏) 后一次收到分组、样式和位置锁的改动。预览或无变化时不触发。 |
+| `@edge-edit` / `onEdgeEdit` | `result: WorkspaceEdgeResult` | 在编辑模式启用控制点。将 `result.data` 和 `result.edgeStyles` 一起写回，参见[连线编辑](/guide/edge-editing.md)。 |
 | `@edge` | `id: string` | 选择关系。 |
 | `@positions` | 坐标 `Map` 或 `null` | 移动后返回全部节点的位置，包括已折叠的后代。自动布局保留隐藏和锁定节点的坐标，无需保留时返回 `null`，可见节点全部锁定时只适应视图。 |
 | `@update:collapsed-ids` | `ids: string[]` | 请求切换分支，返回下一组收起的父节点 ID。React 使用 `onCollapsedChange`。 |

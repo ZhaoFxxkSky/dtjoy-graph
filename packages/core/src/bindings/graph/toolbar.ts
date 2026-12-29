@@ -1,12 +1,14 @@
 import { attachBookmarks } from './bookmarks.js'
 import { attachGraphFilter } from './filter.js'
 import { attachSelectionTools } from './selection.js'
+import { attachEdgeTools } from './edge-tools.js'
 import type { GraphFrame, GraphViewHandle } from './types.js'
 
 export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
   let filter: ReturnType<typeof attachGraphFilter> | undefined
   let bookmarks: ReturnType<typeof attachBookmarks> | undefined
   let selection: ReturnType<typeof attachSelectionTools> | undefined
+  let edges: ReturnType<typeof attachEdgeTools> | undefined
   function sync(frame: GraphFrame) {
     const bar = frame.filterable && root.querySelector<HTMLElement>('.dg-filter')
     if (bar) {
@@ -25,6 +27,15 @@ export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
       selection ??= attachSelectionTools(editor)
       selection.sync(frame)
     }
+    const edgeHost = frame.edgeTools && root.querySelector<HTMLElement>('.dg-edge-tools')
+    if (edges && edges.host !== edgeHost) {
+      edges.dispose()
+      edges = undefined
+    }
+    if (edgeHost) {
+      edges ??= attachEdgeTools(edgeHost)
+      edges.sync(frame)
+    }
     const host = frame.bookmarks && root.querySelector<HTMLElement>('.dg-bookmarks')
     const key = typeof frame.bookmarks === 'object' ? frame.bookmarks?.storageKey : undefined
     if (bookmarks && (bookmarks.host !== host || bookmarks.key !== key)) {
@@ -39,6 +50,7 @@ export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
   return { sync, dispose() {
     filter?.dispose()
     selection?.dispose()
+    edges?.dispose()
     bookmarks?.dispose()
   } }
 }
