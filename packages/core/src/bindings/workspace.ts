@@ -1,6 +1,6 @@
 // Shared SVG and overview bindings. Keep the 3D engine and framework runtimes out of this entry.
 export { arrowStep, attachOverview } from './overview-camera.js'
-export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps } from '../overview-types.js'
+export type { WorkspaceOverviewLOD, WorkspaceOverviewMetrics, WorkspaceOverviewProps } from '../overview-types.js'
 export { pickText } from '@dtjoy-graph/model'
 export { relationId } from '@dtjoy-graph/model'
 export * from '@dtjoy-graph/editor/connections'

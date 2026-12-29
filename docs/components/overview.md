@@ -20,17 +20,13 @@ const { isDark } = useData()
   <OverviewDemo :dark="isDark" />
 </ClientOnly>
 
-点击节点只改变选择。点击画布左下角的适配按钮可返回全图。底部数字来自当前设备实际绘制的结果，关闭连线后绘制条数会变为零。
+开启「精简远景」，普通连线会减至 160 条，支付中心的 10 条关联线仍然高亮。定位后进入近景，视口内的连线全部恢复。点击左下角的适配按钮可返回全图。
 
-:::: details 查看示例源码
-将两个文件放在同一目录，在页面中引入 `OverviewDemo.vue`。示例使用 `searchNodes` 定位第一个匹配结果，数据和初始坐标均由本地代码生成。传入 `dark` 可切换配色。
+::: details 查看示例数据和初始坐标
+Vue 和 React 均可调用 `serviceNetwork(false)` 获取 `data` 和 `positions`。窄屏传入 `true` 可切换为两列。
 
-::: code-group
-<<< ../.vitepress/demos/OverviewDemo.vue [OverviewDemo.vue]
-
-<<< ../.vitepress/demos/sample.ts [sample.ts]
+<<< ../.vitepress/demos/service-network.ts
 :::
-::::
 
 ## 快速接入
 
@@ -44,7 +40,7 @@ const { isDark } = useData()
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/overview'
+import { WorkspaceOverview, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/overview'
 import 'dtjoy-graph/vue/workspace.css'
 
 defineProps<{ data: StrataData }>()
@@ -52,6 +48,7 @@ const selected = ref<string>()
 const target = ref<string>()
 const sequence = ref(0)
 const metrics = shallowRef<WorkspaceOverviewMetrics>()
+const lod: WorkspaceOverviewLOD = { detailZoom: 0.16, maxEdges: 160, maxLabels: 12 }
 
 function locate() {
   target.value = selected.value
@@ -61,35 +58,39 @@ function locate() {
 
 <template>
   <button :disabled="!selected" @click="locate">定位选中节点</button>
-  <WorkspaceOverview :data="data" :selected-id="selected"
+  <WorkspaceOverview :data="data" :selected-id="selected" :lod="lod"
     :focus-id="target" :focus-key="sequence" locale="zh-CN"
     style="height: 440px" @select="selected = $event" @metrics="metrics = $event" />
-  <span>当前可见 {{ metrics?.visibleNodes ?? 0 }} 个节点</span>
+  <span>当前可见 {{ metrics?.visibleNodes ?? 0 }} 个节点，已绘制 {{ metrics?.drawnEdges ?? 0 }} 条线</span>
 </template>
 ```
 
 ```tsx [React]
 import { useState } from 'react'
 import type { StrataData } from 'dtjoy-graph/headless'
-import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/react/overview'
+import { WorkspaceOverview, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics } from 'dtjoy-graph/react/overview'
 import 'dtjoy-graph/react/workspace.css'
+
+const lod: WorkspaceOverviewLOD = { detailZoom: 0.16, maxEdges: 160, maxLabels: 12 }
 
 export function Network({ data }: { data: StrataData }) {
   const [id, select] = useState<string>()
+  const [target, focus] = useState<{ id: string, key: number }>()
   const [metrics, report] = useState<WorkspaceOverviewMetrics>()
+  function locate() {
+    if (id !== undefined) focus(previous => ({ id, key: (previous?.key ?? 0) + 1 }))
+  }
   return <>
+    <button disabled={!id} onClick={locate}>定位选中节点</button>
     <WorkspaceOverview data={data} locale="zh-CN" style={{ height: 440 }}
+      lod={lod} focusId={target?.id} focusKey={target?.key}
       selectedId={id} onSelect={select} onMetrics={report} />
-    <span>当前可见 {metrics?.visibleNodes ?? 0} 个节点</span>
+    <span>当前可见 {metrics?.visibleNodes ?? 0} 个节点，已绘制 {metrics?.drawnEdges ?? 0} 条线</span>
   </>
 }
 ```
 
 :::
-
-### React 接入
-
-React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className` 和 `style` 设置外观，用函数接收选择和指标。两个入口都默认浅色，`onSelect` 接收单个 ID。
 
 继续阅读 [Vue 全图与局部联动](/vue-workspace.zh-CN.md) 或 [React 工作区组件](/workspace.zh-CN.md)。
 
@@ -105,6 +106,7 @@ React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className`
 | `focusKey` | `number` | 改变该值可以再次定位相同的 `focusId`。 |
 | `showLabels` | `boolean`，默认 `true` | 启用标签。缩小时优先显示选中节点，放大后逐步显示其他名称。 |
 | `showEdges` | `boolean`，默认 `true` | 控制连线及其方向箭头。 |
+| `lod` | `WorkspaceOverviewLOD` | 设置[分级渲染](#分级渲染)的缩放阈值、远景连线和标签上限。更新时保留镜头。 |
 | `layerColors` | `readonly string[]` | 按 `data.layers` 顺序循环使用颜色，优先于 `tokens.layerColors`。 |
 | `tokens` | `WorkspaceTokens` | 覆盖背景、网格、强调色等配色，切换时保持镜头。 |
 | `light` | `boolean`，默认 `true` | 设为 `false` 使用暗色外观。 |
@@ -115,6 +117,20 @@ React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className`
 `layout.mode` 支持 `layered`、`grid`、`radial`、`tree`、`force`。`direction` 可选 `LR`、`TB`、`RL` 或 `BT`。用 `gapX` 和 `gapY` 设置横纵中心间距。通过 `root` 指定树根、放射中心或力导向锚点。传入 `previous` 可[保留已有位置](/guide/layout.md)。
 
 大型网络可以提前计算坐标并传入 `positions`。局部更新时替换 Map，保留其他节点原有的位置。需要在后台计算布局时，可使用 [工作区布局 Worker](/workspace-worker.zh-CN.md)。
+
+## 分级渲染
+
+只想加速局部浏览时，保留默认配置即可。组件在大图上自动建立空间索引。平移、缩放和点选会优先检查附近的节点，穿过视口的长边仍会参与计算。全图的默认连线数量保持不变。
+
+当全图连线过密时，可像上例一样传入 `lod`。调整这些选项不会修改源数据、布局坐标或节点命中范围。
+
+| 选项 | 默认值 | 行为 |
+| --- | --- | --- |
+| `detailZoom` | `0.16` | 缩放达到 16% 时进入近景，恢复所有可见连线、普通箭头和标签。设为 `0` 可始终使用近景。 |
+| `maxEdges` | 不限 | 远景按可见普通连线的顺序等距取样。选中节点的关联线另外绘制，设为 `0` 可只看这些线。 |
+| `maxLabels` | `320` | 每帧标签总数上限，包含选中节点。设为 `0` 关闭所有标签。 |
+
+`showEdges` 和 `showLabels` 优先于对应的预算。远景优先保留选中节点名称。未设置 `detailZoom` 时，24 个节点以内的小图缩小后仍可显示普通名称。近景按选中节点、邻接节点、其他节点的顺序尝试下、上、右、左四个位置。空间不足时跳过普通标签，选中标签在密集区域可能压住其他节点。
 
 ## 事件
 
@@ -130,10 +146,15 @@ React 和 Vue 复用同一套全图绘制与镜头控制。React 用 `className`
 | `layoutMs` | 上次准备坐标和场景索引的耗时。平移和缩放时沿用该值。 |
 | `drawMs` | 当前帧 CPU 提交 Canvas 绘制指令的耗时，不含显卡显示时间。 |
 | `visibleNodes` | 与视口相交的节点数。 |
+| `nodeCandidates` / `edgeCandidates` | 空间查询后、精确裁剪和取样前的节点数与关系数。关闭连线时关系候选数为 0。 |
+| `level` | 当前为远景 `overview` 或近景 `detail`。 |
 | `drawnEdges` | 与视口相交且已绘制的关系数，包括穿过视口的长边。 |
+| `drawnLabels` | 经过避让后实际绘制的名称数。 |
 | `zoom` | 每个布局单位对应的 CSS 像素数，例如 `0.5` 对应 50% 缩放。 |
 
 两个耗时字段均以毫秒计。组件会合并同一帧内的连续输入。更新统计面板时复用图数据和坐标，避免在每次 `metrics` 回调中重新创建布局。
+
+索引会增加场景准备时间。若大部分连线跨越多个区域，或所有节点集中在同一位置，候选数量可能接近全图。可在源码仓库运行 `pnpm bench:viewport`，用固定坐标的 1 万和 5 万节点网格对比全图、精简远景、局部平移和点选的成本。
 
 ## 交互与插槽
 

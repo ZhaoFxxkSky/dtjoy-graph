@@ -2,6 +2,15 @@ import type { StrataData } from '@dtjoy-graph/model'
 import type { WorkspaceLayoutOptions, WorkspacePosition } from '@dtjoy-graph/layout/workspace'
 import type { WorkspaceTokens } from './workspace-theme.js'
 
+export interface WorkspaceOverviewLOD {
+  /** Zoom at which ordinary arrows, labels and all visible edges return. Default 0.16. */
+  detailZoom?: number
+  /** Ordinary edges to sample in overview mode. Selected links are extra. Default unlimited. */
+  maxEdges?: number
+  /** Total visible labels, including the selection. Default 320. */
+  maxLabels?: number
+}
+
 export interface WorkspaceOverviewMetrics {
   /** Time spent computing positions and indexing the scene, in milliseconds. */
   layoutMs: number
@@ -9,6 +18,11 @@ export interface WorkspaceOverviewMetrics {
   drawMs: number
   visibleNodes: number
   drawnEdges: number
+  drawnLabels: number
+  level: 'overview' | 'detail'
+  /** Counts after spatial lookup and before exact viewport checks and sampling. */
+  nodeCandidates: number
+  edgeCandidates: number
   /** CSS pixels per layout unit. */
   zoom: number
 }
@@ -35,6 +49,8 @@ export interface WorkspaceOverviewProps {
   showLabels?: boolean
   /** Defaults to true. */
   showEdges?: boolean
+  /** Tune level of detail without changing layout, selection or hit testing. */
+  lod?: WorkspaceOverviewLOD
   onSelect?: (id: string) => void
   /** Called after each painted frame. */
   onMetrics?: (metrics: WorkspaceOverviewMetrics) => void

@@ -17,6 +17,7 @@ pnpm typecheck:packages  # check all workspace packages directly from source, be
 pnpm test            # vitest
 pnpm test:e2e        # Playwright, port 5217 by default
 pnpm bench:10k       # 5 runs, writes artifacts/benchmark-10000.json
+pnpm bench:viewport  # Chromium, fixed 10k and 50k grids, full view, pan and hit tests
 pnpm bench:stream         # 5 cooperative runs, writes artifacts/benchmark-stream-10000.json
 pnpm bench:stream --sync  # 5 synchronous runs, writes artifacts/benchmark-stream-sync-10000.json
 pnpm check:source    # check the public source file list
@@ -65,6 +66,7 @@ git diff --cached --stat
 - `packages/core/src/` contains the engine, worker coordination, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
   - `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.
   - `bindings/overview.ts` exposes the Canvas 2D viewer. Use the independent gesture entry here. Both framework overview entries must work without loading the full workspace or editor.
+    Keep spatial lookup in `overview-index.ts`, exact clipping and level-of-detail decisions in `overview-scene.ts`, and screen-space collision checks in `overview-labels.ts`. Compare counts against a linear scan before comparing timings. See the [viewport benchmark](docs/research/overview-viewport.md).
   - `workspace-selection/` computes changes to frame membership, node styles and position locks. Keep file and editor validation consistent in `workspace-fields.ts`. Both adapters publish changes through `bindings/workspace-selection.ts`.
   - `workspace-edge/` prepares controlled endpoint, waypoint and appearance edits. Both frameworks use `bindings/edge-handles.ts` for SVG interaction and `bindings/graph/edge-tools.ts` for the toolbar panel.
   - `workspace-metrics/` validates and publishes transient node readings. The 2D components subscribe to immutable snapshots. The 3D renderer reads them during paint in `bindings/graph/metric.ts`. Keep transport and history in the host.

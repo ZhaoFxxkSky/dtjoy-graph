@@ -1,5 +1,12 @@
 # dtjoy-graph changelog
 
+## 0.47.0-alpha.0 · local preview
+
+- Index large `WorkspaceOverview` scenes for viewport queries and pointer hits in Vue and React. Preserve crossing links, directed edges and hit-test ties.
+- Add optional `lod.detailZoom`, `lod.maxEdges` and `lod.maxLabels`. Keep all edges by default and preserve selected links when sampling. Labels try four positions around their nodes.
+- Report `level`, `drawnLabels`, `nodeCandidates` and `edgeCandidates` per frame. Consumers that construct `WorkspaceOverviewMetrics` fixtures must supply these new fields.
+- Separate input validation from theme and projection code. Compare full views, pans and hit tests with `pnpm bench:viewport`.
+
 ## 0.46.0-alpha.0 · local preview
 
 - Share per-node colors, layer palettes, edge styles and node activation handlers between the SVG and WebGL views in both framework adapters. Add `extensions.nodes` and `extensions.edges` spatial callbacks for 3D labels, badges, scales, rings and arcs.

@@ -104,9 +104,10 @@ describe('WorkspaceOverview', () => {
       const output = { textContent: '' }
       const controller = attachOverview(canvas as unknown as HTMLCanvasElement, context(), output as HTMLOutputElement)
       const report = vi.fn()
+      const lod = { maxLabels: 8, detailZoom: NaN }
       const sync = (focusKey: number) => controller.update({
         data: structuredClone(data), focusId: 'a', focusKey, layerColors: ['#008899'],
-        positions: new Map(), layout: { mode: 'grid' }, onMetrics: m => report(m),
+        positions: new Map(), layout: { mode: 'grid' }, lod, onMetrics: m => report(m),
       })
       sync(1)
       tick()
@@ -118,9 +119,17 @@ describe('WorkspaceOverview', () => {
       expect(queue.size).toBe(1)
       tick()
       expect(output.textContent).not.toBe(first)
+      const zoomed = output.textContent
+      lod.maxLabels = 0
+      sync(1)
+      tick()
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ drawnLabels: 0 }))
+      expect(output.textContent).toBe(zoomed)
+      sync(1)
+      expect(queue.size).toBe(0)
       sync(2)
       tick()
-      expect(report).toHaveBeenCalledTimes(3)
+      expect(report).toHaveBeenCalledTimes(4)
       controller.fit()
       controller.dispose()
       expect(queue.size).toBe(0)

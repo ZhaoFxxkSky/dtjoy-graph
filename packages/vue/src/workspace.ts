@@ -24,7 +24,7 @@ import { connectionProps, useWorkspaceConnections } from './workspace-connection
 import { useWorkspaceNavigation } from './workspace-minimap.js'
 import { common, enabled, controls } from './workspace-controls.js'
 
-export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
+export { WorkspaceOverview, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
 export type { WorkspaceFocusOptions } from '@dtjoy-graph/core/workspace'
 export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 export type { WorkspaceEdgeRenderProps, WorkspaceEdgeOverlayProps } from '@dtjoy-graph/core/workspace'

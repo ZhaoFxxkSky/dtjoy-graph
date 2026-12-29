@@ -25,7 +25,7 @@ import { BusinessCard, CardText } from './workspace-cards.js'
 import { useWorkspaceMotion } from './workspace-motion.js'
 import { MiniMap } from './workspace-minimap.js'
 
-export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
+export { WorkspaceOverview, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
 export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect

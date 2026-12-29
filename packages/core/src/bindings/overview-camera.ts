@@ -3,6 +3,7 @@ import type { WorkspaceOverviewProps } from '../overview-types.js'
 import { clamp, drawScene, fitScene, focusZoom, makeScene, nearest, sameGeometry, updateNames, type Camera } from './overview-scene.js'
 
 const colors = ['accent','edge','text','active','card','muted','background','border','grid'] as const
+const detailOptions = ['detailZoom', 'maxEdges', 'maxLabels'] as const
 function sameColors(a: WorkspaceOverviewProps, b: WorkspaceOverviewProps) {
   const x = a.tokens, y = b.tokens
   const one = a.layerColors?.length ? a.layerColors : x?.layerColors
@@ -50,7 +51,7 @@ export function attachOverview(canvas: HTMLCanvasElement, ctx: CanvasRenderingCo
   function update(next: WorkspaceOverviewProps) {
     const previous = props
     props = { ...next, tokens: next.tokens && { ...next.tokens, layerColors: next.tokens.layerColors?.slice() },
-      layerColors: next.layerColors?.slice() }
+      layerColors: next.layerColors?.slice(), lod: next.lod && { ...next.lod } }
     if (!previous || !sameGeometry(previous, next)) {
       scene = undefined
       fitPending = focusPending = true
@@ -64,7 +65,8 @@ export function attachOverview(canvas: HTMLCanvasElement, ctx: CanvasRenderingCo
     }
     if (scene && (next.locale !== previous.locale || next.data.nodes !== previous.data.nodes) && updateNames(scene, next)) request()
     if (previous.light !== next.light || previous.selectedId !== next.selectedId || previous.showEdges !== next.showEdges ||
-      previous.showLabels !== next.showLabels || !sameColors(previous, next)) request()
+      previous.showLabels !== next.showLabels || !sameColors(previous, next) ||
+      detailOptions.some(key => !Object.is(previous.lod?.[key], next.lod?.[key]))) request()
   }
   function resize() {
     const { width, height } = canvas.getBoundingClientRect()

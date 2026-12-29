@@ -395,7 +395,7 @@ import {
 export type WorkerModule = typeof import('dtjoy-graph/workspace-worker')
 import {
   WorkspaceCanvas, WorkspaceOverview, type WorkspaceCanvasHandle, type WorkspaceCanvasProps, type WorkspaceNodeRenderProps,
-  type WorkspaceEdgeRenderProps, type WorkspaceTokens, type WorkspaceOverviewProps, type WorkspaceOverviewMetrics,
+  type WorkspaceEdgeRenderProps, type WorkspaceTokens, type WorkspaceOverviewProps, type WorkspaceOverviewMetrics, type WorkspaceOverviewLOD,
 } from 'dtjoy-graph/react/workspace'
 import 'dtjoy-graph/react/workspace.css'
 
@@ -563,9 +563,10 @@ export const badSnapThreshold: WorkspaceCanvasProps = { data, snapThreshold: '6p
 export function overview(graph: StrataData) {
   const positions: ReadonlyMap<string, WorkspacePosition> = layoutWorkspace(graph)
   const metrics = (m: WorkspaceOverviewMetrics): number[] =>
-    [m.layoutMs, m.drawMs, m.visibleNodes, m.drawnEdges, m.zoom]
+    [m.layoutMs, m.drawMs, m.visibleNodes, m.drawnEdges, m.zoom, m.drawnLabels, m.nodeCandidates, m.edgeCandidates]
+  const lod: WorkspaceOverviewLOD = { detailZoom: 0.25, maxEdges: 500, maxLabels: 64 }
   const props: WorkspaceOverviewProps = {
-    data: graph, locale: 'en', light: true, selectedId: 'payments', positions,
+    data: graph, locale: 'en', light: true, selectedId: 'payments', positions, lod,
     focusId: 'billing', focusKey: 2, showLabels: true, showEdges: true, layerColors: ['#0369ad'] as const,
     className: 'network', style: { height: 480 },
     layout: { mode: 'radial', root: 'payments' },

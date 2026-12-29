@@ -401,8 +401,17 @@ if (!filterBytes || !panelBytes) fail('Missing workspace filter modules')
 if (!searchBytes || !focusBytes || !finderBytes) fail('Missing search or focus modules in build report')
 const foldBytes = sourceBytes(['algorithm/workspace-fold'])
 const foldMotionBytes = sourceBytes(['bindings/workspace-fold'])
+// Keep the pre-0.47 camera and scene allowance in the existing workspace limits.
+// Count shared overview growth once, with a separate cap on the complete renderer.
+const overviewModules = ['overview-camera', 'overview-scene', 'overview-index', 'overview-labels']
+const overviewBytes = overviewModules.reduce((total, name) => {
+  const size = sourceBytes(['bindings/' + name])
+  if (!size) fail('Missing overview module ' + name)
+  return total + size
+}, 0)
+const previousOverviewBytes = 11_634
 const sharedCanvasBytes = foldMotionBytes + focusBytes + selectionBindingBytes + handleBytes +
-  nodeActionBytes + gestureBytes + extensionBytes + motionBytes
+  nodeActionBytes + gestureBytes + extensionBytes + motionBytes + Math.max(0, overviewBytes - previousOverviewBytes)
 if (!foldBytes || !foldMotionBytes) fail('Missing containment projection or motion in build report')
 if (!placementBytes) fail('Missing workspace placement in build report')
 if (!smartBytes) fail('Missing smart routing in build report')
@@ -421,6 +430,7 @@ for (const [name, size, limit] of [
   ['Vue motion', vueMotionBytes, 1_024],
   ['Workspace extensions', extensionBytes, 1_536],
   ['Pointer gestures', gestureBytes, 2_048],
+  ['Overview renderer', overviewBytes, 16_384],
   ...OVERVIEWS.map(name => [name, bytesOf(runtime.get(name)), 64 * 1024]),
   ['Shared graph editor', boundEditorBytes, 2_048],
   ['图实例与状态更新', instanceBytes, 3_584],

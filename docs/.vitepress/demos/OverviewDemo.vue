@@ -3,7 +3,8 @@ import { computed, ref, shallowRef } from 'vue'
 import { searchNodes } from 'dtjoy-graph/headless'
 import { WorkspaceOverview, type WorkspaceOverviewMetrics } from 'dtjoy-graph/vue/overview'
 import 'dtjoy-graph/vue/workspace.css'
-import { serviceNetwork, useNarrow } from './sample'
+import { useNarrow } from './sample'
+import { serviceNetwork } from './service-network'
 
 const props = defineProps<{ dark?: boolean }>()
 const { host, narrow } = useNarrow()
@@ -15,6 +16,8 @@ const sequence = ref(0)
 const query = ref('支付中心')
 const edges = ref(true)
 const labels = ref(true)
+const limited = ref(false)
+const lod = computed(() => limited.value ? { detailZoom: 0.16, maxEdges: 160, maxLabels: 12 } : undefined)
 const missing = ref(false)
 const palette = computed(() => props.dark
   ? ['#81afff', '#55d9bd', '#b49bf3', '#f5b359', '#6aceeb', '#f799b4']
@@ -52,11 +55,12 @@ function locate() {
         <button type="button" :aria-pressed="labels" @click="labels = !labels">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4h14v3M10 4v12m-4 0h8" /></svg>标签
         </button>
+        <button type="button" :aria-pressed="limited" @click="limited = !limited">精简远景</button>
       </div>
     </div>
     <WorkspaceOverview
       class="stage" locale="zh-CN" :light="!dark" :data="graph.data"
-      :positions="graph.positions" :layer-colors="palette" :selected-id="selected"
+      :positions="graph.positions" :layer-colors="palette" :selected-id="selected" :lod="lod"
       :focus-id="focus" :focus-key="sequence" :show-edges="edges" :show-labels="labels"
       @select="select" @metrics="metrics = $event"
     />
@@ -67,6 +71,7 @@ function locate() {
       </span>
       <span>视口节点 <b>{{ metrics?.visibleNodes ?? '–' }}</b> / {{ graph.data.nodes.length }}</span>
       <span>绘制连线 <b>{{ metrics?.drawnEdges ?? '–' }}</b></span>
+      <span>{{ metrics?.level === 'detail' ? '近景' : '远景' }}标签 <b>{{ metrics?.drawnLabels ?? '–' }}</b></span>
       <span>本帧 <b>{{ metrics?.drawMs.toFixed(1) ?? '–' }} ms</b></span>
     </div>
   </section>

@@ -3,11 +3,11 @@ import {
   type ComponentPublicInstance, type PropType, type PublicProps,
 } from 'vue'
 import {
-  attachOverview, pickText, workspaceVariables, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps,
+  attachOverview, pickText, workspaceVariables, type WorkspaceOverviewLOD, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps,
 } from '@dtjoy-graph/core/overview'
 import { common, controls } from './workspace-controls.js'
 
-export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps }
+export type { WorkspaceOverviewLOD, WorkspaceOverviewMetrics, WorkspaceOverviewProps }
 
 /** Vue 3 Canvas 2D overview with layout, navigation and per-frame metrics. */
 export const WorkspaceOverview = defineComponent({
@@ -17,6 +17,7 @@ export const WorkspaceOverview = defineComponent({
     layerColors: Array as PropType<readonly string[]>,
     focusId: String,
     focusKey: Number,
+    lod: Object as PropType<WorkspaceOverviewProps['lod']>,
   },
   emits: ['select', 'metrics'],
   setup(props, { emit }) {

@@ -20,7 +20,7 @@ export const missingData: StrataCanvasProps = {}
 
 import {
   WorkspaceCanvas, WorkspaceOverview, workspaceTokens, type WorkspaceCanvasHandle, type WorkspaceCanvasProps, type WorkspaceAlignment,
-  type WorkspaceNodeRenderProps, type WorkspaceOverviewProps, type WorkspaceOverviewMetrics, type WorkspaceTokens,
+  type WorkspaceNodeRenderProps, type WorkspaceOverviewProps, type WorkspaceOverviewMetrics, type WorkspaceOverviewLOD, type WorkspaceTokens,
 } from 'dtjoy-graph/vue/workspace'
 import 'dtjoy-graph/vue/workspace.css'
 
@@ -49,10 +49,11 @@ export function workspace(graph: StrataData) {
     onSelect: selection, onEdge: selection,
     onPositions: next => void next?.get('pay')?.x,
   }
+  const lod: WorkspaceOverviewLOD = { detailZoom: 0.25, maxEdges: 500, maxLabels: 64 }
   const overview: WorkspaceOverviewProps = {
     data: graph, tokens, positions: props.positions, selectedId: props.selectedId,
     focusId: 'pay', focusKey: 1, layout: { mode: 'radial', root: 'pay' }, onSelect: selection,
-    onMetrics: (metrics: WorkspaceOverviewMetrics) => void metrics.drawMs,
+    lod, onMetrics: (metrics: WorkspaceOverviewMetrics) => void [metrics.level, metrics.drawnLabels],
   }
   return [
     h(WorkspaceCanvas, props, {
