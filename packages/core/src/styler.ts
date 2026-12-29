@@ -420,6 +420,8 @@ export class Styler {
       const len = Math.hypot(a.x - b.x, a.z - b.z)
       o.visible = true
       o.dash = false
+      o.dotted = false
+      o.flowPeriod = 0
       o.progress = 1
       o.fromTarget = false
       o.phase = hash(i)

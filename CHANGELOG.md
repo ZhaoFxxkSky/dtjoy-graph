@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.46.0-alpha.0 · local preview
+
+- Share per-node colors, layer palettes, edge styles and node activation handlers between the SVG and WebGL views in both framework adapters. Add `extensions.nodes` and `extensions.edges` spatial callbacks for 3D labels, badges, scales, rings and arcs.
+- Make `GraphCanvasHandle.focusNode` frame the active projection and prepare the other camera. A new focus supersedes pending search camera moves without changing selection.
+- Preserve dotted and dashed edges and three flow speeds in WebGL. Honor canvas and system motion settings, highlight both endpoints of selected edges and clear the selection on a 3D background click.
+
 ## 0.45.0-alpha.0 · local preview
 
 - Add the optional `motion` prop to Vue and React `WorkspaceCanvas` and `GraphCanvas`. Animate changed positions and node or edge membership, control particle flow and set the default 2D/3D transition duration.

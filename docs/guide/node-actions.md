@@ -178,7 +178,7 @@ export function ServiceGraph({ data }: { data: StrataData }) {
 | `edges.get(type).label` | 优先于 `#edge-label` 或 `renderEdgeLabel`。`WorkspaceEdgeRenderProps` 提供 `id`、`relation`、`label`、`width`、`height`、`style`、`near`、`selected` 和 `small`。可用尺寸按原标签计算。 |
 | `onActivate` | 节点和连线都可注册。回调收到 `id`、选择前的 `selected`、`readOnly` 和 `node` 或 `relation`。同步返回 `false` 会阻止本次默认点选。只读时仍能查看详情，修改操作由宿主禁用。 |
 
-配置仅对传入的画布生效。更新时替换对应的 Map 和 `extensions` 对象。工作区文件不保存回调或类型默认值，重新打开时由宿主传入。切换到 3D 后仍使用原图数据与选区，SVG 扩展仅在二维视图绘制。
+配置仅对传入的画布生效。更新时替换对应的 Map 和 `extensions` 对象。工作区文件不保存回调或类型默认值，重新打开时由宿主传入。`GraphCanvas` 切换到 3D 后保留选区、节点颜色、连线样式和节点点选回调。SVG 内容仅在二维绘制。使用 [`spatial` 定义三维样式](/components/graph.md#跨视图样式与定位)。
 
 ## 渲染参数
 

@@ -4,11 +4,14 @@ import { isFatal, DARK, LIGHT } from '@dtjoy-graph/model'
 import { foldWorkspace } from '@dtjoy-graph/algorithm'
 import type { GraphFrame, GraphPhase } from './types.js'
 import { advance, cardCenters, flight } from './flight.js'
+import { spatialAppearance } from './appearance.js'
+import { activateNode } from '../workspace-extensions.js'
 import { paintMetric } from './metric.js'
 
 interface Events {
   phase(phase: GraphPhase): void
   select(id: string): void
+  clear(): void
   closed(view: StrataView): void
   fail(error: unknown): void
 }
@@ -16,13 +19,10 @@ export interface Space {
   update(frame: GraphFrame, restore?: Partial<StrataView>): void
   setCamera(camera: StrataView['camera'] | null): void
   capture(): StrataView
-  focus(id: string): void
+  focus(id: string, duration?: number): boolean
   reset(): void
   dispose(): void
 }
-
-const lightColors = ['#447bda', '#00886f', '#8960d6', '#cc702c']
-const darkColors = ['#84acff', '#4edabf', '#b59cff', '#ffbf82']
 
 // A nested field normally shares its parent's compact label cluster. Give
 // searchable nodes their own positions so the camera can frame them separately.
@@ -32,13 +32,11 @@ function projectBranches(frame: GraphFrame) {
 
 /** Loaded only for the first spatial request. Layout is synchronous for workspace-sized graphs. */
 export function mountSpace(root: HTMLElement, space: HTMLElement, initial: GraphFrame,
-  snapshot: Partial<StrataView> | undefined, events: Events): Space {
+  snapshot: Partial<StrataView> | undefined, events: Events, initialFocus?: string): Space {
   let frame = initial
   let progress = 0
   let endView: StrataView
-  let selected = new Set<string>()
-  let ranks = new Map<string, number>()
-  let route: Set<string> | undefined
+  let appearance: ReturnType<typeof spatialAppearance>
   function expanded() {
     if (!frame.collapsedIds || projectBranches(frame)) return []
     const parents = new Set(frame.data.nodes.flatMap(n => n.parent === undefined ? [] : [n.parent]))
@@ -52,48 +50,30 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     layout: (data, defaults) => frame.spatialLayout?.(data, defaults),
   })
   try {
-    const renderer = engine.use({
+    const { renderer, fit, has } = engine.use({
       name: 'graph-canvas',
       install(ctx) {
         ctx.overlay({
           paint(looks) {
             const model = ctx.model
             if (!model) return
-            const palette = frame.layerColors?.length ? frame.layerColors : frame.light ? lightColors : darkColors
             const small = looks.nodes.length <= 16
             const metrics = frame.metrics?.getSnapshot()
             const now = metrics ? performance.now() : 0
             looks.ground = .6 * progress
             for (const [i, node] of looks.nodes.entries()) {
               const id = model.base.nodes[i].id
-              const focus = selected.has(id)
-              const marked = focus || ranks.has(id)
-              const color = palette[node.layer % palette.length]
-              node.color = color
-              node.alpha = 1
-              node.scale = (small ? 2.3 : 1.45) * (focus ? 1.45 : 1)
-              if (marked) node.ring = { color, alpha: 1 }
-              if (node.label && (small || marked)) {
-                node.label.alpha = 1
-                node.label.size = marked ? 14 : 12
-                node.label.color = marked ? color : ctx.theme.label.primary
-              }
+              appearance.paintNode(node, id, small, ctx.theme.label.primary)
               if (metrics) paintMetric(node,metrics.get(id),frame.light,ctx.reducedMotion,now)
             }
             for (const [i, edge] of looks.edges.entries()) {
               const { s, t } = model.base.edges[i]
               const a = model.base.nodes[s].id, b = model.base.nodes[t].id
-              const marked = model.edgeId[i] === frame.edgeId || (route ? route.has(model.edgeId[i]) : ranks.size
-                ? ranks.has(a) && ranks.get(b) === ranks.get(a)! + 1
-                : selected.has(a) || selected.has(b))
-              edge.colorA = edge.colorB = marked ? palette[1] ?? palette[0] : (frame.light ? '#859ab6' : '#91abc8')
-              edge.width = marked ? 2.6 : 1.4
-              edge.alpha = frame.showEdges === false ? 0 : marked ? 1 : small ? .65 : .35
-              edge.flow = marked && !ctx.reducedMotion ? 1 : 0
+              appearance.paintEdge(edge, model.edgeId[i], a, b, small, ctx.reducedMotion)
             }
           },
         })
-        return ctx.renderer
+        return { renderer: ctx.renderer, fit: ctx.fit, has: (id: string) => !!ctx.model?.index.has(id) }
       },
     })
     const { rig } = renderer
@@ -106,15 +86,22 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
       }
       const issue = engine.setData(data).find(isFatal)
       if (issue || engine.layoutInfo?.error) throw issue ?? engine.layoutInfo?.error
-      engine.setMotion(true)
+      engine.setMotion(frame.motion !== false)
       rig.idleRotate = false
     }
-    function sync() {
-      selected = new Set(frame.edgeId === undefined ? frame.selectedIds.filter(id => frame.data.nodes.some(node => node.id === id)) : [])
-      ranks = new Map(frame.pathIds?.map((id, i) => [id, i]))
-      route = frame.pathRelations && new Set(frame.pathRelations)
-      const id = selected.values().next().value ?? null
+    function syncSelection() {
+      const id = appearance.selected.values().next().value ?? null
       if (engine.selected !== id) engine.select(id)
+    }
+
+    function sync() {
+      appearance = spatialAppearance(frame)
+      syncSelection()
+    }
+    function focus(id: string, duration?: number) {
+      if (!has(id)) return false
+      fit([id], { elevation:.62, margin:2, duration: duration === undefined ? undefined : duration / 1000 })
+      return true
     }
 
     // Capture once, just before drawing. The loop has now measured the real viewport
@@ -129,6 +116,10 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
         if (!project) {
           // The first automatic fit can be queued by the frame loop after setData.
           if (progress === 0) rig.finishFlight()
+          if (initialFocus !== undefined) {
+            focus(initialFocus, 0)
+            initialFocus = undefined
+          }
           endView = engine.view
           // Cancel any in-progress reset without jumping to its destination.
           if (rig.flying) rig.fly({ pos:endView.camera.position, target:endView.camera.target, fov:rig.camera.fov }, 0)
@@ -168,8 +159,9 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     engine.on('select', info => {
       if (info.source !== 'pointer' || renderer.projectFrame) return
       const id = info.node?.id ?? info.pointer?.hit
-      if (id) events.select(id)
-      sync()
+      if (id == null) events.clear()
+      else if (activateNode(frame.extensions, frame.data, id, appearance.selected.has(id), frame.readOnly !== false)) events.select(id)
+      syncSelection()
     })
     return {
       capture: () => renderer.projectFrame && endView ? endView : engine.view,
@@ -178,10 +170,14 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
         else engine.shot('overview', { duration: 0 })
       },
       reset() { if (!renderer.projectFrame) engine.shot('overview') },
-      focus(id) { if (!renderer.projectFrame) engine.fitNodes([id]) },
+      focus: (id, duration) => !renderer.projectFrame && focus(id, duration),
       update(next,restore) {
         const prev = frame
         frame = next
+        if ((prev.motion === false) !== (next.motion === false)) {
+          engine.setMotion(next.motion !== false)
+          rig.idleRotate = false
+        }
         if (prev.light !== next.light) engine.setTheme(next.light ? LIGHT : DARK)
         if (prev.locale !== next.locale) engine.setLocale(next.locale ?? 'en')
         const rebound = prev.data !== next.data || prev.spatialLayout !== next.spatialLayout ||

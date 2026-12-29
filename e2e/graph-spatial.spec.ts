@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test'
+import { openGraph } from './fixtures/open-graph'
+
+for (const framework of ['react', 'vue']) {
+  test(framework + ' transfers focus between renderers and applies one activation policy', async ({page}) => {
+    const shaders: string[] = []
+    page.on('console', message => {
+      if (message.type() === 'error' && /shader|WebGLProgram|uniform/i.test(message.text())) shaders.push(message.text())
+    })
+    const { graph, card, canvas, errors, space, flat } = await openGraph(page, framework + '&spatial', 'workspace-extensions')
+    const root = page.locator('#root')
+    const run = (name: string) => page.getByRole('button', {name:'Run ' + name, exact:true}).click()
+    async function snapshot() {
+      await run('snapshot')
+      return JSON.parse((await root.getAttribute('data-view'))!)
+    }
+    await expect(root).not.toHaveAttribute('data-glyph')
+    await run('b')
+    await expect(root).toHaveAttribute('data-focused', 'true')
+    await space.click()
+    await expect(graph).toHaveAttribute('data-phase', '3d', {timeout:15000})
+    await expect(root).toHaveAttribute('data-glyph', 'Order/#93420f/false/false')
+    const first = await snapshot()
+    await run('b')
+    expect((await snapshot()).camera3d.target).toEqual(first.camera3d.target)
+    await run('missing')
+    await expect(root).toHaveAttribute('data-focused', 'false')
+    expect((await snapshot()).camera3d).toEqual(first.camera3d)
+    await run('a')
+    await expect(root).toHaveAttribute('data-focused', 'true')
+    const second = await snapshot()
+    expect(second.camera3d.target).not.toEqual(first.camera3d.target)
+    expect(second.camera2d.x).toBeCloseTo(-180)
+    expect(second.camera2d.y).toBeCloseTo(-85)
+    await canvas.click()
+    await expect(root).toHaveAttribute('data-events','a/false/false ')
+    expect((await snapshot()).selectedIds).toEqual([])
+    await root.evaluate(el => { el.dataset.allow = 'yes' })
+    await canvas.click()
+    await expect(root).toHaveAttribute('data-glyph','Order/#93420f/true/false')
+    await expect(root).toHaveAttribute('data-arc','call/false/true')
+    await flat.click()
+    await expect(graph).toHaveAttribute('data-phase','2d')
+    await expect(card).toHaveAttribute('aria-pressed', 'true')
+    await expect(card).toHaveAttribute('data-color','#93420f')
+    await graph.locator('.ec-edge').press('Enter')
+    await space.click()
+    await expect(graph).toHaveAttribute('data-phase','3d')
+    await expect(root).toHaveAttribute('data-glyph','Order/#93420f/false/true')
+    await expect(root).toHaveAttribute('data-arc','call/true/false')
+    expect((await snapshot()).edgeId).toBe('call')
+    await canvas.click({position:{x:18, y:75}})
+    await expect(root).toHaveAttribute('data-arc','call/false/false')
+    expect((await snapshot()).edgeId).toBeNull()
+    expect(shaders).toEqual([])
+    expect(errors).toEqual([])
+  })
+}

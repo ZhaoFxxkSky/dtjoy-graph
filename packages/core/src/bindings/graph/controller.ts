@@ -1,9 +1,10 @@
-import { supportsGraph, type GraphEvents, type GraphFrame, type GraphMode, type GraphPhase } from './types.js'
+import { supportsGraph, type GraphEvents, type GraphFrame, type GraphPhase } from './types.js'
 import type { StrataView } from '../../engine/types.js'
 import { relationId } from '@dtjoy-graph/model'
 import type { Space } from './space.js'
 import { attachGraphSearch } from './search.js'
 import { graphToolbar } from './toolbar.js'
+import { graphFocus } from './focus.js'
 import { graphViews } from './views.js'
 import type { WorkspaceLocation } from '@dtjoy-graph/algorithm'
 
@@ -30,14 +31,13 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
   let finder: ReturnType<typeof attachGraphSearch> | undefined
   let original: Partial<StrataView> | undefined
   let result: WorkspaceLocation | undefined
-  const pending = new Set<GraphMode>()
-  let focusFrame = 0
   let latest: GraphFrame
   let phase: GraphPhase = '2d'
   let failed = false
   let ticket = 0
   let snapshot: Partial<StrataView> | undefined
 
+  const focus = graphFocus({ current: () => latest, phase: () => phase, space: () => live, flat: events.focus })
   const views = graphViews({
     current: () => raw,
     phase: () => phase,
@@ -47,6 +47,7 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
       live?.setCamera(camera)
     },
     clearSearch() {
+      focus.cancel()
       clearSearch()
       update(raw)
     },
@@ -61,24 +62,7 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     phase = next
     events.phase(next)
     views.sync()
-    scheduleFocus()
-  }
-  // Wait for the host to commit the expanded branches and for the destination
-  // renderer to be ready. A newer search supersedes any pending focus.
-  function canFocus() {
-    return phase === latest.mode && pending.has(phase) && result &&
-      !result.expandedIds.some(id => latest.collapsedIds?.includes(id))
-  }
-  function scheduleFocus() {
-    if (focusFrame || !canFocus()) return
-    focusFrame = requestAnimationFrame(() => {
-      focusFrame = 0
-      if (!result || !canFocus()) return
-      // Prepare the hidden SVG endpoint before flying back. Each camera only
-      // follows a new search once, so later manual pan and zoom survive switches.
-      if (pending.delete('2d')) events.focus(result.id, phase === '2d' ? 360 : 0)
-      if (phase === '3d' && pending.delete('3d')) live?.focus(result.id)
-    })
+    focus.schedule()
   }
   function choose(plan: WorkspaceLocation) {
     views.cancel()
@@ -91,15 +75,14 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
       return
     }
     result = structuredClone(plan)
-    pending.add('2d')
-    pending.add('3d')
+    focus.locate(result)
     if (!events.request) events.select(plan.id)
     raw.onLocate?.(plan)
     update(raw)
   }
   function clearSearch(notify = !!result) {
     result = undefined
-    pending.clear()
+    focus.clearSearch()
     finder?.reset()
     if (notify) raw.onLocate?.(null)
   }
@@ -124,12 +107,12 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
       if (id !== ticket) return
       const camera = views.openingCamera()
       live = mountSpace(root, space, latest, camera ? { camera } : snapshot, {
-        phase: change, select: events.select, fail,
+        phase: change, select: events.select, clear: () => events.selection([], null), fail,
         closed(view) {
           snapshot = view
           close()
         },
-      })
+      }, focus.takeDestination())
     } catch (cause) {
       if (id === ticket) fail(cause)
     }
@@ -163,6 +146,7 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     }
     latest = frame
     const replaced = prev && (prev.data !== frame.data || prev.spatialLayout !== frame.spatialLayout)
+    focus.reconcile(prev, frame)
     let restore: Partial<StrataView> | undefined
     if (replaced) {
       const previousView = snapshot
@@ -189,17 +173,21 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     } else if (frame.mode === '3d' && !failed) {
       if (phase !== 'loading') void load()
     } else close()
-    scheduleFocus()
+    focus.schedule()
   }
   return {
     update,
+    focusNode(id: string, duration?: number) {
+      const ok = focus.focusNode(id, duration)
+      if (ok) views.cancel()
+      return ok
+    },
     captureView: views.captureView,
     restoreView: views.restoreView,
     reset: () => live?.reset(),
     dispose() {
       views.cancel()
-      if (focusFrame) cancelAnimationFrame(focusFrame)
-      pending.clear()
+      focus.cancel()
       finder?.dispose()
       toolbar.dispose()
       close()

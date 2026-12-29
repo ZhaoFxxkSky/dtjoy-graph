@@ -9,7 +9,7 @@ import GraphDemo from '../.vitepress/demos/GraphDemo.vue'
 
 # 二维与三维 GraphCanvas
 
-拖动「订单服务」，再点 **3D**，观察节点如何从卡片中心移动到各自的图层。点选一个三维节点后回到 **2D**，检查选区和刚才的排版。选「慢放」可以在过渡途中切换方向。
+选中「库存服务」，点 **定位选中节点**，再切到 **3D**。镜头仍然对准库存服务。试着在三维点选另一个节点，定位后回到 **2D**。两种视图保留橙色的订单服务和虚线调用关系。选「慢放」可以在过渡途中切换方向。
 
 <ClientOnly>
   <GraphDemo />
@@ -88,7 +88,89 @@ export function Diagram({ data }: { data: StrataData }) {
 
 二维编辑沿用 [WorkspaceCanvas 的参数和事件](/components/canvas.md#props)。两种视图共享数据、选区和路径，三维点选会通过同一套选择事件返回节点 ID。筛选和分析结果由应用保存，传入筛选后的图和路径即可，[变更影响分析](/examples/analysis.md)展示了完整流程。
 
+## 跨视图样式与定位
+
+`GraphCanvas` 会把图层颜色、节点颜色、连线宽度、线型和流动设置带到 3D。需要单独定义三维外观时，在原有 [`extensions`](/guide/node-actions.md#按类型扩展节点与连线) 上增加 `spatial` 回调。下面的组件使用上方订单数据中的 `service` 节点和 `call` 关系。点按钮只移动镜头，选区保持不变。
+
+::: code-group
+```vue [Vue]
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/vue/graph'
+import type { WorkspaceExtensions } from 'dtjoy-graph/vue/workspace'
+import type { StrataData } from 'dtjoy-graph/headless'
+import 'dtjoy-graph/vue/workspace.css'
+
+defineProps<{ data: StrataData }>()
+const graph = shallowRef<GraphCanvasHandle>()
+const nodeStyles = new Map([['orders', { color: '#b75012' }]])
+const extensions: WorkspaceExtensions = {
+  nodes: new Map([['service', {
+    spatial: ({ name, selected }) => ({
+      label: name, badge: selected ? 'API' : '', scale: 1.15,
+    }),
+  }]]),
+  edges: new Map([['call', {
+    style: { width: 2, pattern: 'dashed' },
+    spatial: ({ highlighted }) => ({ arc: highlighted ? 3 : 1 }),
+  }]]),
+}
+</script>
+
+<template>
+  <button @click="graph?.focusNode('orders', { duration: 360 })">定位订单服务</button>
+  <GraphCanvas ref="graph" :data="data" :extensions="extensions"
+    :node-styles="nodeStyles" light locale="zh-CN" style="height: 420px" />
+</template>
+```
+
+```tsx [React]
+import { useRef } from 'react'
+import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/react/graph'
+import type { WorkspaceExtensions } from 'dtjoy-graph/react/workspace'
+import type { StrataData, WorkspaceView } from 'dtjoy-graph/headless'
+import 'dtjoy-graph/react/workspace.css'
+
+const view: WorkspaceView = {
+  positions: new Map(),
+  nodeStyles: new Map([['orders', { color: '#b75012' }]]),
+}
+const extensions: WorkspaceExtensions = {
+  nodes: new Map([['service', {
+    spatial: ({ name, selected }) => ({
+      label: name, badge: selected ? 'API' : '', scale: 1.15,
+    }),
+  }]]),
+  edges: new Map([['call', {
+    style: { width: 2, pattern: 'dashed' },
+    spatial: ({ highlighted }) => ({ arc: highlighted ? 3 : 1 }),
+  }]]),
+}
+
+export function ServiceDiagram({ data }: { data: StrataData }) {
+  const graph = useRef<GraphCanvasHandle>(null)
+  return <>
+    <button onClick={() => graph.current?.focusNode('orders', { duration: 360 })}>
+      定位订单服务
+    </button>
+    <GraphCanvas handleRef={graph} data={data} extensions={extensions}
+      view={view} light locale="zh-CN" style={{ height: 420 }} />
+  </>
+}
+```
+:::
+
+| 配置 | 三维行为 |
+| --- | --- |
+| `nodes.get(type).spatial` | 接收 `WorkspaceSpatialNodeProps`，可返回 `label`、`badge`、`color`、`ring` 和 `scale`。缩放倍数限制在 0.25 到 4。`highlighted` 表示命中路径或属于选中连线的端点。 |
+| `edges.get(type).spatial` | 接收 `WorkspaceSpatialEdgeProps`，可返回 `color`、`width`、`pattern`、`flow` 和 `arc`。`arc` 为控制点相对直线的高度。`highlighted` 表示路径高亮，未指定路径时表示关联选中节点。 |
+| `nodes.get(type).onActivate` | 两种视图都在点选节点时调用。返回 `false` 可保留原选区。三维点空白处清空选区。连线点选、端口与折点编辑仍在二维完成。 |
+
+回调在更新图或选区时求值，避免在每个渲染帧调用业务代码。优先级从高到低为按 ID 指定的样式、`spatial` 返回值、类型默认样式和主题。为保证两种视图颜色一致，请使用 `#rrggbb`。告警色和选中高亮会额外叠加。SVG 插槽、路径装饰与 HTML 操作栏仅在二维显示。
+
 ## 实例方法
+
+`focusNode(id, { duration })` 使用毫秒，省略时立即定位。二维调用会在下次进入三维时对准该节点一次。三维调用会同步准备二维镜头。定位成功返回 `true`，切换过程中或目标不可见时返回 `false`。目标在折叠分支内时，可先用[搜索定位](/guide/search.md)展开分支。
 
 使用 `editSelection(edit, options?)` 对可见选区预览或提交一批更改。参见[自定义工具栏](/guide/selection.md#自定义工具栏)。
 

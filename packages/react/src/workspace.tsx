@@ -40,6 +40,9 @@ export {
 export type { WorkspaceEdgeRenderProps, WorkspaceEdgeOverlayProps } from '@dtjoy-graph/core/workspace'
 export type WorkspaceExtensions = Extensions<ReactNode>
 export type { WorkspaceMotion, WorkspaceMotionOptions } from '@dtjoy-graph/core/workspace'
+export type {
+  WorkspaceSpatialNodeProps, WorkspaceSpatialNodeStyle, WorkspaceSpatialEdgeProps, WorkspaceSpatialEdgeStyle,
+} from '@dtjoy-graph/core/workspace'
 
 /** Returns SVG children in the local coordinate system of a node's card. */
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNode

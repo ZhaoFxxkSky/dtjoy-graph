@@ -13,6 +13,8 @@
 
 [`WorkspaceMotionOptions`](/guide/layout.md#控制画布动画) 控制节点增删、重排、连线流动和视图切换，在两个框架的 `workspace` 入口均可导入。
 
+`GraphCanvasHandle.focusNode` 支持两个视图。通过 [`spatial` 回调](/components/graph.md#跨视图样式与定位) 设置三维节点和连线外观。
+
 ## 局部画布方法
 
 Vue 通过模板引用获取 `WorkspaceCanvasHandle`，React 使用 `handleRef`。下表中的方法由画布实例提供。自行计算布局时，可从 `headless` 导入对应函数。

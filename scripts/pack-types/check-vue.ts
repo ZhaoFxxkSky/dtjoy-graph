@@ -31,10 +31,14 @@ export function workspace(graph: StrataData) {
     data: graph, tokens, locale: 'zh-CN', selectedId: 'pay', readOnly: false,
     motion: { layout:300, enter:150, exit:120, transition:520, flow:true } satisfies import('dtjoy-graph/vue/workspace').WorkspaceMotionOptions,
     extensions: {
-      nodes: new Map([['service', { render: p => h('text', p.name) }]]),
+      nodes: new Map([['service', {
+        render: p => h('text', p.name),
+        spatial: p => ({ color:p.color, label:p.name, ring:p.highlighted, scale:p.selected ? 2 : 1 }),
+      }]]),
       edges: new Map([['calls', {
         style: { pattern: 'dashed', width: 2 },
         overlay: p => h('path', {d:p.path, 'stroke-width':p.strokeWidth}),
+        spatial: p => ({ arc:p.highlighted ? 2 : 1, width:p.selected ? 4 : 2 }),
         label: p => h('text', p.label),
         onActivate: p => !p.readOnly && p.relation.source !== p.id,
       }]]),

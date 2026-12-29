@@ -30,6 +30,9 @@ export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 export type { WorkspaceEdgeRenderProps, WorkspaceEdgeOverlayProps } from '@dtjoy-graph/core/workspace'
 export type WorkspaceExtensions = Extensions<VNode | VNode[]>
 export type { WorkspaceMotion, WorkspaceMotionOptions } from '@dtjoy-graph/core/workspace'
+export type {
+  WorkspaceSpatialNodeProps, WorkspaceSpatialNodeStyle, WorkspaceSpatialEdgeProps, WorkspaceSpatialEdgeStyle,
+} from '@dtjoy-graph/core/workspace'
 export { workspaceTokens, type WorkspaceTokens } from '@dtjoy-graph/core/workspace'
 export type {
   WorkspaceAlignment, WorkspaceConnectionIssue, WorkspaceConnectionRules, WorkspaceNodePorts, WorkspacePortSelection,

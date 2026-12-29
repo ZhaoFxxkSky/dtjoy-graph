@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.46 | 二维和三维共享节点颜色、连线样式和节点点选回调。`focusNode` 支持跨视图定位。`spatial` 可设置三维标签、角标、缩放和弧高。 | [跨视图样式与定位](/components/graph.md#跨视图样式与定位) |
 | 0.45 | Vue 和 React 新增 `motion`，统一设置节点与连线增删、自动布局和视图切换动画。移动途中可改变目标，保存时读取最终位置。 | [控制画布动画](/guide/layout.md#控制画布动画) · [布局示例](/guide/layout.md) |
 | 0.44 | Vue 和 React 可按类型设置节点内容、连线样式、路径装饰和标签。点击或键盘激活时可以查看详情并保留原选区。 | [节点与连线扩展](/guide/node-actions.md#按类型扩展节点与连线) · [图片导出](/guide/sharing.md) |
 | 0.43 | 共享图实例支持批量编辑、撤销和重做。Vue 和 React 新增独立的全图总览入口。自绘画布可复用平移、双指缩放和点选。 | [共享编辑](/guide/graph-instance.md#批量编辑与撤销) · [按需安装](/guide/packages.md#选择展示、交互或编辑) |

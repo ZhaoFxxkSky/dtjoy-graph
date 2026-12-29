@@ -28,7 +28,8 @@ const vertex = /* glsl */ `
   attribute vec3 iColorB;
   attribute vec4 iStyle;        // 透明度、宽度(px)、虚线、亮度
   attribute vec4 iFlow;         // 进度、从终点算、彗星强度、相位
-  attribute float iArc;
+  attribute vec2 iArc;          // 弧高、流动周期（秒）
+  uniform float uTime;
   uniform vec2 uResolution;
   uniform float uInk;
   varying float vT;
@@ -44,7 +45,7 @@ const vertex = /* glsl */ `
   }
   void main() {
     float t = aT.x;
-    vec3 mid = (iA + iB) * 0.5 + vec3(0.0, iArc, 0.0);
+    vec3 mid = (iA + iB) * 0.5 + vec3(0.0, iArc.x, 0.0);
     vec3 p = bez(t, iA, mid, iB);
     vec3 q = bez(min(t + 0.01, 1.0), iA, mid, iB);
     vec3 q0 = bez(max(t - 0.01, 0.0), iA, mid, iB);
@@ -64,13 +65,13 @@ const vertex = /* glsl */ `
     vColor = mix(iColorA, iColorB, t);
     vStyle = iStyle;
     vStyle.y = wide;
-    vFlow = iFlow;
-    vLen = distance(iA, iB) + abs(iArc);
+    float period = iArc.y > 0.0 ? iArc.y : 6.0 + fract(iFlow.w * 7.3) * 5.0;
+    vFlow = vec4(iFlow.xyz, fract(uTime / period + iFlow.w) * 3.0 - 1.0);
+    vLen = distance(iA, iB) + abs(iArc.x);
     vDepth = cp.w;
   }`
 
 const fragment = /* glsl */ `
-  uniform float uTime;
   uniform float uFogNear;
   uniform float uFogFar;
   uniform float uInk;
@@ -85,7 +86,7 @@ const fragment = /* glsl */ `
     float prog = vFlow.x;
     float t = vFlow.y > 0.5 ? 1.0 - vT : vT;
     if (t > prog) discard;
-    if (vStyle.z > 0.5 && fract(vT * vLen / 0.7) > 0.55) discard;
+    if (vStyle.z > 0.5 && fract(vT * vLen * vStyle.z / 0.7) > (vStyle.z > 1.5 ? 0.24 : 0.55)) discard;
     // 芯占 width / (width + 1)，外面半个像素过渡到 0：细线就是细线，不会被过渡带撑粗
     float core = vStyle.y / (vStyle.y + 1.0);
     float edge = 1.0 - smoothstep(core, 1.0, abs(vSide));
@@ -98,9 +99,7 @@ const fragment = /* glsl */ `
       // 混合在线性空间里做：浅底上的深线按同样的透明度会淡得多，按显示的伽马校回去（抗锯齿的边也一起）
       float al = 1.0 - pow(1.0 - clamp(vStyle.x * min(vStyle.w, 1.0), 0.0, 1.0) * edge, 2.6);
       if (vFlow.z > 0.0) {
-        float period = 6.0 + fract(vFlow.w * 7.3) * 5.0;
-        float head = fract(uTime / period + vFlow.w) * 3.0 - 1.0;
-        float d = vT - head;
+        float d = vT - vFlow.w;
         float k = d > 0.0 ? exp(-d * d / 0.0006) : exp(d / 0.09) * 0.75;
         k = clamp(k * vFlow.z, 0.0, 1.0);
         ink = mix(ink, vColor * 0.5, k);
@@ -117,9 +116,7 @@ const fragment = /* glsl */ `
     }
     // 彗星：大部分时间不在边上，所以是“偶尔滑过一颗”；头亮、尾巴拖在后面
     if (vFlow.z > 0.0) {
-      float period = 6.0 + fract(vFlow.w * 7.3) * 5.0;
-      float head = fract(uTime / period + vFlow.w) * 3.0 - 1.0;
-      float d = vT - head;
+      float d = vT - vFlow.w;
       float k = d > 0.0 ? exp(-d * d / 0.0006) : exp(d / 0.09) * 0.75;
       k *= vFlow.z;
       c += mix(vColor, vec3(1.0), 0.55) * k * 2.4;
@@ -201,7 +198,7 @@ export class Edges {
     this.cb = mk(3)
     this.style = mk(4)
     this.flow = mk(4)
-    this.arc = mk(1)
+    this.arc = mk(2)
     this.geo.setAttribute('iA', this.a)
     this.geo.setAttribute('iB', this.b)
     this.geo.setAttribute('iColorA', this.ca)
@@ -234,9 +231,9 @@ export class Edges {
       const cb = rgb(l.colorB)
       this.ca.setXYZ(k, ca[0], ca[1], ca[2])
       this.cb.setXYZ(k, cb[0], cb[1], cb[2])
-      this.style.setXYZW(k, l.alpha, l.width, l.dash ? 1 : 0, l.intensity)
+      this.style.setXYZW(k, l.alpha, l.width, l.dash ? (l.dotted ? 2 : 1) : 0, l.intensity)
       this.flow.setXYZW(k, l.progress, l.fromTarget ? 1 : 0, reducedMotion ? 0 : l.flow, l.phase)
-      this.arc.setX(k, l.arc)
+      this.arc.setXY(k, l.arc, l.flowPeriod ?? 0)
       k++
     }
     this.geo.instanceCount = k

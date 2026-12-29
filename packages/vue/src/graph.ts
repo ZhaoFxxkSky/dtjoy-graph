@@ -45,6 +45,8 @@ export const GraphCanvas = defineComponent({
     metrics: Object as PropType<WorkspaceCanvasProps['metrics']>,
     edgeTools: Boolean,
     edgeStyles: Object as PropType<WorkspaceCanvasProps['edgeStyles']>,
+    nodeStyles: Object as PropType<WorkspaceCanvasProps['nodeStyles']>,
+    extensions: Object as PropType<WorkspaceCanvasProps['extensions']>,
     connectionRules: Object as PropType<WorkspaceCanvasProps['connectionRules']>,
     onEdgeEdit: Function as PropType<WorkspaceCanvasProps['onEdgeEdit']>,
     frames: Object as PropType<WorkspaceCanvasProps['frames']>,
@@ -113,7 +115,8 @@ export const GraphCanvas = defineComponent({
           ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
         filterable:props.filterable, filter:filter.value, onFilterChange: next => binding.value.request({filter:next}),
         bookmarks:props.bookmarks, collapsedIds:binding.value.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
-        light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
+        light: props.light, locale: props.locale, tokens: props.tokens, motion: props.motion,
+        readOnly: props.readOnly || !!filter.value, extensions: props.extensions, nodeStyles: props.nodeStyles,
         transition: workspaceTransition(props.motion, props.transition), pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
     }
@@ -155,7 +158,7 @@ export const GraphCanvas = defineComponent({
       getRoutingReport: () => canvas.value!.getRoutingReport(),
       fit: () => canvas.value!.fit(),
       zoom: factor => canvas.value!.zoom(factor),
-      focusNode: (id,options) => canvas.value!.focusNode(id,options),
+      focusNode: (id,options) => controller?.focusNode(id, options?.duration) ?? canvas.value!.focusNode(id,options),
       align: (command, anchor) => canvas.value!.align(command, anchor),
       resolveOverlaps: options => canvas.value!.resolveOverlaps(options),
     } satisfies GraphCanvasHandle)
@@ -179,6 +182,7 @@ export const GraphCanvas = defineComponent({
           ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
           motion: phase.value === '2d' ? props.motion : false,
+          extensions: props.extensions, nodeStyles: props.nodeStyles,
           edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':binding.value.onCollapse,
           selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId, collapsedIds:binding.value.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,

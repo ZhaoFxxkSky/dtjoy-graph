@@ -3,7 +3,10 @@ import type { StrataData } from '../../types.js'
 import type { WorkspaceFilter, WorkspaceLocation } from '@dtjoy-graph/algorithm'
 import type { GraphViewSnapshot, WorkspaceCamera } from '@dtjoy-graph/interaction'
 import type { WorkspaceSelectionHandle, WorkspaceSelectionState } from '../../workspace-selection/types.js'
-import type { WorkspaceEdgeStyle } from '../../workspace.js'
+import type { WorkspaceEdgeStyle, WorkspaceNodeStyle } from '../../workspace.js'
+import type { WorkspaceExtensions } from '../workspace-extensions.js'
+import type { WorkspaceMotion } from '../workspace-motion.js'
+import type { WorkspaceTheme, WorkspaceTokens } from '../../workspace-theme.js'
 import type { WorkspaceEdgeResult } from '../../workspace-edge/edit.js'
 import type { WorkspaceConnectionRules } from '@dtjoy-graph/editor/connections'
 import type { WorkspaceMetricStore } from '../../workspace-metrics/store.js'
@@ -59,6 +62,12 @@ export interface GraphOptions {
 }
 
 export interface GraphFrame extends GraphOptions {
+  nodeStyles?: ReadonlyMap<string, WorkspaceNodeStyle>
+  extensions?: WorkspaceExtensions<unknown>
+  motion?: WorkspaceMotion
+  readOnly?: boolean
+  theme?: WorkspaceTheme
+  tokens?: WorkspaceTokens
   metrics?: WorkspaceMetricStore
   edgeStyles?: ReadonlyMap<string, WorkspaceEdgeStyle>
   connectionRules?: WorkspaceConnectionRules

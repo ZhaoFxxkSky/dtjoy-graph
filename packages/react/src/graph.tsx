@@ -34,6 +34,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
     canvas.current = value
     const handle: GraphCanvasHandle | null = value && {
       ...value,
+      focusNode: (id, options) => controller.current?.focusNode(id, options?.duration) ?? value.focusNode(id, options),
       editSelection: (edit, options) => root.current?.dataset.phase === '2d' ? value.editSelection(edit, options) : null,
       captureView: () => controller.current?.captureView() ?? null,
       restoreView: view => controller.current?.restoreView(view) ?? Promise.resolve(false),
@@ -95,13 +96,15 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
   useEffect(() => {
     controller.current?.update({
       mode: requested, data, source, selectedIds, edgeId, light: props.light ?? false,
+      extensions: props.extensions, nodeStyles: props.view?.nodeStyles, motion: props.motion,
+      readOnly: props.readOnly !== false || !!filter, theme: props.view?.theme, tokens: props.tokens,
       selectionTools, frames: props.view?.frames, metrics: props.metrics,
       edgeTools, edgeStyles: props.view?.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit,
       editSelection: editable && props.onSelectionEdit
         ? (edit, options) => canvas.current?.editSelection(edit, options) ?? null : undefined,
       filterable, filter, onFilterChange: next => request({filter:next}),
       bookmarks, collapsedIds, search, onLocate,
-      locale: props.locale, layerColors: props.tokens?.layerColors, transition: workspaceTransition(props.motion, transition), pathIds, spatialLayout,
+      locale: props.locale, transition: workspaceTransition(props.motion, transition), pathIds, spatialLayout,
     })
   })
 

@@ -10,6 +10,35 @@ interface Activation {
   readOnly: boolean
 }
 
+export interface WorkspaceSpatialNodeProps extends Activation {
+  node: NodeSpec
+  name: string
+  /** Resolved layer or node color. */
+  color: string
+  /** On the active path or an endpoint of the selected relation. */
+  highlighted: boolean
+}
+
+/** Declarative WebGL appearance. Scale multiplies the normal glyph size. */
+export interface WorkspaceSpatialNodeStyle {
+  color?: string
+  scale?: number
+  label?: string
+  badge?: string
+  ring?: boolean
+}
+
+export interface WorkspaceSpatialEdgeProps extends Activation {
+  relation: RelationSpec
+  /** On the active path or adjacent to a selected node. */
+  highlighted: boolean
+}
+
+export interface WorkspaceSpatialEdgeStyle extends Omit<WorkspaceEdgeStyle, 'waypoints'> {
+  /** Height of the control point above the straight segment in world units. */
+  arc?: number
+}
+
 /** Label origin is its routed center. Sizes are in canvas units, before zoom. */
 export interface WorkspaceEdgeRenderProps {
   relation: RelationSpec
@@ -36,6 +65,8 @@ export interface WorkspaceEdgeOverlayProps extends Omit<WorkspaceEdgeRenderProps
 export interface WorkspaceNodeExtension<T> {
   /** Takes precedence over nodeRenderers and the generic card renderer. */
   render?: (props: WorkspaceNodeRenderProps) => T
+  /** Resolve a 3D glyph when the GraphCanvas projection changes. */
+  spatial?: (props: WorkspaceSpatialNodeProps) => WorkspaceSpatialNodeStyle | undefined
   /** Return false to suppress the built-in selection for this activation. */
   onActivate?: (event: Activation & { node: NodeSpec }) => boolean | void
 }
@@ -43,6 +74,8 @@ export interface WorkspaceNodeExtension<T> {
 export interface WorkspaceEdgeExtension<T> {
   /** Type defaults. Explicit per-edge fields win. Routing stays with the workspace. */
   style?: Omit<WorkspaceEdgeStyle, 'waypoints'>
+  /** Resolve a 3D line without importing a rendering engine in the host. */
+  spatial?: (props: WorkspaceSpatialEdgeProps) => WorkspaceSpatialEdgeStyle | undefined
   /** Decorative SVG, rendered over the stroke without intercepting pointer events. */
   overlay?: (props: WorkspaceEdgeOverlayProps) => T
   /** SVG children replacing the label background and text. */
@@ -73,6 +106,11 @@ export function activateEdge(extensions: WorkspaceExtensions<unknown> | undefine
 
 type EdgeInput = Omit<WorkspaceEdgeOverlayProps, 'strokeWidth'>
 
+/** Visible traversal time in seconds, shared by SVG and WebGL. */
+export function workspaceFlowDuration(flow: WorkspaceEdgeStyle['flow']) {
+  return flow === 'slow' ? 3.8 : flow === 'normal' ? 2.3 : flow === 'fast' ? 1.2 : 0
+}
+
 /** Keep the same paint precedence and extension context across both SVG adapters. */
 export function workspaceEdge<T>(extensions: WorkspaceExtensions<T> | undefined, input: EdgeInput,
   defaultWidth: number, fallback?: (props: WorkspaceEdgeRenderProps) => T) {
@@ -80,7 +118,7 @@ export function workspaceEdge<T>(extensions: WorkspaceExtensions<T> | undefined,
   const entry = relation.type === undefined ? undefined : extensions?.edges?.get(relation.type)
   const style = entry?.style ? { ...entry.style, ...input.style } : input.style
   const { width = defaultWidth, pattern = 'solid', flow } = style ?? {}
-  const duration = flow === 'slow' ? 3.8 : flow === 'normal' ? 2.3 : flow === 'fast' ? 1.2 : 0
+  const duration = workspaceFlowDuration(flow)
   const dash = pattern === 'dotted' ? '0.1 ' + (width + 4) : pattern === 'dashed' ? (6 + width) + ' ' + (3 + width) : undefined
   const render = entry?.label ?? fallback
   return {

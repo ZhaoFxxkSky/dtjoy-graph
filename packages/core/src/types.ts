@@ -124,6 +124,8 @@ export interface EdgeLook {
   /** Screen pixels. */
   width: number
   dash: boolean
+  /** Use short, closely spaced marks for a dashed line. */
+  dotted?: boolean
   /** Drawn fraction from end a, 0..1 (grow / retract animation). */
   progress: number
   /** `progress` counts from end b. */
@@ -132,6 +134,8 @@ export interface EdgeLook {
   flow: number
   /** Comet phase 0..1, for staggering. */
   phase: number
+  /** Seconds per full comet cycle, including its off-screen interval. Zero uses the automatic cadence. */
+  flowPeriod?: number
   /** Brightness factor; above 1 glows. */
   intensity: number
 }

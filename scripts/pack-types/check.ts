@@ -526,10 +526,14 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
     data: graph, view, locale: 'zh-CN', readOnly: true, selectedIds: ['payments'] as const,
     motion: { layout:300, enter:150, exit:120, transition:520, flow:true } satisfies import('dtjoy-graph/react/workspace').WorkspaceMotionOptions,
     extensions: {
-      nodes: new Map([['service', { render: p => createElement('text', null, p.name) }]]),
+      nodes: new Map([['service', {
+        render: p => createElement('text', null, p.name),
+        spatial: p => ({ color:p.color, label:p.name, ring:p.highlighted, scale:p.selected ? 2 : 1 }),
+      }]]),
       edges: new Map([['calls', {
         style: { pattern: 'dashed', width: 2 },
         overlay: p => createElement('path', {d:p.path, strokeWidth:p.strokeWidth}),
+        spatial: p => ({ arc:p.highlighted ? 2 : 1, width:p.selected ? 4 : 2 }),
         label: p => createElement('text', null, p.label),
         onActivate: p => !p.readOnly && p.relation.source !== p.id,
       }]]),

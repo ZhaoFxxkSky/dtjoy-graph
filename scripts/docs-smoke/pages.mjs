@@ -64,12 +64,21 @@ export async function graph(page) {
   await demo.getByRole('combobox').selectOption('1800')
   await demo.locator('[data-node-id="stock"]').click()
   await expect(demo.locator('.settings b')).toHaveText('库存服务')
-  await switchScene(demo)
+  const focus = demo.getByRole('button', {name:'定位选中节点'})
+  await expect(focus).toBeEnabled()
+  await expect(demo.locator('.ec-edge[data-edge-id="reserve"]')).toHaveAttribute('data-pattern','dashed')
+  await switchScene(demo, () => focus.click())
   await expect(demo.locator('.ec-node[data-path]')).toHaveCount(4)
   await expect(demo.locator('.settings b')).toHaveText('库存服务')
-  const code = page.locator('.vp-code-group').filter({hasText:'dtjoy-graph/react/graph'})
+  const code = page.locator('.vp-code-group').first()
   await code.getByText('React', {exact:true}).click()
   await expect(code.locator('pre:visible')).toContainText('onModeChange')
+  const spatial = page.locator('.vp-code-group').nth(1)
+  for (const framework of ['Vue', 'React']) {
+    await spatial.getByText(framework, {exact:true}).click()
+    await expect(spatial.locator('pre:visible')).toContainText('spatial:')
+    await expect(spatial.locator('pre:visible')).toContainText('focusNode')
+  }
 }
 
 export async function switchScene(demo, in3D) {

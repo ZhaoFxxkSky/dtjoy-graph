@@ -386,6 +386,10 @@ if (!boundEditorBytes) fail('Missing bound graph editor')
 const instanceBytes = sourceBytes(['interaction/graph-instance/index','interaction/graph-instance/state'])
 const bindingBytes = sourceBytes(['bindings/graph/state'])
 if (!instanceBytes || !bindingBytes) fail('Missing graph instance or shared bindings')
+const graphFocusBytes = sourceBytes(['bindings/graph/focus'])
+if (!graphFocusBytes) fail('Missing graph focus coordinator')
+const appearanceBytes = sourceBytes(['bindings/graph/appearance'])
+if (!appearanceBytes) fail('Missing spatial appearance module')
 const spatialMetricBytes = sourceBytes(['bindings/graph/metric'])
 if (!metricBytes || !spatialMetricBytes) fail('Missing live metric modules')
 if (!nodeActionBytes) fail('Missing shared workspace node actions')
@@ -422,6 +426,8 @@ for (const [name, size, limit] of [
   ['图实例与状态更新', instanceBytes, 3_584],
   ['画布状态与事件适配', bindingBytes, 2_048],
   ['实时指标与卡片', metricBytes, 3_072],
+  ['Graph focus', graphFocusBytes, 1_536],
+  ['Spatial appearance', appearanceBytes, 3_072],
   ['3D 实时读数与告警', spatialMetricBytes, 896],
   ['连线编辑与手动路径', edgeEditBytes, 3_584],
   ['连线面板与共享表单', edgePanelBytes, 6_144],
@@ -447,7 +453,7 @@ for (const [name, size, limit] of [
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes, WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - bindingBytes, GRAPH_ADAPTER_BYTES],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes, GRAPH_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes, VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
@@ -511,7 +517,7 @@ for (const f of dts) {
 
 // 4c. 公开入口的声明里没有汉字（注释也算：编辑器悬停显示的就是注释）。dtjoy-graph/internals 和只在内部用的文件不查
 const PUBLIC_DTS = [
-  ...GRAPH_ENTRIES, 'bindings/graph', 'bindings/graph/types', 'interaction/graph-view/camera', 'interaction/graph-view/snapshot',
+  ...GRAPH_ENTRIES, 'bindings/graph', 'bindings/graph/types', 'bindings/graph/appearance', 'bindings/graph/focus', 'interaction/graph-view/camera', 'interaction/graph-view/snapshot',
   'bindings/workspace-selection', 'workspace-selection/index', 'workspace-selection/types', 'workspace-selection/frames',
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',

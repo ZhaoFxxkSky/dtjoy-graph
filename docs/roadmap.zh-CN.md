@@ -1,6 +1,6 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.45.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.46.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
@@ -8,6 +8,7 @@ dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护�
 
 ## 预览进度
 
+- 0.46 增加[跨视图样式与定位](components/graph.md#跨视图样式与定位)。Vue 与 React 的 `GraphCanvas` 在二维、三维之间传递镜头目标与选区，支持三维节点和连线样式回调。
 - 0.45 提供[统一动画设置](guide/layout.md#控制画布动画)。节点和连线支持入场与退出，重排可在移动中改变目标。拖动、系统减少动态效果和 3D 切换都会中止当前二维过渡。
 - 0.44 提供[按类型扩展节点与连线](guide/node-actions.md#按类型扩展节点与连线)的接口。两套二维画布共用样式优先级和点选拦截逻辑，图片导出支持自定义 SVG 标签与装饰。
 - 0.43 拆出[交互与编辑包](guide/packages.md#选择展示、交互或编辑)。独立总览复用手势，跳过编辑器。通过 [bindGraphEditor](guide/graph-instance.md#批量编辑与撤销) 将批量数据变更与选区同步给多个画布。

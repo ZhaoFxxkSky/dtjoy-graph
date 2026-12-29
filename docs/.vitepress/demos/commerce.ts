@@ -10,9 +10,9 @@ export const commerce: StrataData = {
   nodes: [
     { id:'shop', layer:'app', label:'商城前台' },
     { id:'admin', layer:'app', label:'商家后台' },
-    { id:'orders', layer:'api', label:'订单服务', attrs:{ owner:'交易组', timeout:1, retries:0 } },
-    { id:'stock', layer:'api', label:'库存服务' },
-    { id:'price', layer:'api', label:'计价服务' },
+    { id:'orders', layer:'api', type:'service', label:'订单服务', attrs:{ owner:'交易组', timeout:1, retries:0 } },
+    { id:'stock', layer:'api', type:'service', label:'库存服务' },
+    { id:'price', layer:'api', type:'service', label:'计价服务' },
     { id:'items', layer:'db', label:'库存表' },
     { id:'rates', layer:'db', label:'价格表' },
   ],

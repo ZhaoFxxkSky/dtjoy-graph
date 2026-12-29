@@ -223,6 +223,7 @@ e2e/fixtures/react.tsx
 e2e/fixtures/workspace-extensions.tsx
 e2e/fixtures/workspace-motion.tsx
 e2e/graph-instance.spec.ts
+e2e/graph-spatial.spec.ts
 e2e/graph.spec.ts
 e2e/impact-files.spec.ts
 e2e/impact-groups.spec.ts
@@ -342,12 +343,14 @@ packages/core/package.json
 packages/core/src/audit/index.ts
 packages/core/src/bindings/edge-handles.ts
 packages/core/src/bindings/graph.ts
+packages/core/src/bindings/graph/appearance.ts
 packages/core/src/bindings/graph/bookmarks.ts
 packages/core/src/bindings/graph/controller.ts
 packages/core/src/bindings/graph/edge-tools.ts
 packages/core/src/bindings/graph/fields.ts
 packages/core/src/bindings/graph/filter.ts
 packages/core/src/bindings/graph/flight.ts
+packages/core/src/bindings/graph/focus.ts
 packages/core/src/bindings/graph/metric.ts
 packages/core/src/bindings/graph/popover.ts
 packages/core/src/bindings/graph/search.ts
@@ -613,6 +616,7 @@ tests/explorer-data.test.ts
 tests/fixtures/small.ts
 tests/gestures.test.ts
 tests/graph-instance.test.ts
+tests/graph-spatial.test.ts
 tests/graph-view.test.ts
 tests/graph.test.tsx
 tests/group-collapse.test.ts
