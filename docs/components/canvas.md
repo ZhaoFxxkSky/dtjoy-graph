@@ -218,6 +218,10 @@ Vue 传入 `:locked-ids="['pay']"`，React 传入 `lockedIds={['pay']}` 或设�
 
 `WorkspaceCanvasHandle` 还提供 `getPositions()` 获取当前可见节点的位置副本，`fit()` 重新适应画布并保留手动位置。参见 [Vue 模板引用和坐标合并](/vue-workspace.zh-CN.md)及[不同高度卡片的对齐计算](/workspace-align.zh-CN.md)。
 
+### 定位节点
+
+Vue 模板引用和 React 的 `handleRef` 都可以调用 `focusNode(id, { duration: 360 })`，将可见卡片平滑移动到画布中央。时长单位为毫秒，省略时立即居中。节点缺失或已折叠时返回 `false`，视图保持原位。需要自动展开和路径高亮时，参见[搜索与定位](/guide/search.md)。
+
 ### 整理重叠节点
 
 在[整理练习](/playground.md?panel=overlap)中对比全图和仅选中的结果。Vue 模板引用和 React 的 `handleRef` 都提供 `resolveOverlaps(options?)`，按当前可见卡片的矩形计算。边缘相接不算重叠，连线、标签和分组框不参与检测。

@@ -551,6 +551,11 @@ try {
     assert.deepEqual(groupImpact(grouped, report, 'zone')[0].hits, ['a'])
     assert.deepEqual(compareImpact({root:'b', hits:[], truncated:false}, report).added, ['a'])
     assert.equal(searchNodes(data, {query:'A'}).hits[0].id, 'a')
+    const nested = {...data, nodes:[data.nodes[0],{...data.nodes[1],parent:'a',label:'Refund'}]}
+    const hit = searchNodes(nested,{query:'rfnd',fuzzy:true}).hits[0]
+    const location = headless.locateWorkspaceNode(nested,hit.id,{from:'a',collapsedIds:['a']})
+    assert.deepEqual(location.expandedIds,['a'])
+    assert.deepEqual(location.path.nodes,['a','b'])
     const portable = createImpactReport(data, {root:'b',direction:'incoming',types:['reads']}, 'fixture', 'a')
     assert.deepEqual(readImpactReport(JSON.parse(JSON.stringify(portable)), data, 'fixture').result, report)
     const { resolved, issues } = resolve(data)

@@ -130,6 +130,7 @@ export function Topology({ data }: { data: StrataData }) {
 
 - 连线依次读取 `routing` 属性、`view.routing` 和缺省值 `curve`。使用 `orthogonal` 会尽量绕开其他卡片。`smart` 还支持命名端口绕行和圆角路径，可通过 `handleRef` 调用 `getRoutingReport()` 查看受阻路线。重叠或封闭导致无路可走时，回退折线有 `data-blocked="true"` 标记。连线之间仍可能交叉，标签也可能重叠。详见[正交与智能避障](workspace-routing.zh-CN.md)。
 - 智能吸附默认关闭。开启后按屏幕像素计算，默认阈值为 6，拖动时按住 Alt 可暂时关闭。参考线不写入工作区。详见[对齐与分布](workspace-align.zh-CN.md)。
+- `handleRef.current?.focusNode(id, { duration: 360 })` 将可见节点移到画布中心，时长单位为毫秒。省略时长或启用减少动态效果时立即居中。找不到可见节点时返回 `false`。
 - `handleRef` 暴露 `align(command, anchorId?: string)`、`nudge(dx, dy)`、`resolveOverlaps(options?)`、`getPositions()` 和 `fit()`。前两项无法移动时返回 `false`。受控视图要把 `onPositions` 回传的可见坐标合并到新的 Map，重置时只删除可见条目。
 - 对齐默认以选区为基准。调用 `tools.current?.align('top', 'pay')` 可保持 `pay` 原位，按各卡片的实际高度对齐顶边。若指定的基准节点不可见或未选中，对齐返回 `false`。等距分布忽略 `anchorId`，始终保持首尾卡片的位置。
 - 若要保存连线选择，写入 `view.routing`。旧文件缺省时仍使用曲线。旧版程序重新保存可能丢弃新字段。

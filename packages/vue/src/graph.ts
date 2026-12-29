@@ -7,7 +7,7 @@ import {
 } from '@dtjoy-graph/core/graph'
 import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceNodeRenderProps } from './workspace.js'
 
-export type { GraphMode, GraphTransition, GraphPhase } from '@dtjoy-graph/core/graph'
+export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation } from '@dtjoy-graph/core/graph'
 export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
   'onUpdate:mode'?: (mode: GraphMode) => void
 }
@@ -26,13 +26,15 @@ export const GraphCanvas = defineComponent({
     selectedId: String,
     selectedIds: Array as PropType<readonly string[]>,
     collapsedIds: Array as PropType<readonly string[]>,
+    'onUpdate:collapsedIds': Function as PropType<(ids:string[]) => void>,
+    search: [Boolean,Object] as PropType<GraphOptions['search']>,
     edgeId: String,
     light: { type: Boolean, default: true },
     showEdges: { type: Boolean, default: true },
     locale: String as PropType<WorkspaceCanvasProps['locale']>,
     tokens: Object as PropType<WorkspaceCanvasProps['tokens']>,
   },
-  emits: ['update:mode', 'select', 'selectionChange', 'edge', 'graphError'],
+  emits: ['update:mode', 'select', 'selectionChange', 'edge', 'graphError', 'locate'],
   setup(props, { attrs, emit, expose, slots }) {
     const root = shallowRef<HTMLElement>()
     const space = shallowRef<HTMLElement>()
@@ -66,7 +68,7 @@ export const GraphCanvas = defineComponent({
     function update() {
       controller?.update({
         mode: wanted.value, data: props.data, selectedIds: ids.value, edgeId: edgeId.value,
-        collapsedIds:props.collapsedIds,
+        collapsedIds:props.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
         light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
         transition: props.transition, pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
@@ -74,6 +76,12 @@ export const GraphCanvas = defineComponent({
     function mount() {
       if (controller) return
       controller = attachGraph(root.value!, space.value!, {
+        focus: (id,duration) => canvas.value?.focusNode(id,{duration}) ?? false,
+        reveal(ids) {
+          const change = props['onUpdate:collapsedIds']
+          change?.(ids)
+          return !!change
+        },
         phase: value => { phase.value = value },
         select(id) {
           select([id])
@@ -101,7 +109,7 @@ export const GraphCanvas = defineComponent({
       getRoutingReport: () => canvas.value!.getRoutingReport(),
       fit: () => canvas.value!.fit(),
       zoom: factor => canvas.value!.zoom(factor),
-      focusNode: id => canvas.value!.focusNode(id),
+      focusNode: (id,options) => canvas.value!.focusNode(id,options),
       align: (command, anchor) => canvas.value!.align(command, anchor),
       resolveOverlaps: options => canvas.value!.resolveOverlaps(options),
     } satisfies WorkspaceCanvasHandle)
@@ -117,10 +125,12 @@ export const GraphCanvas = defineComponent({
         'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: props.data, light: props.light, locale: props.locale, tokens: props.tokens,
+          'onUpdate:collapsedIds':props['onUpdate:collapsedIds'],
           selectedIds: ids.value, edgeId: edgeId.value, collapsedIds:props.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
           onSelect: (id: string) => emit('select', id), onEdge: edge,
         }, slots),
         h('div', { ref: space, class: 'dg-space' }),
+        props.search && available.value && h('div', {class:'dg-search'}),
         !props.hideModeControls && h('div', { class: 'dg-modes', role: 'group', 'aria-label': text.group }, [
           button('2d', text.flat), button('3d', text.space),
         ]),

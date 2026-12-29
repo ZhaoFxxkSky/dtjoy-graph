@@ -71,6 +71,8 @@ export function Diagram({ data }: { data: StrataData }) {
 | `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |
 | `transition.duration` | 单程毫秒数，默认 600。传 0 立即切换。系统开启减少动态效果时自动跳过动画。 |
 | `pathIds` | 按顺序传入节点 ID，同时标出路径节点与相邻节点间的正向连线。平行边会一起高亮。 |
+| `search` | 默认关闭。传 `true` 启用[搜索与定位](/guide/search.md)，或传 `{ from?: string, fuzzy?: boolean }` 指定路径起点和是否接受间隔匹配。 |
+| `@locate` / `onLocate` | 选中搜索结果时收到 `WorkspaceLocation`，包含 `id`、`expandedIds`、`collapsedIds` 和有向最短路径 `path`。清除搜索时收到 `null`，恢复 `pathIds`。 |
 | `spatialLayout` | 可选的三维布局函数，类型为 `LayoutProvider`。上例的 `serviceLayout` 用它指定各层上的落点。 |
 | `hideModeControls` | 隐藏内置切换和重置视角按钮，适合由外部工具栏控制模式。 |
 | `@graph-error` / `onGraphError` | 加载失败、数据无法渲染或 WebGL 上下文丢失时收到原因。组件保留二维工作区并请求切回 `'2d'`。 |
@@ -81,8 +83,9 @@ export function Diagram({ data }: { data: StrataData }) {
 
 - **二维布局**保留拖动位置、缩放和平移。组件按当前屏幕坐标计算起点。连线端点跟随节点，二维自定义卡片和端口在三维中由节点标记和空间连线替代。
 - **三维相机**在回到二维时缓存。同一份数据再次进入三维会恢复视角。回到二维后释放 WebGL 实例。
+- **搜索定位**会让两个视图各跟随新目标一次，之后可以手动调整视角。启用搜索且采用默认三维布局时，可见子节点拥有独立位置。自定义 `spatialLayout` 沿用引擎的父子排布。
 - **图规模**沿用局部画布限制，最多 60 个节点、200 条关系。更大的图可先用 [WorkspaceOverview](/components/overview.md) 选取局部。
 
 位置编辑在二维进行，三维用于旋转、缩放和选点。仅需二维编辑时可以直接用 [WorkspaceCanvas](/components/canvas.md)，仅需三维引擎与插件时可用 [StrataCanvas](/components/strata.md)。
 
-数据包含 `parent` 时，传入 [collapsedIds](/guide/folding.md) 可让两种视图显示相同的子图。用二维卡片上的按钮折叠分支，也可以由应用在三维模式中更新列表。未传入时，二维展示全部节点，三维沿用引擎默认的收起状态。
+数据包含 `parent` 时，传入 [collapsedIds](/guide/folding.md) 可让两种视图显示相同的子图。用二维卡片上的按钮折叠分支，也可以由应用在三维模式中更新列表。未传入时，二维展示全部节点，三维沿用引擎默认的收起状态。启用搜索且未传入折叠列表时，两种视图均展开全部节点。

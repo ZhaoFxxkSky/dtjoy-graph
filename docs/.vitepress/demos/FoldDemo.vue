@@ -1,35 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { useData } from 'vitepress'
-import { foldWorkspace, type StrataData, type WorkspacePosition } from 'dtjoy-graph/headless'
+import { foldWorkspace, type WorkspacePosition } from 'dtjoy-graph/headless'
 import { GraphCanvas, type GraphMode } from 'dtjoy-graph/vue/graph'
 import { workspaceTokens, type WorkspaceCanvasHandle } from 'dtjoy-graph/vue/workspace'
 import 'dtjoy-graph/vue/workspace.css'
-import { useNarrow } from './sample'
+import { paymentGraph as data, useNarrow } from './sample'
 
 const { isDark } = useData()
 const { host, narrow } = useNarrow()
 const canvas = shallowRef<WorkspaceCanvasHandle>()
-const data: StrataData = {
-  version:2,
-  layers:[{id:'app',name:'接入层'},{id:'api',name:'支付域'},{id:'db',name:'存储层'}],
-  nodes:[
-    {id:'checkout',layer:'app',label:'收银台'},
-    {id:'pay',layer:'api',label:'支付服务'},
-    {id:'ledger',layer:'db',label:'交易流水'},
-    {id:'risk',layer:'api',parent:'pay',label:'风险校验'},
-    {id:'settle',layer:'api',parent:'pay',label:'清结算'},
-    {id:'refund',layer:'api',parent:'settle',label:'退款处理'},
-  ],
-  relations:[
-    {source:'checkout',target:'pay',type:'请求'},
-    {source:'pay',target:'risk',type:'校验'},
-    {source:'pay',target:'settle',type:'清算'},
-    {source:'settle',target:'refund',type:'退款'},
-    {id:'write',source:'settle',target:'ledger',type:'入账'},
-    {id:'revert',source:'refund',target:'ledger',type:'冲正'},
-  ],
-}
 const mode = ref<GraphMode>('2d')
 const collapsed = ref<string[]>([])
 const projection = computed(() => foldWorkspace(data, collapsed.value))

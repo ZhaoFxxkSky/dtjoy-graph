@@ -152,7 +152,7 @@ function save(points: Map<string, WorkspacePosition> | null) {
 上例的 `canvas` 是 `WorkspaceCanvasHandle` 模板引用。挂载后可调用以下方法。它们只改变视图，保留 DOM 焦点、选区和节点坐标，不触发 `@select`、`@selection-change` 或 `@positions`。
 
 - `zoom(factor: number): void` 以当前视窗中心为基准按倍数缩放。适应子图时为 100%，缩放范围为 25% 到 1000%。空图、非正数或非有限数时忽略调用。
-- `focusNode(id: string): boolean` 将当前子图中的节点居中，尽量保留放大倍率并让卡片完整可见。找到节点时返回 `true`，节点不在当前子图时返回 `false` 并保留视图。切换子图后要立即定位，请先 `await nextTick()` 等待 Vue 更新组件。
+- `focusNode(id, { duration: 360 })` 将当前子图中的节点居中，尽量保留放大倍率并让卡片完整可见。时长单位为毫秒，省略或启用减少动态效果时立即居中。找到节点时返回 `true`，节点不可见时返回 `false` 并保留视图。切换子图后要立即定位，请先 `await nextTick()` 等待 Vue 更新组件。
 - `fit(): void` 取消当前手势，重置平移和缩放，保留手动位置。上例若要清除当前子图的手动位置，可调用 `save(null)`。
 
 ## 节点样式与插槽

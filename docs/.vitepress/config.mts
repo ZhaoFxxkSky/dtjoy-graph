@@ -29,6 +29,7 @@ const guide = [
     page('节点素材库','guide/node-palette'), page('业务卡片','guide/business-cards'),
     page('自动与增量布局','guide/layout'), page('排列与整理节点','guide/arrange'),
     page('折叠与展开节点','guide/folding'),
+    page('搜索与定位','guide/search'),
   ]},
   { text:'连线与分组', items:[
     page('端口与连线规则','guide/connections'), page('多端口与改接','guide/ports'),

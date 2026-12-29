@@ -18,6 +18,27 @@ export function useNarrow() {
   return { host, narrow }
 }
 
+export const paymentGraph: StrataData = {
+  version:2,
+  layers:[{id:'app',name:'接入层'},{id:'api',name:'支付域'},{id:'db',name:'存储层'}],
+  nodes:[
+    {id:'checkout',layer:'app',label:'收银台'},
+    {id:'pay',layer:'api',label:'支付服务'},
+    {id:'ledger',layer:'db',label:'交易流水'},
+    {id:'risk',layer:'api',parent:'pay',label:'风险校验'},
+    {id:'settle',layer:'api',parent:'pay',label:'清结算'},
+    {id:'refund',layer:'api',parent:'settle',label:'退款处理'},
+  ],
+  relations:[
+    {source:'checkout',target:'pay',type:'请求'},
+    {source:'pay',target:'risk',type:'校验'},
+    {source:'pay',target:'settle',type:'清算'},
+    {source:'settle',target:'refund',type:'退款'},
+    {id:'write',source:'settle',target:'ledger',type:'入账'},
+    {id:'revert',source:'refund',target:'ledger',type:'冲正'},
+  ],
+}
+
 export const orders: StrataData = {
   version: 2,
   layers: [

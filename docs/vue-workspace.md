@@ -133,7 +133,7 @@ Press Tab to focus the minimap. These shortcuts apply while it has focus. With f
 After mount, call the navigation methods on the `WorkspaceCanvasHandle` template ref. These methods preserve DOM focus, selection and node coordinates. They do not emit `@select`, `@selection-change` or `@positions`.
 
 - `zoom(factor: number): void` multiplies the scale around the current viewport center. The fitted view is 100% and the range is 25% to 1000%. Empty graphs, nonpositive factors and nonfinite factors have no effect.
-- `focusNode(id: string): boolean` centers a node, adjusting zoom to keep its card in view. It returns `true` on success. If the ID is absent from the current neighborhood, it returns `false` and leaves the view unchanged. After changing the neighborhood, call `await nextTick()` before targeting a newly rendered node.
+- `focusNode(id, { duration: 360 })` centers a node over 360 ms, adjusting zoom to keep its card in view. Omit the options for immediate centering. Reduced motion also skips the animation. It returns `true` on success. A hidden or absent ID returns `false` and leaves the view unchanged. After changing the neighborhood, call `await nextTick()` before targeting a newly rendered node.
 - `fit(): void` cancels the active gesture and fits the current layout while preserving manual positions. In this example, call `save(null)` to clear the neighborhood's manual coordinates.
 
 ## Cards and slots

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   attachGraph, graphText, supportsGraph, type GraphMode, type GraphOptions, type GraphPhase,
 } from '@dtjoy-graph/core/graph'
-import { WorkspaceCanvas, type WorkspaceCanvasProps } from './workspace.js'
+import { WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps } from './workspace.js'
 
-export type { GraphMode, GraphTransition, GraphPhase } from '@dtjoy-graph/core/graph'
+export type { GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation } from '@dtjoy-graph/core/graph'
 export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
@@ -13,7 +13,13 @@ export interface GraphCanvasProps extends WorkspaceCanvasProps, GraphOptions {
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps) {
   const { mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
-    className, style, ...workspace } = props
+    className, style, handleRef, search, onLocate, ...workspace } = props
+  const canvas = useRef<WorkspaceCanvasHandle | null>(null)
+  const bind = useCallback((value: WorkspaceCanvasHandle | null) => {
+    canvas.current = value
+    if (typeof handleRef === 'function') return handleRef(value)
+    if (handleRef) handleRef.current = value
+  }, [handleRef])
   const root = useRef<HTMLDivElement>(null)
   const space = useRef<HTMLDivElement>(null)
   const controller = useRef<ReturnType<typeof attachGraph> | undefined>(undefined)
@@ -42,6 +48,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
     props.onEdge?.(id)
   }
   const handlers = {
+    reveal(ids: string[]) {
+      props.onCollapsedChange?.(ids)
+      return !!props.onCollapsedChange
+    },
     select: (id: string) => select([id]),
     fail(cause: unknown) {
       choose('2d')
@@ -53,6 +63,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => { callbacks.current = handlers })
   useEffect(() => {
     const graph = attachGraph(root.current!, space.current!, {
+      reveal: ids => callbacks.current.reveal(ids),
+      focus: (id,duration) => canvas.current?.focusNode(id,{duration}) ?? false,
       phase: setPhase,
       select: id => callbacks.current.select(id),
       fail: cause => callbacks.current.fail(cause),
@@ -66,15 +78,16 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => {
     controller.current?.update({
       mode: wanted, data: props.data, selectedIds, edgeId, light: props.light ?? false,
-      collapsedIds:props.collapsedIds,
+      collapsedIds:props.collapsedIds, search, onLocate,
       locale: props.locale, layerColors: props.tokens?.layerColors, transition, pathIds, spatialLayout,
     })
   })
 
   return <div ref={root} className={['dg-graph', className].filter(Boolean).join(' ')}
     style={style} data-phase={phase} data-light={!!props.light} aria-busy={phase === 'loading'}>
-    <WorkspaceCanvas {...workspace} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
+    <WorkspaceCanvas {...workspace} handleRef={bind} selectedIds={selectedIds} edgeId={edgeId} onSelect={select} onEdge={edge} />
     <div className="dg-space" ref={space} />
+    {search && available && <div className="dg-search" />}
     {!hideModeControls && <div className="dg-modes" role="group" aria-label={text.group}>
       <button type="button" aria-label={text.flat} aria-pressed={wanted === '2d'} onClick={() => choose('2d')}>2D</button>
       <button type="button" aria-label={text.space} aria-pressed={wanted === '3d'} disabled={!available} onClick={() => choose('3d')}>3D</button>

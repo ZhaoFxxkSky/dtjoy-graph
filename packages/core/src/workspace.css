@@ -174,7 +174,8 @@
 }
 :where(.ec-surface) .ec-node[data-color] :is(.ec-layer, .ec-dot) { fill: color-mix(in srgb, var(--ec-tone) 64%, var(--ec-ink)); }
 :where(.ec-surface) .ec-node[data-color] .ec-glyph { stroke: color-mix(in srgb, var(--ec-tone) 70%, var(--ec-ink)); }
-:where(.ec-surface) .ec-node:is([data-near="true"], :hover, :focus-visible) .ec-card { stroke: var(--ec-accent); stroke-width: 1.8; }
+:where(.ec-surface:not([data-located])) .ec-node[data-near="true"] .ec-card,
+:where(.ec-surface) .ec-node:is(:hover, :focus-visible) .ec-card { stroke: var(--ec-accent); stroke-width: 1.8; }
 :where(.ec-surface) .ec-node:is([aria-pressed="true"], [data-target="true"], [data-drag="true"]) .ec-card {
   stroke: var(--ec-accent);
   fill: var(--ec-active);
@@ -196,10 +197,12 @@
 :where(.ec-surface) .ec-particle { pointer-events: none; fill: var(--ec-custom-line, var(--ec-accent)); }
 :where(.ec-surface) .ec-edge-label rect { fill: var(--ec-base); }
 :where(.ec-surface) .ec-edge-label text { fill: var(--ec-muted); font: 11px "Segoe UI", "Microsoft YaHei", sans-serif; }
-:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [data-near="true"], [aria-pressed="true"]) {
+:where(.ec-surface:not([data-located])) .ec-edge[data-near="true"],
+:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [aria-pressed="true"]) {
   --ec-paint: var(--ec-custom-line, var(--ec-accent));
 }
-:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [data-near="true"], [aria-pressed="true"]) text { fill: var(--ec-accent); font-weight: 600; }
+:where(.ec-surface:not([data-located])) .ec-edge[data-near="true"] text,
+:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [aria-pressed="true"]) text { fill: var(--ec-accent); font-weight: 600; }
 :where(.ec-surface) .ec-edge[data-color] .ec-edge-label text { fill: color-mix(in srgb, var(--ec-paint) 58%, var(--ec-ink)); }
 :where(.ec-surface) .ec-edge:is(:focus-visible, [aria-pressed="true"]) rect { fill: var(--ec-active); stroke: var(--ec-paint); }
 :where(.ec-surface) .ec-flow { stroke: var(--ec-base); stroke-width: 2; opacity: 0.6; stroke-dasharray: 5 16; }
@@ -426,6 +429,9 @@
 .dg-graph>.dg-space { z-index:1; opacity:0; overflow:hidden }
 .dg-graph>.dg-space[inert] { pointer-events:none }
 .dg-graph .ec-node[data-path] .ec-card { stroke:var(--ec-accent); stroke-width:2 }
+.dg-graph [data-located] .ec-edge[data-path] { --ec-paint:var(--ec-accent) }
+.dg-graph [data-located] .ec-edge[data-path] text { fill:var(--ec-accent); font-weight:600 }
+.dg-graph [data-located] .ec-edge:not([data-path],[aria-pressed="true"]) .ec-flow { display:none }
 .dg-graph .ec-edge[data-path] .ec-link { stroke:var(--ec-accent); stroke-width:2.6 }
 .dg-graph :is(.dg-modes, .dg-reset, .dg-note) {
   position:absolute; left:12px; z-index:2; display:flex; align-items:center;
@@ -443,4 +449,27 @@
 .dg-graph .dg-note { top:60px; max-width:calc(100% - 24px); box-sizing:border-box; padding:9px 12px }
 .dg-graph .dg-note button { padding:0 6px; font-size:20px }
 .dg-graph .dg-reset { bottom:12px; padding:7px 12px; cursor:pointer }
+.dg-graph .dg-search {
+  position:absolute; top:12px; right:12px; z-index:3; width:min(232px,calc(100% - 142px));
+  display:flex; align-items:center; box-sizing:border-box; gap:4px; padding:0 7px 0 12px; height:40px;
+  background:var(--dg-paper); color:var(--dg-text); border:1px solid var(--dg-border);
+  border-radius:9px; box-shadow:0 2px 6px #182c420c; font:inherit;
+}
+.dg-search:focus-within { outline:2px solid var(--ec-accent,#19a58d); outline-offset:1px }
+.dg-search input { flex:1; min-width:0; color:inherit; font:inherit; border:0; padding:0; background:transparent; outline:0 }
+.dg-search input::placeholder { color:inherit; opacity:.72 }
+.dg-search button { flex:none; width:26px; padding:0; line-height:26px; font-size:18px; color:inherit; cursor:pointer; background:transparent; border:0 }
+.dg-search .dg-results {
+  position:absolute; top:calc(100% + 6px); right:-1px; width:clamp(100%,252px,calc(100vw - 76px));
+  box-sizing:border-box; padding:5px; background:var(--dg-paper); border:1px solid var(--dg-border);
+  border-radius:10px; box-shadow:0 10px 30px #14294124; text-align:left;
+}
+.dg-results [role=status] { display:block; font-size:12px; padding:5px 9px; opacity:.8 }
+.dg-results [role=listbox] { position:relative; max-height:188px; overflow:auto; overscroll-behavior:contain }
+.dg-results [role=option] { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1px 6px; padding:7px 9px; border-radius:6px; cursor:pointer }
+.dg-results [role=option]:hover { background:var(--dg-border) }
+.dg-results [role=option][aria-selected=true] { background:var(--dg-accent); color:white }
+.dg-results [role=option] :is(strong,small) { grid-column:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dg-results [role=option] small { font:11px/1.5 Consolas, monospace; opacity:.8 }
+.dg-results [role=option] span { grid-area:1/2/3; align-self:center; font-size:11px; border:1px solid currentColor; padding:1px 5px; border-radius:5px }
 .dg-graph :is(.dg-reset, .dg-modes button, .dg-note button):focus-visible { outline:2px solid var(--dg-accent); outline-offset:2px }

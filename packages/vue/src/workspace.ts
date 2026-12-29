@@ -4,7 +4,7 @@ import {
 } from 'vue'
 import {
   pickText, arrowStep, attachOverview, relationId, alignWorkspace, snapWorkspace, layoutWorkspace,
-  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold,
+  foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold, cancelWorkspaceFocus, type WorkspaceFocusOptions,
   resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   createWorkspaceRouter, workspacePortRoute, workspaceVariables, workspaceBusinessCard,
   createSmartWorkspaceRouter, type WorkspaceRouting, type WorkspaceSmartRoute,
@@ -18,7 +18,7 @@ import { drawEdge, drawFrames, fitFrames, frameLayout, trigger, truncate, useEdg
 import { connectionProps, useWorkspaceConnections } from './workspace-connections.js'
 import { useWorkspaceNavigation } from './workspace-minimap.js'
 
-export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps } from '@dtjoy-graph/core/workspace'
+export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps, WorkspaceFocusOptions } from '@dtjoy-graph/core/workspace'
 export { workspaceTokens, type WorkspaceTokens } from '@dtjoy-graph/core/workspace'
 export type {
   WorkspaceAlignment, WorkspaceConnectionIssue, WorkspaceConnectionRules, WorkspaceNodePorts, WorkspacePortSelection,
@@ -39,7 +39,7 @@ export interface WorkspaceCanvasHandle {
   /** Zoom about the viewport centre. Ignore non-positive or non-finite factors. */
   zoom(factor: number): void
   /** Centre a visible node without selecting or moving it. Return false if absent. */
-  focusNode(id: string): boolean
+  focusNode(id: string, options?: WorkspaceFocusOptions): boolean
 }
 
 export interface WorkspaceCanvasProps {
@@ -469,6 +469,7 @@ export const WorkspaceCanvas = defineComponent({
       window[method]('blur', cancel)
     }
     function cancel() {
+      cancelWorkspaceFocus(svg.value)
       if (gesture || connections.active) listen(false)
       gesture = undefined
       connections.clear()

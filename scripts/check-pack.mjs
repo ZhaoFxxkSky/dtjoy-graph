@@ -321,7 +321,7 @@ const graphFiles = new Set(GRAPH_ENTRIES.flatMap(e => [...extra(e)]).filter(f =>
 const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f))
 // 算法与旧逻辑共用分块。只扣除已命名的模块，其他内容（包括导出和无标记的代码）留在原预算。
 const sourceSizes = new Map()
-for (const file of [...baseFiles, ...vueWorkspaceFiles]) {
+for (const file of [...baseFiles, ...vueWorkspaceFiles, ...graphFiles]) {
   const code = read(file)
   const sources = [...code.matchAll(/^\/\/ (packages\/[^\r\n]+)$/gm)]
   for (const [i, source] of sources.entries()) {
@@ -339,6 +339,12 @@ if (!minimapBytes) fail('无法在 Vue 工作区产物中定位小地图模块')
 const toolsBytes = sourceBytes(CANVAS_TOOLS)
 const smartBytes = sourceBytes(['workspace-smart'])
 const placementBytes = sourceBytes(['workspace-placement'])
+// 0.34 tracks the headless search, both framework adapters' shared animation
+// and the opt-in GraphCanvas combobox as independent modules.
+const searchBytes = sourceBytes(['search','workspace-locate'])
+const focusBytes = sourceBytes(['bindings/workspace-focus'])
+const finderBytes = sourceBytes(['bindings/graph-search'])
+if (!searchBytes || !focusBytes || !finderBytes) fail('Missing search or focus modules in build report')
 const foldBytes = sourceBytes(['workspace-fold'])
 const foldMotionBytes = sourceBytes(['bindings/workspace-fold'])
 if (!foldBytes || !foldMotionBytes) fail('Missing containment projection or motion in build report')
@@ -353,7 +359,10 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes, BASE_BYTES - 1_152],
+  ['节点搜索与路径定位', searchBytes, 3_584],
+  ['镜头平滑定位', focusBytes, 1_280],
+  ['图内搜索框', finderBytes, 4_608],
   ['节点折叠与连线投影', foldBytes, 2_048],
   ['节点展开动画与状态', foldMotionBytes, 1_792],
   ['树形、力导向和增量布局', placementBytes, PLACEMENT_BYTES],
@@ -363,10 +372,10 @@ for (const [name, size, limit] of [
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
-  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes, WORKSPACE_BYTES + FOLD_ADAPTER_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]), 16_384],
+  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes, WORKSPACE_BYTES + FOLD_ADAPTER_BYTES + 512],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes, 16_384 + 1_536],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
-  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes, VUE_WORKSPACE_BYTES + FOLD_ADAPTER_BYTES],
+  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes, VUE_WORKSPACE_BYTES + FOLD_ADAPTER_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
   ['Vue 小地图', minimapBytes, VUE_MINIMAP_BYTES],

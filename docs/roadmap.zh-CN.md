@@ -1,6 +1,6 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.33.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.34.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
@@ -8,6 +8,7 @@ dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护�
 
 ## 预览进度
 
+- 0.34 增加[搜索与定位](guide/search.md)。Vue 和 React 可搜索折叠节点、按需展开祖先，在二维和三维中定位目标并高亮有向最短路径。
 - 0.33 增加[节点折叠与展开](guide/folding.md)。Vue 和 React 支持嵌套折叠、节点计数、展开动画和子图坐标恢复，GraphCanvas 同步两种视图的可见节点。
 
 - 0.32 增加[自动与增量布局](guide/layout.md)。局部画布和大图总览支持树形、力导向和四个布局方向。保留已有坐标时，只给新增节点寻找空位。

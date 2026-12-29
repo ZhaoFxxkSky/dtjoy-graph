@@ -15,6 +15,7 @@ const scenario = ref('analysis')
 const filter = ref('全部')
 const groups = [
   { name:'数据与节点', items:[
+    ['搜索与定位','/guide/search.html','输入 rfnd，展开退款节点并追踪调用路径','搜索参数','/components/graph.html#参数与事件'],
     ['子图折叠','/guide/folding.html','收起支付服务，追踪退款连线的变化','Vue 与 React','/guide/folding.html#vue-与-react-接入'],
     ['导入校验','panel=diagnostics','点击错误路径，修复两处 JSON 字段','定位问题','/guide/import-checks.html'],
     ['节点素材库','panel=palette','选择图层，添加网关或缓存','节点模板','/guide/node-palette.html'],

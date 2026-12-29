@@ -1,5 +1,7 @@
 import { computed, h, shallowRef, watchPostEffect, type Ref } from 'vue'
-import { arrowStep, type RelationSpec, type WorkspacePosition as Point } from '@dtjoy-graph/core/workspace'
+import {
+  arrowStep, animateWorkspaceFocus, type WorkspaceFocusOptions, type RelationSpec, type WorkspacePosition as Point,
+} from '@dtjoy-graph/core/workspace'
 
 type View = Point & { w: number; h: number }
 type Points = ReadonlyMap<string, Point>
@@ -70,7 +72,7 @@ export function useWorkspaceNavigation({ svg, enabled, positions, initial, width
     const ratio = clamp(v.w / base.w / factor, 0.1, 4)
     locate(center(v), base.w * ratio, base.h * ratio)
   }
-  function focusNode(id: string) {
+  function focusNode(id: string, options?: WorkspaceFocusOptions) {
     const p = positions.value.get(id)
     if (!p) return false
     stop()
@@ -79,7 +81,11 @@ export function useWorkspaceNavigation({ svg, enabled, positions, initial, width
     // Keep at least a card and its margins on screen, even in portrait mode.
     const scale = Math.min(10, box.w / (width + 36), box.h / (height + 36),
       Math.max(1.8, base.w / view.value.w, Math.min(box.w / 460, box.h / 260)))
-    locate(p, base.w / scale, base.h / scale)
+    const start = view.value, origin = center(start)
+    animateWorkspaceFocus(svg.value, options, t => {
+      locate({ x:origin.x*(1-t)+p.x*t, y:origin.y*(1-t)+p.y*t },
+        start.w*(1-t)+base.w/scale*t, start.h*(1-t)+base.h/scale*t)
+    })
     return true
   }
   function keydown(e: KeyboardEvent) {

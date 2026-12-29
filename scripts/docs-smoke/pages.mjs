@@ -97,12 +97,53 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(16)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(17)
+  await expect(doc.locator('.example-tasks a[href$="guide/search.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/folding.html"]')).toHaveCount(1)
   for (const panel of ['layout','lock','overlap','routing','diagnostics']) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function searchGuide(page) {
+  const demo = page.locator('.search-demo')
+  const input = demo.getByRole('combobox')
+  const leaf = demo.locator('.ec-node[data-node-id="refund"]')
+  await expect(demo.locator('.ec-node')).toHaveCount(6)
+  await input.fill('退处')
+  await expect(demo.getByRole('option')).toContainText('已折叠')
+  await input.press('Enter')
+  await expect(leaf).toHaveAttribute('aria-pressed','true')
+  await expect(demo.locator('.ec-node[data-path]')).toHaveCount(4)
+  await expect(demo.locator('.summary')).toContainText('收银台 → 支付服务 → 清结算 → 退款处理')
+  await expect(demo.locator('[data-fold-id="notify"]')).toHaveAttribute('aria-expanded','false')
+  await demo.getByRole('button',{name:'查看全图'}).click()
+  await demo.getByRole('button',{name:'清除搜索'}).click()
+  await expect(demo.locator('.ec-node[data-path]')).toHaveCount(0)
+  await expect(leaf).toHaveCount(1)
+  await expect(demo.locator('.summary')).toContainText('试搜')
+  await demo.getByRole('button',{name:'3D 分层'}).click()
+  await expect(demo.locator('[data-phase="3d"],[role="alert"]').first()).toBeVisible({timeout:10000})
+  if (!await demo.getByRole('alert').count()) {
+    await input.fill('短信')
+    await expect(demo.getByRole('option')).toContainText('已折叠')
+    await input.press('Enter')
+    await expect(demo.locator('.summary')).toContainText('支付服务 → 消息中心 → 短信通知')
+    await demo.getByRole('button',{name:'2D 拓扑'}).click()
+    await expect(demo.locator('.dg-graph')).toHaveAttribute('data-phase','2d')
+    const card = demo.locator('.ec-node[data-node-id="sms"] .ec-card')
+    await expect.poll(() => card.evaluate(el => {
+      const rect = el.getBoundingClientRect(), box = el.closest('svg').getBoundingClientRect()
+      return Math.hypot(rect.x+rect.width/2-box.x-box.width/2,rect.y+rect.height/2-box.y-box.height/2)
+    })).toBeLessThan(1)
+  }
+  await demo.getByRole('button',{name:'重置',exact:true}).click()
+  await expect(leaf).toHaveCount(0)
+  const code = page.locator('.vp-code-group').filter({hasText:'onLocate'})
+  await expect(code.locator('pre:visible')).toContainText('@locate')
+  await code.getByText('React',{exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('onLocate')
 }
 
 export async function folding(page) {

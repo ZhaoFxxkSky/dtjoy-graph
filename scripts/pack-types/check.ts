@@ -135,6 +135,14 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+export function searchGraph(data: StrataData) {
+  const search = { from:'checkout', fuzzy:true }
+  const onLocate = (result: core.WorkspaceLocation | null) => result?.path?.relations
+  const react: import('dtjoy-graph/react/graph').GraphCanvasProps = {data, search, onLocate}
+  const vue: import('dtjoy-graph/vue/graph').GraphCanvasProps = {data, search, onLocate}
+  const hit = searchNodes(data, {query:'rfnd', fuzzy:true}).hits[0]
+  return {react, vue, result:core.locateWorkspaceNode(data,hit.id,{from:search.from,collapsedIds:['settle']})}
+}
 export const roundtrip = (d: StrataData): ImpactReport => readImpactReport(createImpactReport(d, query, 'v1', 'payment'), d, 'v1')
 export const locate = (s: Strata, ids: readonly string[]) => s.fitNodes(ids)
 
@@ -441,13 +449,14 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
   const handleRef = createRef<WorkspaceCanvasHandle>()
   const apply = (handle: WorkspaceCanvasHandle) => {
     const moved: boolean = handle.nudge(1, -2)
+    const focused: boolean = handle.focusNode('payments',{duration:360})
     const aligned: boolean = handle.align('distributeY')
     const plan: import('dtjoy-graph/react/workspace').WorkspaceOverlapResult = handle.resolveOverlaps({ preview:true })
     const visible: Map<string, WorkspacePosition> = handle.getPositions()
     handle.fit()
     // @ts-expect-error A canvas handle accepts only the alignment commands.
     handle.align('justify')
-    return { moved, aligned, visible, plan, report:handle.getRoutingReport() }
+    return { moved, focused, aligned, visible, plan, report:handle.getRoutingReport() }
   }
   const tokens: WorkspaceTokens = {
     background: '#ffffff', grid: '#eeeefe', card: '#f4faff', border: '#aaccee', text: '#001122',

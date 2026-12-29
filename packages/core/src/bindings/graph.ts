@@ -2,6 +2,16 @@ import type { LayoutProvider, StrataView } from '../engine/types.js'
 import type { StrataData } from '../types.js'
 import { relationId } from '../resolve.js'
 import type { Space } from './graph-space.js'
+import { attachGraphSearch } from './graph-search.js'
+import type { WorkspaceLocation } from '../workspace-locate.js'
+export type { WorkspaceLocation }
+
+export interface GraphSearchOptions {
+  /** Optional source of the directed shortest path to a search result. */
+  from?: string
+  /** Match ordered abbreviations. Enabled by default in the search box. */
+  fuzzy?: boolean
+}
 
 export type GraphMode = '2d' | '3d'
 export type GraphPhase = GraphMode | 'loading' | 'opening' | 'closing'
@@ -10,6 +20,10 @@ export interface GraphTransition {
   duration?: number
 }
 export interface GraphOptions {
+  /** Opt in to search across the entire input, including collapsed branches. */
+  search?: boolean | GraphSearchOptions
+  /** Selected search result or null after clearing the search. */
+  onLocate?: (result: WorkspaceLocation | null) => void
   /** Controlled mode. Omit to use the built-in switch with local state. */
   mode?: GraphMode
   transition?: GraphTransition
@@ -25,6 +39,7 @@ export interface GraphOptions {
 
 export interface GraphFrame extends GraphOptions {
   data: StrataData
+  pathRelations?: readonly string[]
   collapsedIds?: readonly string[]
   mode: GraphMode
   locale?: 'zh-CN' | 'en'
@@ -48,9 +63,10 @@ export function graphText(locale?: 'zh-CN' | 'en') {
 }
 
 function decorate(root: HTMLElement, frame: GraphFrame) {
+  root.querySelector('.ec-surface')?.toggleAttribute('data-located', frame.pathRelations !== undefined)
   const ranks = new Map(frame.pathIds?.map((id, i) => [id, i]))
-  const links = new Set<string>()
-  for (const edge of frame.data.relations) {
+  const links = new Set<string>(frame.pathRelations)
+  if (!frame.pathRelations) for (const edge of frame.data.relations) {
     const i = ranks.get(edge.source)
     if (i !== undefined && ranks.get(edge.target) === i + 1) links.add(relationId(edge))
   }
@@ -63,6 +79,8 @@ function decorate(root: HTMLElement, frame: GraphFrame) {
 }
 
 interface GraphEvents {
+  focus(id: string, duration: number): boolean
+  reveal(ids: string[]): boolean
   phase(value: GraphPhase): void
   select(id: string): void
   fail(cause: unknown): void
@@ -71,6 +89,11 @@ interface GraphEvents {
 /** Shared browser lifecycle for the two framework adapters. No GPU code runs on import. */
 export function attachGraph(root: HTMLElement, space: HTMLElement, events: GraphEvents) {
   let live: Space | undefined
+  let raw: GraphFrame
+  let finder: ReturnType<typeof attachGraphSearch> | undefined
+  let result: WorkspaceLocation | undefined
+  const pending = new Set<GraphMode>()
+  let focusFrame = 0
   let latest: GraphFrame
   let phase: GraphPhase = '2d'
   let failed = false
@@ -83,6 +106,41 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     if (phase === next) return
     phase = next
     events.phase(next)
+    scheduleFocus()
+  }
+  // Wait for the host to commit the expanded branches and for the destination
+  // renderer to be ready. A newer search supersedes any pending focus.
+  function canFocus() {
+    return phase === latest.mode && pending.has(phase) && result &&
+      !result.expandedIds.some(id => latest.collapsedIds?.includes(id))
+  }
+  function scheduleFocus() {
+    if (focusFrame || !canFocus()) return
+    focusFrame = requestAnimationFrame(() => {
+      focusFrame = 0
+      if (!result || !canFocus()) return
+      // Prepare the hidden SVG endpoint before flying back. Each camera only
+      // follows a new search once, so later manual pan and zoom survive switches.
+      if (pending.delete('2d')) events.focus(result.id, phase === '2d' ? 360 : 0)
+      if (phase === '3d' && pending.delete('3d')) live?.focus(result.id)
+    })
+  }
+  function choose(plan: WorkspaceLocation) {
+    if (plan.expandedIds.length && !events.reveal(plan.collapsedIds)) {
+      finder?.unavailable()
+      return
+    }
+    result = structuredClone(plan)
+    pending.add('2d')
+    pending.add('3d')
+    events.select(plan.id)
+    raw.onLocate?.(plan)
+    update(raw)
+  }
+  function clearSearch() {
+    result = undefined
+    pending.clear()
+    finder?.reset()
   }
   function close() {
     ++ticket
@@ -115,6 +173,28 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
   }
   function update(frame: GraphFrame) {
     const prev = latest
+    raw = frame
+    const host = frame.search && supportsGraph(frame.data) && root.querySelector<HTMLElement>('.dg-search')
+    if (host) {
+      if (!finder) {
+        finder = attachGraphSearch(host,frame,choose,() => {
+          clearSearch()
+          raw.onLocate?.(null)
+          update(raw)
+        })
+      }
+      if (finder.stale(frame)) clearSearch()
+      finder.sync(frame)
+      frame = { ...frame, collapsedIds:frame.collapsedIds ?? [] }
+      if (result) {
+        frame.pathIds = result.path?.nodes ?? [result.id]
+        frame.pathRelations = result.path?.relations ?? []
+      }
+    } else if (finder) {
+      clearSearch()
+      finder.dispose()
+      finder = undefined
+    }
     latest = frame
     const replaced = prev && (prev.data !== frame.data || prev.spatialLayout !== frame.spatialLayout)
     if (replaced) snapshot = undefined
@@ -133,11 +213,15 @@ export function attachGraph(root: HTMLElement, space: HTMLElement, events: Graph
     } else if (frame.mode === '3d' && !failed) {
       if (phase !== 'loading') void load()
     } else close()
+    scheduleFocus()
   }
   return {
     update,
     reset: () => live?.reset(),
     dispose() {
+      if (focusFrame) cancelAnimationFrame(focusFrame)
+      pending.clear()
+      finder?.dispose()
       close()
     },
   }

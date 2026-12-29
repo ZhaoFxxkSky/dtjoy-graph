@@ -1,6 +1,7 @@
 import { Strata } from '../engine/index.js'
 import type { StrataView } from '../engine/types.js'
 import { isFatal } from '../resolve.js'
+import { foldWorkspace } from '../workspace-fold.js'
 import { DARK, LIGHT } from '../theme.js'
 import type { GraphFrame, GraphPhase } from './graph.js'
 import { advance, cardCenters, flight } from './graph-flight.js'
@@ -13,12 +14,19 @@ interface Events {
 }
 export interface Space {
   update(frame: GraphFrame): void
+  focus(id: string): void
   reset(): void
   dispose(): void
 }
 
 const lightColors = ['#447bda', '#00886f', '#8960d6', '#cc702c']
 const darkColors = ['#84acff', '#4edabf', '#b59cff', '#ffbf82']
+
+// A nested field normally shares its parent's compact label cluster. Give
+// searchable nodes their own positions so the camera can frame them separately.
+function projectBranches(frame: GraphFrame) {
+  return !!frame.search && !frame.spatialLayout && frame.data.nodes.some(n => n.parent !== undefined)
+}
 
 /** Loaded only for the first spatial request. Layout is synchronous for workspace-sized graphs. */
 export function mountSpace(root: HTMLElement, space: HTMLElement, initial: GraphFrame,
@@ -28,8 +36,9 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
   let endView: StrataView
   let selected = new Set<string>()
   let ranks = new Map<string, number>()
+  let route: Set<string> | undefined
   function expanded() {
-    if (!frame.collapsedIds) return []
+    if (!frame.collapsedIds || projectBranches(frame)) return []
     const parents = new Set(frame.data.nodes.flatMap(n => n.parent === undefined ? [] : [n.parent]))
     return [...parents].filter(id => !frame.collapsedIds!.includes(id))
   }
@@ -69,7 +78,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
             for (const [i, edge] of looks.edges.entries()) {
               const { s, t } = model.base.edges[i]
               const a = model.base.nodes[s].id, b = model.base.nodes[t].id
-              const marked = model.edgeId[i] === frame.edgeId || (ranks.size
+              const marked = model.edgeId[i] === frame.edgeId || (route ? route.has(model.edgeId[i]) : ranks.size
                 ? ranks.has(a) && ranks.get(b) === ranks.get(a)! + 1
                 : selected.has(a) || selected.has(b))
               edge.colorA = edge.colorB = marked ? palette[1] ?? palette[0] : (frame.light ? '#859ab6' : '#91abc8')
@@ -85,7 +94,12 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     const { rig } = renderer
     function bindData() {
       engine.setMotion(false)
-      const issue = engine.setData(frame.data).find(isFatal)
+      let data = frame.data
+      if (projectBranches(frame)) {
+        const visible = foldWorkspace(data,frame.collapsedIds ?? []).data
+        data = { ...visible, nodes:visible.nodes.map(({parent,...node}) => node) }
+      }
+      const issue = engine.setData(data).find(isFatal)
       if (issue || engine.layoutInfo?.error) throw issue ?? engine.layoutInfo?.error
       engine.setMotion(true)
       rig.idleRotate = false
@@ -93,6 +107,7 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     function sync() {
       selected = new Set(frame.edgeId === undefined ? frame.selectedIds : [])
       ranks = new Map(frame.pathIds?.map((id, i) => [id, i]))
+      route = frame.pathRelations && new Set(frame.pathRelations)
       const id = selected.values().next().value ?? null
       if (engine.selected !== id) engine.select(id)
     }
@@ -153,16 +168,18 @@ export function mountSpace(root: HTMLElement, space: HTMLElement, initial: Graph
     })
     return {
       reset() { if (!renderer.projectFrame) engine.shot('overview') },
+      focus(id) { if (!renderer.projectFrame) engine.fitNodes([id]) },
       update(next) {
         const prev = frame
         frame = next
         if (prev.light !== next.light) engine.setTheme(next.light ? LIGHT : DARK)
         if (prev.locale !== next.locale) engine.setLocale(next.locale ?? 'en')
-        const rebound = prev.data !== next.data || prev.spatialLayout !== next.spatialLayout
+        const rebound = prev.data !== next.data || prev.spatialLayout !== next.spatialLayout ||
+          projectBranches(prev) !== projectBranches(next)
         const closed = JSON.stringify(next.collapsedIds)
         if (rebound || closed !== folds) {
           folds = closed
-          if (rebound) bindData()
+          if (rebound || projectBranches(next)) bindData()
           engine.setExpanded(expanded())
           if (renderer.projectFrame) start()
         }

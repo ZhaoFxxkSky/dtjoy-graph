@@ -11,6 +11,7 @@ export { resolveWorkspaceOverlaps, type WorkspaceOverlapOptions, type WorkspaceO
 export { layoutWorkspace, type WorkspaceLayoutOptions } from '../workspace-layout.js'
 export { foldWorkspace } from '../workspace-fold.js'
 export * from './workspace-fold.js'
+export * from './workspace-focus.js'
 export { createWorkspaceRouter, type WorkspaceBox, type WorkspaceRoute } from '../workspace-routing.js'
 export { createSmartWorkspaceRouter, type WorkspaceSmartRouter, type WorkspaceSmartRoute } from '../workspace-smart.js'
 export { workspaceTokens, workspaceVariables, type WorkspaceTokens } from '../workspace-theme.js'

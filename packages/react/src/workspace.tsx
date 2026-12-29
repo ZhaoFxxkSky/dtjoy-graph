@@ -1,7 +1,8 @@
-import { useImperativeHandle, type Ref, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useImperativeHandle, type Ref, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
   alignWorkspace, snapWorkspace, pickText, layoutWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter,
   foldWorkspace, visiblePositions, restoreHidden, foldControl, animateWorkspaceFold,
+  cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
   type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeStyle,
@@ -21,8 +22,10 @@ import { MiniMap } from './workspace-minimap.js'
 
 export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
 
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
 export {
-  workspaceTokens, type WorkspaceTokens, type WorkspaceConnectionRules, type WorkspaceConnectionIssue,
+  workspaceTokens, type WorkspaceTokens, type WorkspaceFocusOptions, type WorkspaceConnectionRules, type WorkspaceConnectionIssue,
   type WorkspaceNodePorts, type WorkspacePortSelection, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
 } from '@dtjoy-graph/core/workspace'
 
@@ -65,6 +68,8 @@ export interface WorkspaceCanvasHandle {
   /** Copy the last rendered smart routes in visible relation order. Other routing modes return an empty list. */
   getRoutingReport(): { id: string; blocked: boolean; obstacleIds: string[] }[]
   getPositions(): Map<string, WorkspacePosition>
+  /** Center a visible node without changing selection. Returns false for a hidden or missing id. */
+  focusNode(id: string, options?: WorkspaceFocusOptions): boolean
   fit(): void
 }
 
@@ -240,6 +245,7 @@ function Scene(props: WorkspaceCanvasProps) {
     data.nodes.some(n => !!n.ports), routing === 'curve' ? undefined : paths.flatMap(p=>p.routePoints)),
   [view,points,size,small,paths,groups,routing,data.nodes])
   const cancel = useCallback(() => {
+    cancelWorkspaceFocus(svg.current)
     window.clearTimeout(hold.current)
     fingers.current.clear()
     gesture.current = null
@@ -264,20 +270,27 @@ function Scene(props: WorkspaceCanvasProps) {
     preference.addEventListener?.('change', sync)
     return () => preference.removeEventListener?.('change', sync)
   }, [])
-  useEffect(() => {
+  // Measure before the first paint. The initial observer notification must
+  // not reset a focus or drag that started immediately after mount.
+  useIsomorphicLayoutEffect(() => {
     const el = svg.current!
+    let width = 0, height = 0
     function measure() {
       const { width: x, height: y } = el.getBoundingClientRect()
-      if (x && y) { setSize({ x, y }); setView(undefined) }
+      if (!x || !y || (x === width && y === height)) return
+      width = x
+      height = y
+      cancelWorkspaceFocus(el)
+      setSize({ x, y })
+      setView(undefined)
     }
+    measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined
     if (observer) observer.observe(el)
-    else {
-      measure()
-      window.addEventListener('resize', measure)
-    }
+    else window.addEventListener('resize', measure)
     return () => {
       observer?.disconnect()
+      cancelWorkspaceFocus(el)
       window.removeEventListener('resize', measure)
       window.clearTimeout(hold.current)
     }
@@ -542,6 +555,18 @@ function Scene(props: WorkspaceCanvasProps) {
     nudge,
     getRoutingReport: () => smart ? paths.map(({ id, blocked, obstacleIds }) => ({ id, blocked, obstacleIds: [...obstacleIds] })) : [],
     getPositions:()=>copyPositions(points),
+    focusNode(id,options) {
+      const p = layout.get(id)
+      if (!p) return false
+      cancel()
+      const zoom = Math.min(3, size.x/(card.w+36), size.y/(card.h+36),
+        Math.max(camera.zoom, Math.min(size.x/460, size.y/260)))
+      const x = size.x/2-p.x*zoom, y = size.y/2-p.y*zoom
+      animateWorkspaceFocus(svg.current, options, t => setView({
+        x:camera.x*(1-t)+x*t, y:camera.y*(1-t)+y*t, zoom:camera.zoom*(1-t)+zoom*t,
+      }))
+      return true
+    },
     fit:()=>{cancel();setView(undefined)},
   }))
   function keyboard(event:KeyboardEvent<SVGSVGElement>) {

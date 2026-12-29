@@ -23,6 +23,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `createNeighborhoodIndex(data)` | Reuse a validated [neighborhood index](#neighborhoods) across queries on the same graph. |
 | `extractNeighborhood(data, query)` | [Find a neighborhood](#neighborhoods) and return a renderable v2 graph. |
 | `searchNodes(data, options?)` | [Search nodes](#search-nodes) by id or name and filter by layer and type. |
+| `locateWorkspaceNode(data, id, options?)` | Find the ancestors to expand for a node and its shortest path. |
 | `createGraphEditor(data, options?)` | [Edit a graph](#edit-a-graph) with validation, batch updates, undo and redo. |
 | `createGraphWorkspace(data, view?)`, `readGraphWorkspace(input)` | [Save and reopen a workspace](#save-and-reopen-a-workspace) with graph data, card positions, styles, frames and canvas settings. |
 | `createAnalysisIndex(data)` | Reuse one index for [shortest paths, cycles and impact](#shortest-paths-and-cycles) on the same graph. |
@@ -287,10 +288,13 @@ const { total, hits } = searchNodes(data, options)
 console.log(total, hits[0]?.id, hits[0]?.label) // 1 col:amount Order amount
 ```
 
-- Whitespace separates terms. Each term must match a substring of the id or one of the labels. Matching uses Unicode NFKC normalization and lowercasing. An empty query matches every node that passes the filters.
+- Whitespace separates terms. By default each term must match a substring of the id or one of the labels. Matching uses Unicode NFKC normalization and lowercasing. An empty query matches every node that passes the filters.
 - `layers` and `types` accept exact, case-sensitive strings. A node must satisfy both filters when supplied. Omit a filter to allow all values. An empty array matches nothing.
 - `locale` picks the output label through `pickText`, with the node id as a fallback. Each `SearchHit` contains `id`, `label`, `layer` and, when present, `type`.
-- `SearchResult.total` counts all matches. `hits` follows input order. Omit `limit` for all matches or pass `0` to count only. An invalid limit raises `RangeError`. It must be a non-negative safe integer. Invalid filter, query or locale types raise `TypeError`.
+- `SearchResult.total` counts all matches. `hits` follows input order by default. Omit `limit` for all matches or pass `0` to count only. An invalid limit raises `RangeError`. It must be a non-negative safe integer. Invalid filter, query or locale types raise `TypeError`.
+- `fuzzy: true` matches characters in order, allowing gaps. Exact matches rank first, followed by prefixes, substrings and abbreviations. Scores add across terms. Ties preserve input order. The limit applies after ranking.
+
+Call `locateWorkspaceNode(data, id, { from, collapsedIds })` after choosing a hit. The result includes the target `id`, the ancestors to open in `expandedIds`, the remaining `collapsedIds` and a directed shortest `path` from the optional source. An absent or disconnected source yields a null path. A missing target returns `null`. The graph and input list stay unchanged.
 
 ## Edit a graph
 

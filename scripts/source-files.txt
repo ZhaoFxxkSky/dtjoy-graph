@@ -89,6 +89,7 @@ docs/.vitepress/demos/PlayShow.vue
 docs/.vitepress/demos/PlayTemplateDialog.vue
 docs/.vitepress/demos/Playground.vue
 docs/.vitepress/demos/QuickStart.vue
+docs/.vitepress/demos/SearchDemo.vue
 docs/.vitepress/demos/SharingDemo.vue
 docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
@@ -148,6 +149,7 @@ docs/guide/node-palette.md
 docs/guide/packages.md
 docs/guide/ports.md
 docs/guide/quick-start.md
+docs/guide/search.md
 docs/guide/sharing.md
 docs/guide/workspaces.md
 docs/headless.md
@@ -296,11 +298,13 @@ packages/core/src/analysis.ts
 packages/core/src/audit/compute.ts
 packages/core/src/audit/index.ts
 packages/core/src/bindings/graph-flight.ts
+packages/core/src/bindings/graph-search.ts
 packages/core/src/bindings/graph-space.ts
 packages/core/src/bindings/graph.ts
 packages/core/src/bindings/overview-camera.ts
 packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/store.ts
+packages/core/src/bindings/workspace-focus.ts
 packages/core/src/bindings/workspace-fold.ts
 packages/core/src/bindings/workspace.ts
 packages/core/src/bridge.ts
@@ -389,6 +393,7 @@ packages/core/src/workspace-history.ts
 packages/core/src/workspace-http.ts
 packages/core/src/workspace-layout.ts
 packages/core/src/workspace-layout.worker.ts
+packages/core/src/workspace-locate.ts
 packages/core/src/workspace-merge.ts
 packages/core/src/workspace-overlap.ts
 packages/core/src/workspace-patch.ts

@@ -23,6 +23,7 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 | `createNeighborhoodIndex(data)` | 在同一版图上多次查询[局部子图](#局部子图)，复用校验和邻接索引。 |
 | `extractNeighborhood(data, query)` | 按距离截取[局部子图](#局部子图)，得到可直接渲染的 v2 数据。 |
 | `searchNodes(data, options?)` | 按 id 或名称[搜索节点](#搜索节点)，支持按层和节点类型筛选。 |
+| `locateWorkspaceNode(data, id, options?)` | 计算显示目标和最短路径所需展开的分支。 |
 | `createGraphEditor(data, options?)` | [编辑图数据](#编辑图数据)，支持批量提交、校验、撤销和重做。 |
 | `createGraphWorkspace(data, view?)`、`readGraphWorkspace(input)` | [保存和恢复工作区](#保存和恢复工作区)，保留图数据、卡片位置、样式、分组框和画布设置。 |
 | `createAnalysisIndex(data)` | 在同一版图上复用索引，查询[最短路径、环路和影响范围](#最短路径与环路)。 |
@@ -290,7 +291,10 @@ console.log(total, hits[0]?.id, hits[0]?.label) // 1 col:amount Order amount
 - 查询按空白分词。每个词都要在 id 或任一译名中找到，可以分别命中不同字段。匹配前会做 Unicode NFKC 规范化并转为小写，因此全半角和英文大小写都能匹配。留空时返回符合筛选条件的全部节点。
 - `layers` 和 `types` 按区分大小写的完整字符串匹配。同时传入时，节点必须满足两项条件。省略一项表示该项不限，传入空数组表示该项没有匹配。
 - `locale` 通过 `pickText` 选择显示名，名称不可用时回退到节点 id。每个 `SearchHit` 带有 `id`、`label`、`layer`，有类型时还带 `type`。
-- `SearchResult.total` 是全部命中数。`hits` 按节点输入顺序返回。省略 `limit` 时返回全部，传 `0` 只统计数量。`limit` 必须是非负安全整数，否则抛出 `RangeError`。筛选项、查询词或语言参数类型错误时抛出 `TypeError`。
+- `SearchResult.total` 是全部命中数。`hits` 默认按节点输入顺序返回。省略 `limit` 时返回全部，传 `0` 只统计数量。`limit` 必须是非负安全整数，否则抛出 `RangeError`。筛选项、查询词或语言参数类型错误时抛出 `TypeError`。
+- `fuzzy: true` 允许按顺序跳过部分字符。按完整匹配、前缀、连续片段和间隔匹配评分，多个词取分数之和。同分保留输入顺序，排序后再应用 `limit`。
+
+选中结果后调用 `locateWorkspaceNode(data, id, { from, collapsedIds })`。返回值含目标 `id`、需要展开的祖先 `expandedIds`、仍收起的 `collapsedIds` 及从 `from` 出发的有向最短路径 `path`。起点缺失或不可达时 `path` 为 `null`。目标不存在时整个结果为 `null`。原图和传入的列表保持不变。
 
 ## 编辑图数据
 

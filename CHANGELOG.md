@@ -1,5 +1,12 @@
 # dtjoy-graph changelog
 
+## 0.34.0-alpha.0 · local preview
+
+- Enable `search` on GraphCanvas in Vue and React to find nodes across collapsed branches, reveal results and focus them in either dimension. Set `search.from` to highlight a directed shortest path.
+- Use `searchNodes(data, { query, fuzzy: true })` for ranked abbreviations and `locateWorkspaceNode` for expansion and path information. Default headless matching and input order are unchanged.
+- Both 2D workspace handles accept `focusNode(id, { duration })` for interruptible motion with reduced-motion support.
+- React now measures the workspace before first paint and ignores duplicate size notifications so an initial resize cannot reset a new gesture or camera position.
+
 ## 0.33.0-alpha.0 · local preview
 
 - Control nested branches with `collapsedIds` in Vue and React. WorkspaceCanvas restores edited positions and respects reduced motion. GraphCanvas keeps the same branches visible when switching dimensions.
