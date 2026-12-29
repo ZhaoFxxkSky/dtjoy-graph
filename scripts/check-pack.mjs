@@ -27,11 +27,12 @@ const VUE_WORKSPACE = 'vue/workspace'
 const VUE_MINIMAP = 'vue/workspace-minimap'
 const WORKER = 'workspace-layout.worker'
 const IMAGE = 'workspace-image'
+const PLUGINS = 'interaction/plugins/index'
 const OVERVIEWS = ['react/overview', 'vue/overview']
 const GRAPH_ENTRIES = ['react/graph', 'vue/graph']
 const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph', 'vue/overview']
 const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph', 'react/overview']
-const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE]
+const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS]
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
 // Workspace v1 also validates the three optional business field bindings.
@@ -45,6 +46,8 @@ const PLACEMENT_BYTES = 4_096
 // Includes the framework-specific props and event forwarding for both renderers.
 // v0.45 forwards motion settings through both GraphCanvas adapters.
 const GRAPH_ADAPTER_BYTES = 23_296 + 256
+// Plugin host forwarding and the empty command container in both adapters.
+const COMMAND_ADAPTER_BYTES = 384
 const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
@@ -96,7 +99,7 @@ const manifest = JSON.parse(read(join(ROOT, 'package.json')))
 for (const e of ENTRIES) {
   for (const ext of ['.js', '.d.ts']) if (!existsSync(join(DIST, e + ext))) fail(`缺 dist/${e}${ext}`)
 }
-for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE]]) {
+for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE], ['plugins', PLUGINS]]) {
   if (import.meta.resolve('dtjoy-graph/' + name) !== new URL('../dist/' + target + '.js', import.meta.url).href ||
       manifest.exports['./' + name]?.types !== './dist/' + target + '.d.ts') fail(`dtjoy-graph/${name} 入口或类型指向错误`)
 }
@@ -121,6 +124,7 @@ for (const css of STYLES) {
 for (const entry of ['dtjoy-graph', 'dtjoy-graph/headless']) {
   try {
     const api = await import(entry)
+    if ('createGraphPluginHost' in api) fail(entry + ' must not include the optional graph plugin runtime')
     if ('exportWorkspaceImage' in api) fail(`${entry} 不应包含可选的图片导出入口`)
     for (const name of [
       'createAnalysisIndex', 'shortestPath', 'findCycles', 'createGraphEditor',
@@ -301,6 +305,10 @@ for (const e of ENTRIES) {
       }
     }
     if (ext !== '.js') continue
+    if (e === PLUGINS && (external.size || files.length !== 1)) fail('Graph plugins must be standalone')
+    if (e !== PLUGINS && files.some(file => read(file).includes('// packages/interaction/src/plugins/'))) {
+      fail(e + ' includes the optional graph plugin runtime')
+    }
     runtime.set(e, files)
     const requirePeer = (name, check) => {
       if (![...external].some(check)) fail(`dist/${e}.js 没有从外部引入 ${name}`)
@@ -332,7 +340,7 @@ const vueFiles = extra(VUE)
 const vueWorkspaceFiles = extra(VUE_WORKSPACE)
 const imageFiles = extra(IMAGE)
 const graphFiles = new Set(GRAPH_ENTRIES.flatMap(e => [...extra(e)]).filter(f => !workspaceFiles.has(f) && !vueWorkspaceFiles.has(f) && !vueFiles.has(f)))
-const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f))
+const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) && !imageFiles.has(f) && f !== join(DIST, PLUGINS + '.js'))
 // 算法与旧逻辑共用分块。只扣除已命名的模块，其他内容（包括导出和无标记的代码）留在原预算。
 const sourceSizes = new Map()
 for (const file of new Set([...baseFiles, ...workspaceFiles, ...vueWorkspaceFiles, ...graphFiles])) {
@@ -387,6 +395,8 @@ const instanceBytes = sourceBytes(['interaction/graph-instance/index','interacti
 const bindingBytes = sourceBytes(['bindings/graph/state'])
 if (!instanceBytes || !bindingBytes) fail('Missing graph instance or shared bindings')
 const graphFocusBytes = sourceBytes(['bindings/graph/focus'])
+const commandBytes = sourceBytes(['bindings/graph/commands'])
+if (!commandBytes) fail('Missing plugin command bar')
 if (!graphFocusBytes) fail('Missing graph focus coordinator')
 const appearanceBytes = sourceBytes(['bindings/graph/appearance'])
 if (!appearanceBytes) fail('Missing spatial appearance module')
@@ -437,6 +447,8 @@ for (const [name, size, limit] of [
   ['画布状态与事件适配', bindingBytes, 2_048],
   ['实时指标与卡片', metricBytes, 3_072],
   ['Graph focus', graphFocusBytes, 1_536],
+  ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144],
+  ['Graph plugin commands', commandBytes, 1_792],
   ['Spatial appearance', appearanceBytes, 3_072],
   ['3D 实时读数与告警', spatialMetricBytes, 896],
   ['连线编辑与手动路径', edgeEditBytes, 3_584],
@@ -463,7 +475,7 @@ for (const [name, size, limit] of [
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes, WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes, GRAPH_ADAPTER_BYTES],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - commandBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes, VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
@@ -532,6 +544,7 @@ const PUBLIC_DTS = [
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
+  PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'bindings/graph/commands',
   'bindings/workspace-node', 'bindings/workspace-extensions', 'bindings/workspace-motion',
   'interaction/gestures', 'interaction/index', 'interaction/graph-view/library', 'editor/index', 'editor/editor', 'editor/history-error',
   'editor/bound-editor', 'bindings/overview', 'vue/overview', 'ripple/index', 'workspace', 'workspace-history', 'layout/workspace-layout',

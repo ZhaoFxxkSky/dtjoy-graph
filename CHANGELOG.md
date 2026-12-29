@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.48.0-alpha.0 · local preview
+
+- Add `createGraphPluginHost` and `navigationHistoryPlugin` through `@dtjoy-graph/interaction/plugins` and `dtjoy-graph/plugins`. The optional entry has no runtime imports.
+- Bind the same host to Vue and React `GraphCanvas` instances with the `plugins` prop. Commands follow locale and availability, block duplicate async actions across viewers and detach when removed.
+- Navigate node and edge selections, filters, folds and modes with back and forward. Replacing graph data starts a fresh navigation history. Editing history and camera state stay independent.
+
 ## 0.47.0-alpha.0 · local preview
 
 - Index large `WorkspaceOverview` scenes for viewport queries and pointer hits in Vue and React. Preserve crossing links, directed edges and hit-test ties.

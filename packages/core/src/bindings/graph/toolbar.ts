@@ -1,15 +1,18 @@
 import { attachBookmarks } from './bookmarks.js'
+import { graphCommands } from './commands.js'
 import { attachGraphFilter } from './filter.js'
 import { attachSelectionTools } from './selection.js'
 import { attachEdgeTools } from './edge-tools.js'
 import type { GraphFrame, GraphViewHandle } from './types.js'
 
 export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
+  const commands = graphCommands(root)
   let filter: ReturnType<typeof attachGraphFilter> | undefined
   let bookmarks: ReturnType<typeof attachBookmarks> | undefined
   let selection: ReturnType<typeof attachSelectionTools> | undefined
   let edges: ReturnType<typeof attachEdgeTools> | undefined
   function sync(frame: GraphFrame) {
+    commands.sync(frame)
     const bar = frame.filterable && root.querySelector<HTMLElement>('.dg-filter')
     if (bar) {
       if (!filter) filter = attachGraphFilter(bar, frame)
@@ -48,6 +51,7 @@ export function graphToolbar(root: HTMLElement, views: GraphViewHandle) {
     }
   }
   return { sync, dispose() {
+    commands.dispose()
     filter?.dispose()
     selection?.dispose()
     edges?.dispose()

@@ -135,14 +135,26 @@ export function configureGraph(s: Strata) {
 
 import { createImpactReport, readImpactReport, searchNodes, type SearchHit, type ImpactReport } from 'dtjoy-graph/headless'
 export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query:'payment', layers:['service']}).hits
+import { createGraphPluginHost, navigationHistoryPlugin, type GraphPlugin, type NavigationHistory } from 'dtjoy-graph/plugins'
 export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const instance: core.GraphInstance = core.createGraphInstance(data)
   const events: core.GraphChange[] = []
   const stop = instance.subscribe(change => events.push(change))
   const state: core.GraphState = instance.update(patch)
-  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance}
-  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, mode:'2d'}
-  return {react,vue,events,state,stop}
+  const plugins = createGraphPluginHost(instance)
+  const navigation: NavigationHistory = plugins.use(navigationHistoryPlugin())
+  const plugin: GraphPlugin<{ revision(): number }> = { name: 'revision', install(ctx) {
+    const signal: AbortSignal = ctx.signal
+    signal.throwIfAborted()
+    ctx.command({ id: 'clear', label: 'Clear', run: () => ctx.update({ selectedIds: [] }) })
+    return { revision: () => ctx.getSnapshot().revision }
+  } }
+  const revision: number = plugins.use(plugin).revision()
+  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = {instance, plugins}
+  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {instance, plugins, mode:'2d'}
+  // @ts-expect-error Graph plugins require a shared graph instance.
+  const invalid: import('dtjoy-graph/react/graph').GraphCanvasProps = {data, plugins}
+  return {react,vue,events,state,stop,navigation,plugins,revision,invalid}
 }
 
 export function liveMetrics(data: StrataData, row: core.WorkspaceMetricUpdate) {

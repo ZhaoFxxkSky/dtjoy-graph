@@ -1,11 +1,12 @@
 import type { GraphInstance, GraphNavigation, GraphState } from '@dtjoy-graph/interaction'
-import { supportsGraph, type GraphEvents, type GraphMode, type GraphRequest } from './types.js'
+import { supportsGraph, type GraphEvents, type GraphMode, type GraphPluginHost, type GraphRequest } from './types.js'
 import type { StrataData } from '../../types.js'
 import type { WorkspaceFilter } from '@dtjoy-graph/algorithm'
 
 interface Inputs {
   data?: StrataData
   instance?: GraphInstance
+  plugins?: GraphPluginHost
   selectedIds?: readonly string[]
   selectedId?: string
   edgeId?: string
@@ -23,6 +24,7 @@ export function bindGraphState(
 ) {
   const { instance, selectedId, selectedIds, edgeId, collapsedIds, mode, filter } = props
   if (instance && props.data !== undefined) throw new TypeError('GraphCanvas accepts either data or instance')
+  if (props.plugins && props.plugins.instance !== instance) throw new TypeError('GraphCanvas plugins require the same graph instance')
   const source = snapshot?.data ?? props.data
   if (!source) throw new TypeError('GraphCanvas requires data or instance')
   const state = snapshot ?? local

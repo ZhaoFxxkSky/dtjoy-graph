@@ -18,7 +18,7 @@ const packages = {
   model: [''],
   algorithm: [''],
   layout: ['', 'workspace', 'internals'],
-  interaction: ['', 'gestures'],
+  interaction: ['', 'gestures', 'plugins'],
   editor: ['', 'connections'],
   core: ['', 'overview', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
   react: ['', 'overview', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
@@ -125,6 +125,7 @@ function fixture(file) {
   return read(join(root, 'scripts/pack-types', file)).replace(
     /\b(from\s+|import\s*\(?\s*)(['"])dtjoy-graph(\/[^'"]*)?\2/g,
     (_, prefix, quote, path = '') => {
+      if (path === '/plugins') return prefix + quote + scoped('interaction') + path + quote
       const spec = /^\/(vue|react|workspace-image)(\/|$)/.test(path)
         ? '@dtjoy-graph' + path : scoped('core') + path
       return prefix + quote + spec + quote
@@ -277,13 +278,27 @@ try {
 
   verify('interaction', ['interaction'], [], graph + `
     import { createGraphInstance, bookmarkLibrary } from '@dtjoy-graph/interaction'
+    import { createGraphPluginHost, navigationHistoryPlugin } from '@dtjoy-graph/interaction/plugins'
     absent('three','react','vue','d3-force','@dtjoy-graph/layout','@dtjoy-graph/core','@dtjoy-graph/editor')
     const instance = createGraphInstance(data)
+    const plugins = createGraphPluginHost(instance)
+    const navigation = plugins.use(navigationHistoryPlugin())
     assert.deepEqual(instance.update({selectedIds:['pay']}).selectedIds,['pay'])
+    assert.ok(plugins.run('navigation.back'))
+    assert.deepEqual(instance.getSnapshot().selectedIds,[])
+    assert.ok(navigation.forward())
+    plugins.dispose()
     assert.deepEqual(bookmarkLibrary().items,[])
   `, { 'interaction.ts': `
     import { createGraphInstance, type StrataData, type GraphInstance } from '@dtjoy-graph/interaction'
+    import { createGraphPluginHost, navigationHistoryPlugin, type NavigationHistory } from '@dtjoy-graph/interaction/plugins'
     export const open = (data: StrataData): GraphInstance => createGraphInstance(data)
+    export const session = (graph: GraphInstance) => {
+      const plugins = createGraphPluginHost(graph)
+      const history: NavigationHistory = plugins.use(navigationHistoryPlugin())
+      plugins.use({ name: 'watch', install(ctx) { ctx.signal.addEventListener('abort', () => {}) } })
+      return { history, plugins }
+    }
   ` }, false)
 
   verify('editor', ['editor'], [], graph + `
@@ -420,6 +435,7 @@ try {
     import { h, createSSRApp } from 'vue'
     import { renderToString } from 'vue/server-renderer'
     import { createGraphInstance } from '@dtjoy-graph/core/headless'
+    import { createGraphPluginHost, navigationHistoryPlugin } from '@dtjoy-graph/interaction/plugins'
     import { Strata } from '@dtjoy-graph/core'
     import { pathPlugin } from '@dtjoy-graph/core/path'
     import { auditPlugin } from '@dtjoy-graph/core/audit'
@@ -438,14 +454,18 @@ try {
     }
     assert.ok(ReactCanvas && VueCanvas && ReactGraph && VueGraph)
     const instance = createGraphInstance(data,{filter:{query:'Payments'},selectedIds:['pay']})
+    const plugins = createGraphPluginHost(instance)
+    plugins.use(navigationHistoryPlugin())
     for (const html of [
-      renderToStaticMarkup(createElement(ReactGraph,{instance})),
-      await renderToString(createSSRApp({render:() => h(VueGraph,{instance})})),
+      renderToStaticMarkup(createElement(ReactGraph,{instance,plugins})),
+      await renderToString(createSSRApp({render:() => h(VueGraph,{instance,plugins})})),
     ]) {
+      assert.match(html, /dg-commands/)
       assert.ok(!html.includes('data-node-id="order"'))
       assert.match(html, /<g (?=[^>]*data-node-id="pay")[^>]*aria-pressed="true"/)
     }
     assert.equal(instance.getSnapshot().revision,0)
+    plugins.dispose()
     assert.deepEqual([pathPlugin().name,auditPlugin().name,diffPlugin().name], ['path','audit','diff'])
     assert.ok(css('@dtjoy-graph/react/styles.css').includes('.kgs-panel'))
   `, { 'check.ts': fixture('check.ts'), 'check-vue.ts': fixture('check-vue.ts'), 'shared.ts': `

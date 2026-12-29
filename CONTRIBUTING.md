@@ -62,6 +62,7 @@ git diff --cached --stat
 - `packages/algorithm/src/` owns graph queries, impact reports, search, filtering and mapping audits. It can depend only on the model.
 - `packages/layout/src/` owns 2D layout, alignment, overlap removal, multilayer placement and layout serialization. Keep the `workspace` entry independent of the multilayer solver. Reserve `internals` for engine and worker integration.
 - `packages/interaction/src/` owns graph membership, navigation state, revision notifications, view snapshots and bookmarks. Inject storage so the main entry runs in Node. Keep pointer and wheel handling in the separate `gestures` entry.
+  - `plugins/` owns plugin lifetimes and navigation history. Keep the runtime independent of the DOM, frameworks and renderer. Only `packages/core/src/bindings/graph/commands.ts` manages command buttons. The application owns the host across viewer mounts.
 - `packages/editor/src/` owns transactions, patch streams, history for shared graphs and connection checks. Keep the `connections` entry independent of the transaction engine. A changed batch publishes data and selection together.
 - `packages/core/src/` contains the engine, worker coordination, plugins and framework-independent bindings. Headless and SVG entries must remain independent of Three.js.
   - `bindings/graph/state.ts` resolves controlled props and routes requests from both adapters. Commit a multi-field gesture once. Keep cameras and transition phases local to each viewer.

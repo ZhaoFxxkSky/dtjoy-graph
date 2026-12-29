@@ -27,6 +27,7 @@ const guide = [
   { text:'数据与节点', items:[
     page('图数据格式','data.zh-CN'), page('定位导入问题','guide/import-checks'),
     page('图实例与状态同步','guide/graph-instance'),
+    page('插件命令与浏览历史','guide/graph-plugins'),
     page('节点素材库','guide/node-palette'), page('业务卡片','guide/business-cards'),
     page('自定义节点、连线与操作栏','guide/node-actions'),
     page('实时指标与告警','guide/live-metrics'),

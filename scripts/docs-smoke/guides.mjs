@@ -3,6 +3,28 @@ import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
 import { base } from './paths.mjs'
 
+export async function pluginGuide(page) {
+  const demo = page.locator('.plugin-demo')
+  const nodes = demo.locator('.ec-node')
+  const button = name => demo.getByRole('button', { name, exact: true })
+  await expect(nodes).toHaveCount(5)
+  await expect(button('后退')).toBeDisabled()
+  await button('只看下游').click()
+  await expect(nodes).toHaveCount(3)
+  await button('后退').click()
+  await expect(nodes).toHaveCount(5)
+  await button('前进').click()
+  await expect(nodes).toHaveCount(3)
+  const toggle = demo.getByRole('checkbox', { name: '下游筛选插件' })
+  await toggle.uncheck()
+  await expect(button('只看下游')).toHaveCount(0)
+  await expect(button('后退')).toBeEnabled()
+  await toggle.check()
+  await button('清除筛选').click()
+  await expect(nodes).toHaveCount(5)
+  await expect(demo.locator('.dg-commands button')).toHaveCount(4)
+}
+
 export async function businessGuide(page) {
   const doc = page.locator('.vp-doc')
   await expect(doc.locator('a[href*="panel=business"]').first()).toHaveAttribute('href',base+'playground.html?panel=business')

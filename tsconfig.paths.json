@@ -2,6 +2,8 @@
   "compilerOptions": {
     "paths": {
       "@dtjoy-graph/interaction/gestures": ["./packages/interaction/src/gestures.ts"],
+      "@dtjoy-graph/interaction/plugins": ["./packages/interaction/src/plugins/index.ts"],
+      "dtjoy-graph/plugins": ["./packages/interaction/src/plugins/index.ts"],
       "@dtjoy-graph/vue/overview": ["./packages/vue/src/overview.ts"],
       "@dtjoy-graph/react/overview": ["./packages/react/src/overview.tsx"],
       "@dtjoy-graph/core/overview": ["./packages/core/src/bindings/overview.ts"],

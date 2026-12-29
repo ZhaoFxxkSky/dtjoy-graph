@@ -4,7 +4,7 @@ import {
 } from 'vue'
 import {
   attachGraph, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
-  type GraphInstance, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
+  type GraphInstance, type GraphPluginHost, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
 import { workspaceTransition } from '@dtjoy-graph/core/workspace'
 import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceCanvasSlots } from './workspace.js'
@@ -13,12 +13,14 @@ export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandl
 export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'>, GraphOptions {
   instance?: never
+  plugins?: never
   'onUpdate:filter'?: GraphOptions['onFilterChange']
   'onUpdate:mode'?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins'> {
   instance: GraphInstance
+  plugins?: GraphPluginHost
   data?: never
 }
 
@@ -30,6 +32,7 @@ export const GraphCanvas = defineComponent({
     mode: String as PropType<GraphMode>,
     data: Object as PropType<WorkspaceCanvasProps['data']>,
     instance: Object as PropType<GraphInstance>,
+    plugins: Object as PropType<GraphPluginHost>,
     transition: Object as PropType<GraphOptions['transition']>,
     motion: { type: [Boolean, Object] as PropType<WorkspaceCanvasProps['motion']>, default: undefined },
     pathIds: Array as PropType<readonly string[]>,
@@ -109,6 +112,7 @@ export const GraphCanvas = defineComponent({
     function update() {
       controller?.update({
         mode: requested.value, data:data.value, source:source.value, selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId,
+        plugins: props.plugins, onGraphError: error => emit('graphError', error),
         selectionTools: props.selectionTools, frames: props.frames, metrics:props.metrics,
         edgeTools: props.edgeTools, edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
         editSelection: editable.value && props.onSelectionEdit
@@ -178,6 +182,7 @@ export const GraphCanvas = defineComponent({
           props.edgeTools && h('div', { class: 'dg-edge-tools' }),
           props.bookmarks && h('div', { class: 'dg-bookmarks' }),
         ]),
+        props.plugins && h('div', { class: 'dg-commands', role: 'group' }),
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,

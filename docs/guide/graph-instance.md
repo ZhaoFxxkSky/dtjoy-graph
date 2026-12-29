@@ -71,6 +71,8 @@ export function Diagram({ graph }: { graph: GraphInstance }) {
 
 使用[独立分包](/guide/packages.md)时，从 `@dtjoy-graph/interaction` 导入实例与类型，画布和样式从对应的 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` 子路径导入。已有的 `@dtjoy-graph/core/headless` 导入也可以保留。
 
+要在多个画布中共用业务操作，或退回上一次选区与筛选，参见[插件命令与浏览历史](./graph-plugins.md)。
+
 ## 批量编辑与撤销
 
 多个画布共用一份数据时，在宿主中只创建一个 `bindGraphEditor(graph)`，让所有工具栏共用它。一次 `apply` 可以同时新增节点、建立连线并选中新节点。每个画布都只收到一次更新。

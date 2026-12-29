@@ -472,10 +472,20 @@
   font: 13px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 .dg-graph[data-light="true"] { --dg-paper:#fff; --dg-text:#36455a; --dg-border:#dbe4eb; --dg-accent:#087864 }
-.dg-graph>.ec-surface, .dg-graph>.dg-space { position:absolute; inset:0; min-height:0 }
+.dg-graph>.ec-surface, .dg-graph>.dg-space { position:absolute; inset:0; min-height:0; height:calc(100% - var(--dg-footer,0px)) }
+.dg-graph:has(>.dg-commands:not(:empty)) { --dg-footer:46px }
+.dg-commands:empty { display:none }
+.dg-commands {
+  position:absolute; z-index:3; inset:auto 0 0; box-sizing:border-box; height:var(--dg-footer);
+  display:flex; align-items:center; gap:6px; padding:0 10px; overflow-x:auto; white-space:nowrap;
+  border-top:1px solid var(--dg-border); background:var(--dg-paper); color:var(--dg-text); font-size:12px;
+}
+.dg-commands button { flex:none; max-width:100%; overflow:hidden; text-overflow:ellipsis }
+.dg-commands button[aria-busy="true"] { cursor:progress }
+.dg-commands button[aria-busy="true"]::after { content:'…' }
 .dg-graph>.dg-space { z-index:1; opacity:0; overflow:hidden }
 .dg-graph>.dg-space[inert] { pointer-events:none }
-.dg-graph>.dg-toolbar ~ :is(.ec-surface,.dg-space) { top:var(--dg-bar); height:calc(100% - var(--dg-bar)) }
+.dg-graph>.dg-toolbar ~ :is(.ec-surface,.dg-space) { top:var(--dg-bar); height:calc(100% - var(--dg-bar) - var(--dg-footer,0px)) }
 .dg-graph>.dg-toolbar ~ :is(.dg-modes,.dg-search) { top:calc(var(--dg-bar) + 12px) }
 .dg-graph>.dg-toolbar ~ .dg-note { top:calc(var(--dg-bar) + 60px) }
 .dg-toolbar {
@@ -486,14 +496,14 @@
 .dg-filter { display:flex; align-items:center; gap:6px; flex:1; min-width:0 }
 .dg-bookmarks { margin-left:auto }
 .dg-edge-tools:only-child { margin-left:auto }
-.dg-toolbar button, .dg-toolbar select, .dg-filter input[type=search], .dg-bookmark-panel input, .dg-selection input[type=text] {
+:is(.dg-toolbar,.dg-commands) button, .dg-toolbar select, .dg-filter input[type=search], .dg-bookmark-panel input, .dg-selection input[type=text] {
   box-sizing:border-box; border:1px solid var(--dg-border); border-radius:7px;
   padding:5px 9px; color:inherit; background:var(--dg-paper); font:inherit; cursor:pointer; line-height:1.5;
 }
-.dg-toolbar button:disabled, .dg-filter select:disabled { opacity:.55; cursor:default }
+:is(.dg-toolbar,.dg-commands) button:disabled, .dg-filter select:disabled { opacity:.55; cursor:default }
 .dg-toolbar button:is([aria-pressed=true],[data-active],.dg-apply) { background:var(--dg-accent); color:white; border-color:transparent }
-.dg-toolbar button:enabled:hover { border-color:currentColor }
-.dg-toolbar :is(button,input,select):focus-visible { outline:2px solid var(--dg-text); outline-offset:1px }
+:is(.dg-toolbar,.dg-commands) button:enabled:hover { border-color:currentColor }
+:is(.dg-toolbar,.dg-commands) :is(button,input,select):focus-visible { outline:2px solid var(--dg-text); outline-offset:1px }
 .dg-filter>span { margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap }
 .dg-bookmark-panel, .dg-filter-panel, .dg-selection-panel {
   display:flex; flex-direction:column; position:absolute; top:calc(100% + 5px); left:8px; outline:none;
@@ -569,7 +579,7 @@
 .dg-graph .dg-modes button[aria-pressed="false"]:hover { background:var(--dg-border) }
 .dg-graph .dg-note { top:60px; max-width:calc(100% - 24px); box-sizing:border-box; padding:9px 12px }
 .dg-graph .dg-note button { padding:0 6px; font-size:20px }
-.dg-graph .dg-reset { bottom:12px; padding:7px 12px; cursor:pointer }
+.dg-graph .dg-reset { bottom:calc(12px + var(--dg-footer,0px)); padding:7px 12px; cursor:pointer }
 .dg-graph .dg-search {
   position:absolute; top:12px; right:12px; z-index:3; width:min(232px,calc(100% - 142px));
   display:flex; align-items:center; box-sizing:border-box; gap:4px; padding:0 7px 0 12px; height:40px;

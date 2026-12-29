@@ -1,7 +1,7 @@
 import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   attachGraph, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
-  type GraphInstance, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase,
+  type GraphInstance, type GraphPluginHost, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase,
 } from '@dtjoy-graph/core/graph'
 import { workspaceTransition } from '@dtjoy-graph/core/workspace'
 import { WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps } from './workspace.js'
@@ -10,13 +10,15 @@ export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandl
 export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
 export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'|'handleRef'>, GraphOptions {
   instance?: never
+  plugins?: never
   handleRef?: Ref<GraphCanvasHandle> | RefObject<WorkspaceCanvasHandle | null>
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins'> {
   instance: GraphInstance
+  plugins?: GraphPluginHost
   data?: never
 }
 
@@ -25,7 +27,7 @@ const idle = () => empty
 
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
 export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) {
-  const { instance, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
+  const { instance, plugins, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
     className, style, handleRef, bookmarks, selectionTools, edgeTools, search, onLocate, filterable, filter: _filter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -95,7 +97,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
   }, [])
   useEffect(() => {
     controller.current?.update({
-      mode: requested, data, source, selectedIds, edgeId, light: props.light ?? false,
+      mode: requested, data, source, selectedIds, edgeId, plugins, onGraphError, light: props.light ?? false,
       extensions: props.extensions, nodeStyles: props.view?.nodeStyles, motion: props.motion,
       readOnly: props.readOnly !== false || !!filter, theme: props.view?.theme, tokens: props.tokens,
       selectionTools, frames: props.view?.frames, metrics: props.metrics,
@@ -116,6 +118,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
       {edgeTools && <div className="dg-edge-tools" />}
       {bookmarks && <div className="dg-bookmarks" />}
     </div>}
+    {plugins && <div className="dg-commands" role="group" />}
     <WorkspaceCanvas {...workspace} data={source} projection={projection} handleRef={bind}
       motion={phase === '2d' ? props.motion : false}
       selectedIds={selectedIds} edgeId={edgeId} collapsedIds={collapsedIds} onCollapsedChange={onCollapse}

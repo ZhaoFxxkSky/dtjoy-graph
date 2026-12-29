@@ -69,6 +69,7 @@ export function Diagram({ data }: { data: StrataData }) {
 | 参数 | 用法 |
 | --- | --- |
 | `data` / `instance` | 二选一。传入 `StrataData` 或[共享图实例](/guide/graph-instance.md)，同步数据、模式、选区、折叠和筛选。 |
+| `plugins` | 可选的 [GraphPluginHost](/guide/graph-plugins.md)。与 `instance` 配套使用，在画布底部显示后退、前进和业务命令。 |
 | `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |
 | `transition.duration` | 单程毫秒数，默认 600。传 0 立即切换。系统开启减少动态效果时自动跳过动画。 |
 | `motion` | [统一控制画布动画](/guide/layout.md#控制画布动画)。`false` 关闭过渡，`true` 开启二维布局与增删动画。`motion.transition` 用于设置未指定 `transition.duration` 时的切换时长。 |

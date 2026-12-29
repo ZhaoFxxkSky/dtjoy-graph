@@ -54,7 +54,7 @@ export default function App() {
 | [`@dtjoy-graph/model`](packages/model) | Graph data types, validation and normalization without runtime dependencies |
 | [`@dtjoy-graph/algorithm`](packages/algorithm) | Paths, cycles, neighborhoods and impact analysis. Depends only on the model. |
 | [`@dtjoy-graph/layout`](packages/layout) | 2D and multilayer layouts. Use `/workspace` for 2D placement and alignment. |
-| [`@dtjoy-graph/interaction`](packages/interaction) | Shared graph instances, saved views and a standalone `/gestures` entry |
+| [`@dtjoy-graph/interaction`](packages/interaction) | Shared instances, saved views, `/gestures` and [plugin commands and navigation history](docs/guide/graph-plugins.md) via `/plugins` |
 | [`@dtjoy-graph/editor`](packages/editor) | Transactions, undo and redo, patch streams and connection rules |
 | [`@dtjoy-graph/core`](packages/core) | 3D rendering, workspace data and plugins. Use `/headless` for the combined API. |
 | [`@dtjoy-graph/vue`](packages/vue) | Vue 3 workspaces, full-graph overviews and 3D views |

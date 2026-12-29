@@ -68,6 +68,7 @@ docs/.vitepress/demos/FilterDemo.vue
 docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
+docs/.vitepress/demos/GraphPluginsDemo.vue
 docs/.vitepress/demos/LayoutDemo.vue
 docs/.vitepress/demos/LiveMetricsDemo.vue
 docs/.vitepress/demos/NodeActionsDemo.vue
@@ -101,6 +102,7 @@ docs/.vitepress/demos/StrataDemo.vue
 docs/.vitepress/demos/SyncDemo.vue
 docs/.vitepress/demos/cases.css
 docs/.vitepress/demos/commerce.ts
+docs/.vitepress/demos/downstream-plugin.ts
 docs/.vitepress/demos/edit-demo.css
 docs/.vitepress/demos/json-location.ts
 docs/.vitepress/demos/playground-arrange.ts
@@ -154,6 +156,7 @@ docs/guide/edge-editing.md
 docs/guide/filtering.md
 docs/guide/folding.md
 docs/guide/graph-instance.md
+docs/guide/graph-plugins.md
 docs/guide/import-checks.md
 docs/guide/installation.md
 docs/guide/layout.md
@@ -216,6 +219,7 @@ e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
 e2e/fixtures/graph-instance.tsx
+e2e/fixtures/graph-plugins.tsx
 e2e/fixtures/graph.tsx
 e2e/fixtures/live-metrics.tsx
 e2e/fixtures/node-actions.tsx
@@ -226,6 +230,7 @@ e2e/fixtures/react.tsx
 e2e/fixtures/workspace-extensions.tsx
 e2e/fixtures/workspace-motion.tsx
 e2e/graph-instance.spec.ts
+e2e/graph-plugins.spec.ts
 e2e/graph-spatial.spec.ts
 e2e/graph.spec.ts
 e2e/impact-files.spec.ts
@@ -349,6 +354,7 @@ packages/core/src/bindings/edge-handles.ts
 packages/core/src/bindings/graph.ts
 packages/core/src/bindings/graph/appearance.ts
 packages/core/src/bindings/graph/bookmarks.ts
+packages/core/src/bindings/graph/commands.ts
 packages/core/src/bindings/graph/controller.ts
 packages/core/src/bindings/graph/edge-tools.ts
 packages/core/src/bindings/graph/fields.ts
@@ -468,6 +474,10 @@ packages/interaction/src/graph-view/camera.ts
 packages/interaction/src/graph-view/library.ts
 packages/interaction/src/graph-view/snapshot.ts
 packages/interaction/src/index.ts
+packages/interaction/src/plugins/host.ts
+packages/interaction/src/plugins/index.ts
+packages/interaction/src/plugins/navigation.ts
+packages/interaction/src/plugins/types.ts
 packages/interaction/tsconfig.check.json
 packages/interaction/tsconfig.json
 packages/layout/README.md
@@ -624,6 +634,7 @@ tests/explorer-data.test.ts
 tests/fixtures/small.ts
 tests/gestures.test.ts
 tests/graph-instance.test.ts
+tests/graph-plugins.test.ts
 tests/graph-spatial.test.ts
 tests/graph-view.test.ts
 tests/graph.test.tsx
