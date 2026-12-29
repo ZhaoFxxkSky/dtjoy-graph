@@ -95,7 +95,7 @@ export function Editor({ data }: { data: StrataData }) {
 
 React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与Vue 示例中的 Map 相同。React 局部画布默认暗色，下面显式使用浅色。
 
-两端都可以[定制节点内容、角标和操作栏](/guide/node-actions.md)。React 用 `renderNode`、`renderBadge` 和 `renderNodeActions`，Vue 使用对应插槽。更多 React 用法见[工作区组件](/workspace.zh-CN.md)。
+通过 [`extensions`](/guide/node-actions.md#按类型扩展节点与连线) 按类型绘制节点、连线路径装饰和标签，并在点选前处理业务操作。通用连线标签在 Vue 中用 `#edge-label`，在 React 中用 `renderEdgeLabel`。两端都可[定制节点内容、角标和操作栏](/guide/node-actions.md)。
 
 ## Props
 
@@ -110,6 +110,7 @@ React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提�
 | `projection` | `WorkspaceFilterResult` | 预览由同一份 `data` 计算的[筛选结果](/guide/filtering.md#独立计算)，期间保留原图位置并暂停编辑和折叠。移除后恢复原视图。 |
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
+| `extensions` | `WorkspaceExtensions` | 按类型注册[节点与连线扩展](/guide/node-actions.md#按类型扩展节点与连线)。`onActivate` 返回 `false` 可保留选区。 |
 | `metrics` | `WorkspaceMetricStore` | 按节点 ID 推送[实时指标与告警](/guide/live-metrics.md)。两个框架都直接传给画布。 |
 | `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度、流动效果和[路径控制点](/guide/edge-editing.md)。 |
 | `frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |

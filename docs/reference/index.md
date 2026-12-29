@@ -9,6 +9,8 @@
 | [WorkspaceOverview](/components/overview.md) | [Props](/components/overview.md#props) · [事件](/components/overview.md#事件) | [全图浏览](/vue-workspace.zh-CN.md#全图浏览) | [大图总览](/workspace.zh-CN.md#大图总览) |
 | [StrataCanvas](/components/strata.md) | [参数与事件](/components/strata.md#常用参数与事件) | [三维画布](/vue.zh-CN.md) | [组件与 Hooks](/react.zh-CN.md) |
 
+使用 [`WorkspaceExtensions`](/guide/node-actions.md#按类型扩展节点与连线) 为 `GraphCanvas` 二维视图或 `WorkspaceCanvas` 注册节点内容、连线样式、标签和点选回调。类型从各框架的 `workspace` 入口导入。
+
 ## 局部画布方法
 
 Vue 通过模板引用获取 `WorkspaceCanvasHandle`，React 使用 `handleRef`。下表中的方法由画布实例提供。自行计算布局时，可从 `headless` 导入对应函数。

@@ -59,6 +59,7 @@ export function Network({ data }: { data: StrataData }) {
 - 分层布局合并强连通分量再排序，径向按无向跳数扩展，网格适合快速浏览。布局运行在调用线程。可在宿主 Worker 中预计算坐标后传入。极长单向链会生成很宽的布局。SVG 编辑器对绝对值超过 100,000 的手工坐标改用默认格子。
 - SVG 组件可传 `layout` 设置自动位置，不传时保持原布局。已有位置优先。通过 `tokens` 设置 background、grid、card、border、text、muted、accent、active、edge 和 layerColors。只传入可信的 CSS 颜色。
 - `renderBadge` 在节点右上角绘制 SVG 角标，参数与 `renderNode` 相同，可叠加在默认或自定义卡片上。`renderEdgeLabel` 的原点是连线标签中心，参数为 relation、id、label、width、height、selected、near、small、style。返回 null 隐藏标注。宿主回调不随工作区文件保存。
+- [`extensions`](./guide/node-actions.md#按类型扩展节点与连线) 按类型设置节点内容、连线样式、路径装饰和点选行为。类型专用的 `label` 优先于 `renderEdgeLabel`。
 
 ### 性能复测
 

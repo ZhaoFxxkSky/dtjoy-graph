@@ -142,7 +142,8 @@ function scene(svg: SVGSVGElement, all: boolean) {
     const marker = link && /^url\(#[^()\s]+\)$/.test(original.getAttribute('marker-end') ?? '')
     entries.push({ copy, marker, attrs: [] })
     parent.append(copy)
-    const custom = slot || classes.includes('ec-content') || classes.includes('ec-badge')
+    const custom = slot || classes.some(name =>
+      name === 'ec-content' || name === 'ec-badge' || name === 'ec-edge-overlay' || name === 'ec-edge-content')
     for (const child of original.childNodes) {
       if (child.nodeType === 1) visit(child as Element, copy, custom)
       else if (child.nodeType === 3 && textElement(copy)) {

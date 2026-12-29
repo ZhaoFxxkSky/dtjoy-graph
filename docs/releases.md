@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.44 | Vue 和 React 可按类型设置节点内容、连线样式、路径装饰和标签。点击或键盘激活时可以查看详情并保留原选区。 | [节点与连线扩展](/guide/node-actions.md#按类型扩展节点与连线) · [图片导出](/guide/sharing.md) |
 | 0.43 | 共享图实例支持批量编辑、撤销和重做。Vue 和 React 新增独立的全图总览入口。自绘画布可复用平移、双指缩放和点选。 | [共享编辑](/guide/graph-instance.md#批量编辑与撤销) · [按需安装](/guide/packages.md#选择展示、交互或编辑) |
 | 0.42 | 数据校验、图分析和布局可按需安装。服务端查路径或比较变更影响时，无需安装引擎和布局依赖。 | [分包安装与迁移](/guide/packages.md) |
 | 0.41 | 一个图实例可以连接多个 Vue 和 React 画布。同步选区、折叠、筛选和模式，各画布独立缩放。 | [图实例与状态同步](/guide/graph-instance.md) |

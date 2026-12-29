@@ -29,6 +29,15 @@ export function workspace(graph: StrataData) {
   const selection = (id: string) => void id.toUpperCase()
   const props: WorkspaceCanvasProps = {
     data: graph, tokens, locale: 'zh-CN', selectedId: 'pay', readOnly: false,
+    extensions: {
+      nodes: new Map([['service', { render: p => h('text', p.name) }]]),
+      edges: new Map([['calls', {
+        style: { pattern: 'dashed', width: 2 },
+        overlay: p => h('path', {d:p.path, 'stroke-width':p.strokeWidth}),
+        label: p => h('text', p.label),
+        onActivate: p => !p.readOnly && p.relation.source !== p.id,
+      }]]),
+    } satisfies import('dtjoy-graph/vue/workspace').WorkspaceExtensions,
     routing: 'orthogonal', snap: true, snapThreshold: 6, minimap: true, hideControls: true,
     selectedIds: ['pay', 'cart'] as const, onSelectionChange: ids => void ids.map(selection),
     layout: { mode: 'layered', direction: 'TB' }, positions: new Map([['pay', { x: 1, y: 2 }]]),
@@ -45,6 +54,7 @@ export function workspace(graph: StrataData) {
       node: ({ node, name, width, height, layerName, color, selected }: WorkspaceNodeRenderProps) =>
         h('text', { id: node.id, fill: color, x: width / 2, y: height / 2 }, selected ? name : layerName),
       badge: ({color}: WorkspaceNodeRenderProps) => h('circle', {r:6, fill:color}),
+      'edge-label': (p: import('dtjoy-graph/vue/workspace').WorkspaceEdgeRenderProps) => h('text', p.label),
       'node-actions': ({name, locked, readOnly, collapsed}: WorkspaceNodeRenderProps) =>
         h('button', {type:'button', disabled:readOnly || locked}, collapsed ? 'Expand' : name),
     }),

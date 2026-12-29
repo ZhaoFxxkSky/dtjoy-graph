@@ -172,6 +172,8 @@ function save(points: Map<string, WorkspacePosition> | null) {
 
 用 `#badge` 在卡片右上角绘制 SVG 角标，`#node-actions` 在单选节点旁放置 HTML 操作栏。三个插槽都能读取 `locked`、`collapsed` 和 `readOnly`。见[自定义节点与操作栏](./guide/node-actions.md)。
 
+用 `#edge-label` 自定义所有连线标签，原点在标签中心。按类型定义节点、连线样式或点选行为时，传入 [`extensions`](./guide/node-actions.md#按类型扩展节点与连线)。类型专用的 `label` 优先于通用插槽。
+
 ```vue
 <template #node="{ node, name, layerName, color, style }">
   <circle cx="-54" cy="0" r="5" :fill="color" />

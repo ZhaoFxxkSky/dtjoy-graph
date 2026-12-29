@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.44.0-alpha.0 · local preview
+
+- Add canvas-local `extensions` to the Vue and React 2D views. Register SVG node renderers, edge style defaults, routed overlays and labels by type. Explicit per-edge settings take priority.
+- Allow node and edge `onActivate` handlers to preserve the current selection on click or keyboard activation. Add a Vue `#edge-label` slot alongside React's `renderEdgeLabel`.
+- Preserve supported SVG overlays and labels in image exports. Extension callbacks stay with the host and the saved workspace format is unchanged.
+
 ## 0.43.0-alpha.0 · local preview
 
 - Introduce `@dtjoy-graph/interaction` for graph instances and views, with a separate `/gestures` entry for pan, pinch, wheel and tap handling.

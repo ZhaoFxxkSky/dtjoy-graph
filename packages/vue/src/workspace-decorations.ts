@@ -1,6 +1,6 @@
 import { h, onBeforeUnmount, onMounted, shallowRef, type VNode } from 'vue'
 import {
-  type RelationSpec, type WorkspaceBox, type WorkspaceRoute, type WorkspaceEdgeStyle,
+  type RelationSpec, type WorkspaceBox, type WorkspaceRoute, type workspaceEdge,
   type WorkspaceFrame, type WorkspacePosition, type WorkspaceRouting,
 } from '@dtjoy-graph/core/workspace'
 
@@ -134,7 +134,9 @@ export function drawFrames(
   return { backgrounds, titles }
 }
 
-function edgeLabel(id: string, label: string, line: Line, occupied: Box[], flowing: boolean) {
+type EdgePaint = ReturnType<typeof workspaceEdge<VNode | VNode[]>>
+
+function edgeLabel(id: string, label: string, line: Line, occupied: Box[], flowing: boolean, render: EdgePaint['label']) {
   const caption = truncate(label, 10)
   const w = Array.from(caption).reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? 12 : 6), 12)
   const candidates = 'points' in line ? [{ x: line.x, y: line.y }, ...line.points.slice(1).map((p, i) =>
@@ -153,20 +155,20 @@ function edgeLabel(id: string, label: string, line: Line, occupied: Box[], flowi
   const at = candidates.find(p => occupied.every(n =>
     Math.abs(p.x - n.x) * 2 > w + n.w + 6 || Math.abs(p.y - n.y) * 2 > 24 + n.h)) ?? candidates[0]
   occupied.push({ ...at, w, h: 18 })
-  return h('g', { class: 'ec-edge-label', 'data-edge-id': id, transform: 'translate(' + at.x + ' ' + at.y + ')' }, [
-    h('rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 5 }),
-    h('text', { 'text-anchor': 'middle', y: 3.5 }, caption),
-  ])
+  return h('g', { class: 'ec-edge-label', 'data-edge-id': id, transform: 'translate(' + at.x + ' ' + at.y + ')' },
+    render ? [h('g', { class:'ec-edge-content' }, render(w, 18))] : [
+      h('rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 5 }),
+      h('text', { 'text-anchor': 'middle', y: 3.5 }, caption),
+    ])
 }
 
 export function drawEdge(
   id: string, index: number, line: Line, routing: WorkspaceRouting,
-  style: WorkspaceEdgeStyle | undefined, active: boolean, near: boolean,
+  paint: EdgePaint, active: boolean, near: boolean,
   tip: string, label: string | undefined, occupied: Box[], motion: boolean, select: () => void,
 ) {
-  const { color, width = active ? 3.4 : near ? 2.2 : 1.6, pattern = 'solid', flow } = style ?? {}
-  const duration = flow === 'slow' ? 3.8 : flow === 'normal' ? 2.3 : flow === 'fast' ? 1.2 : 0
-  const dash = pattern === 'dotted' ? '0.1 ' + (width + 4) : pattern === 'dashed' ? (6 + width) + ' ' + (3 + width) : undefined
+  const { style, width, pattern, flow, duration, dash, overlay } = paint
+  const color = style?.color
   const { d, end, angle } = line
   return h('g', {
     key: id, class: 'ec-edge', role: 'button', tabindex: 0,
@@ -181,6 +183,7 @@ export function drawEdge(
     active && h('path', { class: 'ec-selection', d, 'stroke-width': width + 6 }),
     h('path', { class: 'ec-link', d, 'stroke-width': width, 'stroke-dasharray': dash,
       'stroke-linecap': pattern === 'dotted' ? 'round' : 'butt' }),
+    overlay && h('g', { class:'ec-edge-overlay', 'pointer-events':'none', 'aria-hidden':'true' }, overlay),
     flow === undefined && (near || active) && h('path', { class: 'ec-flow', d }),
     h('path', { class: 'ec-arrow', d: 'M0 0 -10 -5 -8 0 -10 5Z',
       transform: 'translate(' + end.x + ' ' + end.y + ') rotate(' + angle + ') scale(' + Math.max(1, width * 0.23) + ')' }),
@@ -190,6 +193,6 @@ export function drawEdge(
       h('circle', { r: 3 + width / 3, stroke: 'var(--ec-base)', 'stroke-width': 1 }),
       h('circle', { r: 1.4, fill: 'var(--ec-ink)' }),
     ]),
-    label !== undefined && edgeLabel(id, label, line, occupied, duration > 0),
+    label !== undefined && edgeLabel(id, label, line, occupied, duration > 0, paint.label),
   ])
 }

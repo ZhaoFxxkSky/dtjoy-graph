@@ -154,6 +154,14 @@ export async function nodeActionsGuide(page) {
   await expect(code.locator('pre:visible')).toContainText('#node-actions')
   await code.getByText('React', {exact:true}).click()
   await expect(code.locator('pre:visible')).toContainText('renderNodeActions')
+  const extensions = page.locator('.vp-code-group').nth(1)
+  for (const [framework, binding] of [['Vue', ':extensions="extensions"'], ['React', 'extensions={extensions}']]) {
+    await extensions.getByText(framework, {exact:true}).click()
+    const sample = extensions.locator('pre:visible')
+    await expect(sample).toContainText(binding)
+    await expect(sample).toContainText('onActivate')
+    await expect(sample).toContainText('overlay')
+  }
 }
 
 export async function edgeEditingGuide(page) {

@@ -127,7 +127,7 @@ export async function downloadDiagram(target: HTMLElement | SVGSVGElement) {
 
 ### 自定义插槽
 
-Vue 的 `#node`、`#badge` 和 React 的 `renderNode`、`renderBadge`、`renderEdgeLabel` 建议使用静态 SVG 图元。导出支持 `g`、`path`、`rect`、`circle`、`ellipse`、`polygon`、`polyline`、`line`、`text` 和 `tspan`。[节点操作栏](/guide/node-actions.md)中的 HTML 控件不会出现在图片中。
+Vue 的 `#node`、`#badge`、`#edge-label` 和 React 的 `renderNode`、`renderBadge`、`renderEdgeLabel` 建议使用静态 SVG 图元。[按类型扩展](/guide/node-actions.md#按类型扩展节点与连线)绘制的节点内容、路径装饰和连线标签也会导出。支持的图元包括 `g`、`path`、`rect`、`circle`、`ellipse`、`polygon`、`polyline`、`line`、`text` 和 `tspan`。[节点操作栏](/guide/node-actions.md)中的 HTML 控件不会出现在图片中。
 
 导出时会重建图形，只复制受支持的几何、绘制和文字属性。`foreignObject` 中的 HTML、嵌套 SVG、`image`、`use`、外部资源和脚本不会被复制。自定义渐变、滤镜、蒙版等效果也可能丢失。PNG 基于同一份静态 SVG 生成，适用相同限制。SVG 不嵌入字体，跨设备展示时需要保持字形一致可选 PNG。
 

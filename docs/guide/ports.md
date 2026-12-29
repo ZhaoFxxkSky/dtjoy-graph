@@ -95,7 +95,7 @@ export function append(
 
 ## 用 Vue 和 React 自定义节点内容
 
-给 `WorkspaceCanvas` 的 `nodeRenderers` 传入一个以 `node.type` 为键的 Map。命中的渲染器优先于 Vue 的 `#node` 插槽或 React 的 `renderNode`。没有匹配项时使用插槽或通用渲染器，再回退到内置样式。
+给 `WorkspaceCanvas` 的 `nodeRenderers` 传入一个以 `node.type` 为键的 Map。命中的渲染器优先于 Vue 的 `#node` 插槽或 React 的 `renderNode`。同时使用[按类型扩展](/guide/node-actions.md#按类型扩展节点与连线)时，`extensions.nodes` 中的 `render` 优先级最高。都未提供时使用内置样式。
 
 渲染器返回 SVG 子元素，局部坐标原点在卡片中心。背景、边框、端口和手势仍由画布处理。下面只为支付服务绘制名称和接口数量，支付流水保留内置卡片。
 

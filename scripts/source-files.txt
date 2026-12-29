@@ -220,6 +220,7 @@ e2e/fixtures/node-actions.tsx
 e2e/fixtures/open-graph.ts
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
+e2e/fixtures/workspace-extensions.tsx
 e2e/graph-instance.spec.ts
 e2e/graph.spec.ts
 e2e/impact-files.spec.ts
@@ -242,6 +243,7 @@ e2e/sync.spec.ts
 e2e/text-graph.spec.ts
 e2e/visual-tools.spec.ts
 e2e/vue-routing.spec.ts
+e2e/workspace-extensions.spec.ts
 e2e/workspace-image.spec.ts
 e2e/workspace.spec.ts
 examples/README.md
@@ -357,6 +359,7 @@ packages/core/src/bindings/overview-camera.ts
 packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/overview.ts
 packages/core/src/bindings/store.ts
+packages/core/src/bindings/workspace-extensions.ts
 packages/core/src/bindings/workspace-focus.ts
 packages/core/src/bindings/workspace-fold.ts
 packages/core/src/bindings/workspace-node.ts
@@ -651,6 +654,7 @@ tests/workspace-connections.test.ts
 tests/workspace-copy.test.ts
 tests/workspace-data.test.ts
 tests/workspace-edge.test.ts
+tests/workspace-extensions.test.tsx
 tests/workspace-filter.test.ts
 tests/workspace-fold.test.ts
 tests/workspace-history.test.ts

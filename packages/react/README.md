@@ -6,6 +6,8 @@ See the [package guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/packages
 
 ## 2D workspace
 
+Both `GraphCanvas` in 2D and `WorkspaceCanvas` accept `extensions`. Import the `WorkspaceExtensions` type from `@dtjoy-graph/react/workspace`. Map node types to SVG renderers and relation types to styles, path overlays and labels. Return `false` from `onActivate` to handle a click or keyboard activation without changing the selection.
+
 For a standalone read-only viewer, import `WorkspaceOverview` from `@dtjoy-graph/react/overview` with the same workspace stylesheet.
 
 ```ts

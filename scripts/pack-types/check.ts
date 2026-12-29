@@ -524,6 +524,15 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
   }
   const props: WorkspaceCanvasProps = {
     data: graph, view, locale: 'zh-CN', readOnly: true, selectedIds: ['payments'] as const,
+    extensions: {
+      nodes: new Map([['service', { render: p => createElement('text', null, p.name) }]]),
+      edges: new Map([['calls', {
+        style: { pattern: 'dashed', width: 2 },
+        overlay: p => createElement('path', {d:p.path, strokeWidth:p.strokeWidth}),
+        label: p => createElement('text', null, p.label),
+        onActivate: p => !p.readOnly && p.relation.source !== p.id,
+      }]]),
+    } satisfies import('dtjoy-graph/react/workspace').WorkspaceExtensions,
     handleRef, routing: 'orthogonal', snap: true, snapThreshold: 6,
     tokens, layout: { mode: 'layered', direction: 'LR' },
     renderNode({ node, width, height, selected, name, small }: WorkspaceNodeRenderProps) {

@@ -5,8 +5,9 @@ import {
   cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
-  type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeRenderProps,
-  type WorkspaceEdgeStyle, type WorkspacePosition, type WorkspaceView,
+  type WorkspaceRouting, type NodeSpec, type StrataData, type WorkspaceNodeRenderProps,
+  type WorkspacePosition, type WorkspaceView, type WorkspaceEdgeRenderProps, type WorkspaceExtensions as Extensions,
+  activateNode, activateEdge, workspaceEdge,
   type WorkspaceLayoutOptions, type WorkspaceTokens,
   validateWorkspaceConnection, type WorkspaceConnectionIssue, type WorkspaceConnectionRules,
   workspaceConnectionPorts, workspacePortOffset, workspacePortRoute, type WorkspacePortSelection,
@@ -34,18 +35,8 @@ export {
   type WorkspaceNodePorts, type WorkspacePortSelection, type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
 } from '@dtjoy-graph/core/workspace'
 
-/** SVG origin at the center of the routed label. The original relation may have an implicit id. */
-export interface WorkspaceEdgeRenderProps {
-  relation: RelationSpec
-  id: string
-  label: string
-  width: number
-  height: number
-  selected: boolean
-  near: boolean
-  small: boolean
-  style?: WorkspaceEdgeStyle
-}
+export type { WorkspaceEdgeRenderProps, WorkspaceEdgeOverlayProps } from '@dtjoy-graph/core/workspace'
+export type WorkspaceExtensions = Extensions<ReactNode>
 
 /** Returns SVG children in the local coordinate system of a node's card. */
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNode
@@ -117,6 +108,8 @@ export interface WorkspaceCanvasProps {
   onConnectRejected?: (issue: WorkspaceConnectionIssue) => void
   /** Context menu or long press, with viewport coordinates. */
   onMenu?: (x: number, y: number, hit: { node?: string, edge?: string }) => void
+  /** Per-type SVG decorations, card content, edge styles and activation handlers. */
+  extensions?: WorkspaceExtensions
   /** A matching node type takes precedence over renderNode. */
   nodeRenderers?: ReadonlyMap<string, WorkspaceNodeRenderer>
   /** SVG children replacing the icon and text of cards without a registered renderer. */
@@ -212,6 +205,10 @@ function Scene(props: WorkspaceCanvasProps) {
     props.onSelect?.(ids)
   }
   const onEdge = (id: string) => {
+    if (props.extensions?.edges) {
+      const path = paths.find(item => item.id === id)
+      if (path && !activateEdge(props.extensions, path.relation, id, edgeId === id, readOnly)) return
+    }
     if (!controlled) setSelection({ edgeId: id })
     props.onEdge?.(id)
   }
@@ -401,8 +398,9 @@ function Scene(props: WorkspaceCanvasProps) {
     else props.onConnect?.(from, to)
   }
   function choose(id: string, toggle: boolean, input?: string) {
-    if (link && canConnect) connect(link.from, id, { sourcePort: link.sourcePort, targetPort: input })
-    else if (toggle) {
+    if (link && canConnect) return connect(link.from, id, { sourcePort: link.sourcePort, targetPort: input })
+    if (!activateNode(props.extensions, data, id, activeIds.has(id), readOnly)) return
+    if (toggle) {
       const ids = new Set(activeIds)
       if (ids.has(id)) ids.delete(id)
       else ids.add(id)
@@ -724,14 +722,13 @@ function Scene(props: WorkspaceCanvasProps) {
             const label = [names.get(path.source), caption, names.get(path.target)].filter(Boolean).join(' → ')
               + ((smart || edgeStyles.get(path.id)?.waypoints) && path.blocked ? (zh ? ' · 路线受阻' : ' · Route blocked') : '')
             const { x, y, w, h } = path.box
-            const style = edgeStyles.get(path.id)
-            const pattern = style?.pattern ?? 'solid', flow = style?.flow
-            const width = style?.width ?? (active ? 3.4 : near ? 2 : 1.65)
+            const { style, width, pattern, flow, duration, dash, overlay, label: customLabel, typedLabel } = workspaceEdge(props.extensions, {
+              id:path.id, relation:path.relation, label:caption, path:path.d, routing, blocked:path.blocked,
+              selected:active, near, small, readOnly, style:edgeStyles.get(path.id),
+            }, active ? 3.4 : near ? 2 : 1.65, renderEdgeLabel)
             const arrow = marker + '-' + index
             const arrowSize = Math.max(9, width * 2.3)
-            const duration = flow === 'slow' ? 3.8 : flow === 'fast' ? 1.2 : flow === 'normal' ? 2.3 : 0
             const offset = duration ? (path.horizontal ? [0, -13] : [w / 2 + 6, 0]) : [0, 0]
-            const dash = pattern === 'dotted' ? '0.1 ' + (width + 4) : pattern === 'dashed' ? (6 + width) + ' ' + (3 + width) : undefined
             return (
               <g key={path.id} className="ec-edge" data-edge-id={path.id} data-near={near} role="button" tabIndex={0}
                 data-routing={routing} data-blocked={path.blocked || undefined}
@@ -745,6 +742,7 @@ function Scene(props: WorkspaceCanvasProps) {
                 {active && <path className="ec-selection" d={path.d} strokeWidth={width + 6} />}
                 <path className="ec-link" d={path.d} markerEnd={`url(#${arrow})`} strokeWidth={width}
                   strokeDasharray={dash} strokeLinecap={pattern === 'dotted' ? 'round' : 'butt'} />
+                {overlay != null && <g className="ec-edge-overlay" pointerEvents="none" aria-hidden="true">{overlay}</g>}
                 {flow === undefined && (active || near) && <path className="ec-flow" d={path.d} />}
                 {duration > 0 && motion && <g className="ec-particle" data-edge-id={path.id} aria-hidden="true">
                   <animateMotion path={path.d} dur={duration + 's'} begin={-(index % 7) * 0.31 + 's'} repeatCount="indefinite" />
@@ -753,9 +751,8 @@ function Scene(props: WorkspaceCanvasProps) {
                   <circle r="1.4" fill="var(--ec-ink)" />
                 </g>}
                 <g className="ec-edge-label" data-edge-id={path.id} transform={`translate(${x + offset[0]} ${y + offset[1]})`}>
-                  {renderEdgeLabel
-                    ? renderEdgeLabel({ relation:path.relation, id:path.id, label:caption, width:w, height:h,
-                      selected:active, near, small, style })
+                  {customLabel
+                    ? (typedLabel ? <g className="ec-edge-content">{customLabel(w, h)}</g> : customLabel(w, h))
                     : <><rect x={-w / 2} y={-h / 2} width={w} height={h} rx="5" />
                       <text textAnchor="middle" y="3.6">{path.text}</text></>}
                 </g>
@@ -778,7 +775,8 @@ function Scene(props: WorkspaceCanvasProps) {
             const pos = points.get(n.id)!
             const slot = actionSlot?.node === n ? actionSlot : nodeSlot(n)
             const { name, selected:active, style:custom, locked:fixed, color, height } = slot
-            const renderer = (n.type !== undefined ? props.nodeRenderers?.get(n.type) : undefined) ?? renderNode
+            const renderer = (n.type !== undefined
+              ? props.extensions?.nodes?.get(n.type)?.render ?? props.nodeRenderers?.get(n.type) : undefined) ?? renderNode
             const near = selected?.source === n.id || selected?.target === n.id
             const live = slot.metric && workspaceMetricCard(slot.metric,locale)
             const business = live ?? (!renderer && custom?.template === 'business' ? workspaceBusinessCard(n, custom, locale) : undefined)

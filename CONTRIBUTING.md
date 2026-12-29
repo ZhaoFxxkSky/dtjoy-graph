@@ -69,6 +69,7 @@ git diff --cached --stat
   - `workspace-edge/` prepares controlled endpoint, waypoint and appearance edits. Both frameworks use `bindings/edge-handles.ts` for SVG interaction and `bindings/graph/edge-tools.ts` for the toolbar panel.
   - `workspace-metrics/` validates and publishes transient node readings. The 2D components subscribe to immutable snapshots. The 3D renderer reads them during paint in `bindings/graph/metric.ts`. Keep transport and history in the host.
   - `bindings/workspace-node.ts` defines the shared node rendering context and positions HTML actions. Keep SVG content and badges separate from HTML controls for keyboard access and image export.
+  - `bindings/workspace-extensions.ts` resolves per-type SVG styles and activation handlers for both frameworks. Keep extensions local to a canvas. Cover fallback order in `tests/workspace-extensions.test.tsx` and verify pointer, keyboard and SVG export behavior in `e2e/workspace-extensions.spec.ts`.
   - `bindings/graph.ts` is the stable adapter entry. Keep browser interactions in `bindings/graph/`, with only `space.ts` and its dependencies behind the dynamic 3D import. Vue and React map props, events and camera coordinates to this shared controller.
 - `packages/react/src/` and `packages/vue/src/` implement each framework. Both depend on core via `workspace:*` and share its camera, state adapters and base CSS. Import across package boundaries only by exported package names.
 - `packages/workspace-image/src/` contains the standalone browser image exporter. It has no runtime dependencies.

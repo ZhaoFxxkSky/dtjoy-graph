@@ -228,23 +228,25 @@
 :where(.ec-surface) .ec-link { stroke: var(--ec-paint); }
 :where(.ec-surface) .ec-selection { stroke: var(--ec-paint); stroke-opacity: 0.17; }
 :where(.ec-surface) .ec-particle { pointer-events: none; fill: var(--ec-custom-line, var(--ec-accent)); }
-:where(.ec-surface) .ec-edge-label rect { fill: var(--ec-base); }
-:where(.ec-surface) .ec-edge-label text { fill: var(--ec-muted); font: 11px "Segoe UI", "Microsoft YaHei", sans-serif; }
+:where(.ec-surface) .ec-edge-label > rect { fill: var(--ec-base); }
+:where(.ec-surface) .ec-edge-label text { pointer-events: auto; }
+:where(.ec-surface) .ec-edge-label > text,
+:where(.ec-surface) .ec-edge-content { fill: var(--ec-muted); font: 11px "Segoe UI", "Microsoft YaHei", sans-serif; }
 :where(.ec-surface:not([data-located])) .ec-edge[data-near="true"],
 :where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [aria-pressed="true"]) {
   --ec-paint: var(--ec-custom-line, var(--ec-accent));
 }
-:where(.ec-surface:not([data-located])) .ec-edge[data-near="true"] text,
-:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [aria-pressed="true"]) text { fill: var(--ec-accent); font-weight: 600; }
-:where(.ec-surface) .ec-edge[data-color] .ec-edge-label text { fill: color-mix(in srgb, var(--ec-paint) 58%, var(--ec-ink)); }
-:where(.ec-surface) .ec-edge:is(:focus-visible, [aria-pressed="true"]) rect { fill: var(--ec-active); stroke: var(--ec-paint); }
+:where(.ec-surface:not([data-located])) .ec-edge[data-near="true"] .ec-edge-label > text,
+:where(.ec-surface) .ec-edge:is(:hover, :focus-visible, [aria-pressed="true"]) .ec-edge-label > text { fill: var(--ec-accent); font-weight: 600; }
+:where(.ec-surface) .ec-edge[data-color] .ec-edge-label > text { fill: color-mix(in srgb, var(--ec-paint) 58%, var(--ec-ink)); }
+:where(.ec-surface) .ec-edge:is(:focus-visible, [aria-pressed="true"]) .ec-edge-label > rect { fill: var(--ec-active); stroke: var(--ec-paint); }
 :where(.ec-surface) .ec-flow { stroke: var(--ec-base); stroke-width: 2; opacity: 0.6; stroke-dasharray: 5 16; }
 :where(.ec-surface) .ec-preview { stroke: var(--ec-accent); stroke-width: 2.5; stroke-dasharray: 14 7; }
 .ec-surface { --ec-reject: #ffa18c; }
 .ec-surface[data-light="true"] { --ec-reject: #b53526; }
 :where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] { --ec-paint: var(--ec-reject); }
 :where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] .ec-link { stroke-dasharray: 6 4; }
-:where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] .ec-edge-label rect { stroke: var(--ec-reject); }
+:where(.ec-surface) .ec-edge[data-routing="smart"][data-blocked="true"] .ec-edge-label > rect { stroke: var(--ec-reject); }
 :where(.ec-surface) .ec-node[data-invalid="true"] .ec-card,
 :where(.ec-surface) .ec-preview[data-invalid="true"] { stroke: var(--ec-reject); stroke-dasharray: 6 4; }
 .ec-surface .ec-connection-issue {
@@ -547,7 +549,7 @@
 }
 .dg-graph .ec-node[data-path] .ec-card { stroke:var(--ec-accent); stroke-width:2 }
 .dg-graph [data-located] .ec-edge[data-path] { --ec-paint:var(--ec-accent) }
-.dg-graph [data-located] .ec-edge[data-path] text { fill:var(--ec-accent); font-weight:600 }
+.dg-graph [data-located] .ec-edge[data-path] .ec-edge-label > text { fill:var(--ec-accent); font-weight:600 }
 .dg-graph [data-located] .ec-edge:not([data-path],[aria-pressed="true"]) .ec-flow { display:none }
 .dg-graph .ec-edge[data-path] .ec-link { stroke:var(--ec-accent); stroke-width:2.6 }
 .dg-graph :is(.dg-modes, .dg-reset, .dg-note) {
