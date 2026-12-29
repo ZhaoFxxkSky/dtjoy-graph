@@ -53,7 +53,9 @@ export async function layout(page) {
   await button('移除退款服务').click()
   await expect(nodes).toHaveCount(5)
   const code = page.locator('.vp-code-group').filter({hasText:'dtjoy-graph/react/workspace'})
+  await expect(code.locator('pre:visible')).toContainText(':motion="motion"')
   await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('motion={motion}')
   await expect(code.locator('pre:visible')).toContainText('previous')
 }
 

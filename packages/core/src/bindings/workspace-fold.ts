@@ -46,7 +46,7 @@ export function animateWorkspaceFold(svg: SVGSVGElement | null, fold: WorkspaceF
   if (!fold) { history.delete(svg); return }
   if (before === fold.hiddenBy) return
   history.set(svg, fold.hiddenBy)
-  if (!before?.size || svg.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  if (!before?.size || svg.dataset?.motion === 'off' || svg.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
   for (const node of svg.querySelectorAll<SVGGElement>('.ec-node,.ec-fold,.ec-port')) {
     const { nodeId, foldId, portId, inputId } = node.dataset
     const id = nodeId ?? foldId ?? portId ?? inputId
@@ -57,6 +57,6 @@ export function animateWorkspaceFold(svg: SVGSVGElement | null, fold: WorkspaceF
     if (!from || !to) continue
     const translate = (from.x - to.x) + 'px ' + (from.y - to.y) + 'px'
     node.animate?.([{ translate, opacity:0 }, { translate:'0px 0px', opacity:1 }],
-      { duration:240, easing:'cubic-bezier(.2,.8,.25,1)' })
+      { id:'ec-expand', duration:240, easing:'cubic-bezier(.2,.8,.25,1)' })
   }
 }

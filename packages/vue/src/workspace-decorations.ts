@@ -1,4 +1,4 @@
-import { h, onBeforeUnmount, onMounted, shallowRef, type VNode } from 'vue'
+import { h, type VNode } from 'vue'
 import {
   type RelationSpec, type WorkspaceBox, type WorkspaceRoute, type workspaceEdge,
   type WorkspaceFrame, type WorkspacePosition, type WorkspaceRouting,
@@ -23,22 +23,6 @@ export function trigger(e: KeyboardEvent, action: () => void) {
     e.preventDefault()
     action()
   }
-}
-
-// Render the same static SVG on the server and during hydration. Mount SMIL
-// particles only for clients that allow motion and remove them on a live change.
-export function useEdgeMotion() {
-  const motion = shallowRef(false)
-  let query: MediaQueryList | undefined
-  const sync = () => { motion.value = !query?.matches }
-  onMounted(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return
-    query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    sync()
-    query.addEventListener?.('change', sync)
-  })
-  onBeforeUnmount(() => query?.removeEventListener?.('change', sync))
-  return motion
 }
 
 interface FrameBox extends Box {

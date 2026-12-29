@@ -8,6 +8,7 @@ import {
   type WorkspaceRouting, type NodeSpec, type StrataData, type WorkspaceNodeRenderProps,
   type WorkspacePosition, type WorkspaceView, type WorkspaceEdgeRenderProps, type WorkspaceExtensions as Extensions,
   activateNode, activateEdge, workspaceEdge,
+  type WorkspaceMotion,
   type WorkspaceLayoutOptions, type WorkspaceTokens,
   validateWorkspaceConnection, type WorkspaceConnectionIssue, type WorkspaceConnectionRules,
   workspaceConnectionPorts, workspacePortOffset, workspacePortRoute, type WorkspacePortSelection,
@@ -21,6 +22,7 @@ import {
 } from './workspace-geometry.js'
 import { curve, links } from './workspace-links.js'
 import { BusinessCard, CardText } from './workspace-cards.js'
+import { useWorkspaceMotion } from './workspace-motion.js'
 import { MiniMap } from './workspace-minimap.js'
 
 export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
@@ -37,6 +39,7 @@ export {
 
 export type { WorkspaceEdgeRenderProps, WorkspaceEdgeOverlayProps } from '@dtjoy-graph/core/workspace'
 export type WorkspaceExtensions = Extensions<ReactNode>
+export type { WorkspaceMotion, WorkspaceMotionOptions } from '@dtjoy-graph/core/workspace'
 
 /** Returns SVG children in the local coordinate system of a node's card. */
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => ReactNode
@@ -110,6 +113,8 @@ export interface WorkspaceCanvasProps {
   onMenu?: (x: number, y: number, hit: { node?: string, edge?: string }) => void
   /** Per-type SVG decorations, card content, edge styles and activation handlers. */
   extensions?: WorkspaceExtensions
+  /** Opt in to animated layout and data changes, or disable canvas motion with false. */
+  motion?: WorkspaceMotion
   /** A matching node type takes precedence over renderNode. */
   nodeRenderers?: ReadonlyMap<string, WorkspaceNodeRenderer>
   /** SVG children replacing the icon and text of cards without a registered renderer. */
@@ -229,7 +234,6 @@ function Scene(props: WorkspaceCanvasProps) {
   const [boxing, setBoxing] = useState(false)
   const [marquee, setMarquee] = useState<Box>()
   const [showMap, setShowMap] = useState(false)
-  const [motion, setMotion] = useState(false)
   const gesture = useRef<Gesture | null>(null)
   const fingers = useRef(new Map<number, Point>())
   const hold = useRef(0)
@@ -245,10 +249,13 @@ function Scene(props: WorkspaceCanvasProps) {
   const allPositions = useMemo(() => placeNew(initial, positions.size ? positions : held ?? positions, card), [initial, held, positions, card])
   const layout = useMemo(() => visiblePositions(allPositions, fold, projection), [allPositions, fold, projection])
   useEffect(() => animateWorkspaceFold(svg.current, fold, layout), [fold, layout])
-  const points = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
+  const destination = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
+  const { points, flowEnabled, particles } = useWorkspaceMotion(svg, props.motion, destination,
+    !!draft || !!gesture.current, !!projection, fold?.collapsedIds)
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
   const groups = useMemo(() => frameLayout(frames, points, heights, card), [frames, points, heights, card])
   const boxes = useMemo(() => cardBoxes(points,card.w,heights), [points,card,heights])
+  const editBoxes = () => points === destination ? boxes : cardBoxes(destination,card.w,heights)
   const smart = useMemo(() => routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [routing, data, boxes])
   const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart,edgeStyles,source),
     [data,points,small,zh,heights,groups,boxes,routing,smart,edgeStyles,source])
@@ -280,14 +287,6 @@ function Scene(props: WorkspaceCanvasProps) {
     setHeld(undefined)
     onPositions(locked.size ? new Map([...layout].filter(([id]) => locked.has(id))) : null)
   }
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setMotion(!preference.matches)
-    sync()
-    preference.addEventListener?.('change', sync)
-    return () => preference.removeEventListener?.('change', sync)
-  }, [])
   // Measure before the first paint. The initial observer notification must
   // not reset a focus or drag that started immediately after mount.
   useIsomorphicLayoutEffect(() => {
@@ -440,7 +439,7 @@ function Scene(props: WorkspaceCanvasProps) {
     }
     if (frame) {
       setLink(undefined)
-      gesture.current = { ...base, mode: 'node', key: frame.id, origins: points,
+      gesture.current = { ...base, mode: 'node', key: frame.id, origins: destination,
         ids: frame.ids.filter(id => !locked.has(id)), frame: frame.ids, toggle: false }
     } else if (from !== undefined && canConnect) {
       gesture.current = { ...base, mode: 'port', key: from, sourcePort }
@@ -448,7 +447,7 @@ function Scene(props: WorkspaceCanvasProps) {
     } else if (node !== undefined) {
       const ids = locked.has(node) ? [] : activeIds.has(node)
         ? [...activeIds].filter(key => points.has(key) && !locked.has(key)) : [node]
-      gesture.current = { ...base, mode: 'node', key: node, origins: points, ids, targetPort, toggle: additive || boxing }
+      gesture.current = { ...base, mode: 'node', key: node, origins: destination, ids, targetPort, toggle: additive || boxing }
     } else if (boxing || additive) gesture.current = { ...base, mode: 'box', additive }
     else if (edge !== undefined) gesture.current = { ...base, mode: 'edge', key: edge }
     else gesture.current = { ...base, mode: 'pan' }
@@ -544,16 +543,16 @@ function Scene(props: WorkspaceCanvasProps) {
     let changed = false
     for (const [id,p] of next) {
       if (!inBounds(p)) return false
-      if (distance(points.get(id)!,p)>1e-8) changed = true
+      if (distance(destination.get(id)!,p)>1e-8) changed = true
     }
     if (!changed) return false
     applyMove(next)
     return true
   }
   function nudge(dx:number,dy:number,ids=activeIds) {
-    const next = new Map(points)
+    const next = new Map(destination)
     for (const id of ids) {
-      const p = points.get(id)
+      const p = destination.get(id)
       if (p && !locked.has(id)) next.set(id,move(p,dx,dy))
     }
     return commitMove(next)
@@ -572,12 +571,12 @@ function Scene(props: WorkspaceCanvasProps) {
     align(command,anchorId) {
       const distribute = command === 'distributeX' || command === 'distributeY'
       const ids = [...activeIds].filter(id => !locked.has(id) || (!distribute && id === anchorId))
-      return !readOnly && ids.length >= (distribute ? 3 : 2) && commitMove(alignWorkspace(boxes,ids,command,anchorId))
+      return !readOnly && ids.length >= (distribute ? 3 : 2) && commitMove(alignWorkspace(editBoxes(),ids,command,anchorId))
     },
     resolveOverlaps(options = {}) {
       if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Expected overlap options')
       const { ids, gap, lockedIds = [], preview } = options
-      const result = resolveWorkspaceOverlaps(boxes, {
+      const result = resolveWorkspaceOverlaps(editBoxes(), {
         ids, gap, lockedIds: Array.isArray(lockedIds) ? [...locked, ...lockedIds] : lockedIds,
       })
       if (!readOnly && !preview && result.movedIds.length) {
@@ -589,7 +588,7 @@ function Scene(props: WorkspaceCanvasProps) {
     },
     nudge,
     getRoutingReport: () => smart ? paths.map(({ id, blocked, obstacleIds }) => ({ id, blocked, obstacleIds: [...obstacleIds] })) : [],
-    getPositions:()=>copyPositions(points),
+    getPositions:()=>copyPositions(destination),
     focusNode(id,options) {
       const p = layout.get(id)
       if (!p) return false
@@ -700,6 +699,7 @@ function Scene(props: WorkspaceCanvasProps) {
     <div {...surfaceProps(props)} onKeyDown={e => { if (e.key === 'Escape') { cancel(); setBoxing(false) } }}>
       {!data.nodes.length && <p className="ec-status" role="status">{zh ? '没有符合条件的节点' : 'No matching nodes'}</p>}
       <svg className="ec-canvas" ref={svg} role="group" tabIndex={0} data-boxing={boxing} onKeyDown={keyboard}
+        data-motion={props.motion === false ? 'off' : undefined} data-flow={flowEnabled ? undefined : 'off'}
         aria-label={readOnly ? (zh ? '图谱画布' : 'Graph canvas') : (zh ? '图编辑画布' : 'Graph editor')}
         onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={cancel}
         onContextMenu={event => {
@@ -712,6 +712,7 @@ function Scene(props: WorkspaceCanvasProps) {
           <path d="M0 0 10 5 0 10 2 5Z" fill="var(--ec-accent)" />
         </marker>}
         <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.zoom})`}>
+          {props.motion && <g className="ec-exits" pointerEvents="none" aria-hidden="true" />}
           {groups.map(g => <rect key={g.id} className="ec-frame" data-frame-id={g.id} data-count={g.count}
             x={g.x} y={g.y} width={g.w} height={g.h} rx="15" fill={g.color} stroke={g.color}
             data-active={g.ids.every(id => activeIds.has(id))} />)}
@@ -744,7 +745,7 @@ function Scene(props: WorkspaceCanvasProps) {
                   strokeDasharray={dash} strokeLinecap={pattern === 'dotted' ? 'round' : 'butt'} />
                 {overlay != null && <g className="ec-edge-overlay" pointerEvents="none" aria-hidden="true">{overlay}</g>}
                 {flow === undefined && (active || near) && <path className="ec-flow" d={path.d} />}
-                {duration > 0 && motion && <g className="ec-particle" data-edge-id={path.id} aria-hidden="true">
+                {duration > 0 && particles && <g className="ec-particle" data-edge-id={path.id} aria-hidden="true">
                   <animateMotion path={path.d} dur={duration + 's'} begin={-(index % 7) * 0.31 + 's'} repeatCount="indefinite" />
                   <circle r={6 + width / 2} opacity="0.22" />
                   <circle r={3 + width / 3} stroke="var(--ec-base)" strokeWidth="1" />

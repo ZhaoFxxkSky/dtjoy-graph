@@ -17,7 +17,7 @@ export function animateWorkspaceFocus(svg: SVGSVGElement | null, options: Worksp
   if (!Number.isFinite(duration) || duration < 0) throw new RangeError('Invalid focus duration')
   cancelWorkspaceFocus(svg)
   const win = svg?.ownerDocument?.defaultView
-  if (!duration || !svg || !win?.requestAnimationFrame || win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!duration || !svg || svg.dataset?.motion === 'off' || !win?.requestAnimationFrame || win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     paint(1)
     return
   }

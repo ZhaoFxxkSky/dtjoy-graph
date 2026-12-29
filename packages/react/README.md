@@ -6,6 +6,8 @@ See the [package guide](https://zhaofxxksky.github.io/dtjoy-graph/guide/packages
 
 ## 2D workspace
 
+Set `motion={true}` to animate layout and membership changes on `WorkspaceCanvas` or `GraphCanvas`. Use `motion={{ layout: 320, enter: 180, exit: 160, flow: false }}` to tune durations in milliseconds and disable moving edges. `motion={false}` also disables 2D/3D transitions.
+
 Both `GraphCanvas` in 2D and `WorkspaceCanvas` accept `extensions`. Import the `WorkspaceExtensions` type from `@dtjoy-graph/react/workspace`. Map node types to SVG renderers and relation types to styles, path overlays and labels. Return `false` from `onActivate` to handle a click or keyboard activation without changing the selection.
 
 For a standalone read-only viewer, import `WorkspaceOverview` from `@dtjoy-graph/react/overview` with the same workspace stylesheet.

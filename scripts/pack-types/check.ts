@@ -524,6 +524,7 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
   }
   const props: WorkspaceCanvasProps = {
     data: graph, view, locale: 'zh-CN', readOnly: true, selectedIds: ['payments'] as const,
+    motion: { layout:300, enter:150, exit:120, transition:520, flow:true } satisfies import('dtjoy-graph/react/workspace').WorkspaceMotionOptions,
     extensions: {
       nodes: new Map([['service', { render: p => createElement('text', null, p.name) }]]),
       edges: new Map([['calls', {

@@ -260,6 +260,8 @@
 @media (prefers-reduced-motion: no-preference) {
   :where(.ec-surface) .ec-flow, :where(.ec-surface) .ec-preview { animation: dtjoy-workspace-direction 1.15s linear infinite; }
 }
+.ec-canvas[data-motion="off"] :is(.ec-card, .ec-preview) { animation: none; }
+.ec-canvas[data-flow="off"] .ec-flow { display: none; }
 @media (prefers-reduced-motion: reduce) {
   :where(.ec-surface) .ec-flow, :where(.ec-surface) .ec-particle { display: none; }
 }

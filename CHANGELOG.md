@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.45.0-alpha.0 · local preview
+
+- Add the optional `motion` prop to Vue and React `WorkspaceCanvas` and `GraphCanvas`. Animate changed positions and node or edge membership, control particle flow and set the default 2D/3D transition duration.
+- Route connections against each displayed frame. Retarget from the current position on rapid changes while keeping the final coordinates available to `getPositions()`.
+- Honor live reduced-motion changes, interrupt layout transitions on user input, pause hidden 2D effects in 3D and exclude outgoing geometry from interaction and image export.
+
 ## 0.44.0-alpha.0 · local preview
 
 - Add canvas-local `extensions` to the Vue and React 2D views. Register SVG node renderers, edge style defaults, routed overlays and labels by type. Explicit per-edge settings take priority.

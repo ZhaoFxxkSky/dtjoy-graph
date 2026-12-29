@@ -29,6 +29,7 @@ export function workspace(graph: StrataData) {
   const selection = (id: string) => void id.toUpperCase()
   const props: WorkspaceCanvasProps = {
     data: graph, tokens, locale: 'zh-CN', selectedId: 'pay', readOnly: false,
+    motion: { layout:300, enter:150, exit:120, transition:520, flow:true } satisfies import('dtjoy-graph/vue/workspace').WorkspaceMotionOptions,
     extensions: {
       nodes: new Map([['service', { render: p => h('text', p.name) }]]),
       edges: new Map([['calls', {

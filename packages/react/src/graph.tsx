@@ -3,6 +3,7 @@ import {
   attachGraph, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
   type GraphInstance, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase,
 } from '@dtjoy-graph/core/graph'
+import { workspaceTransition } from '@dtjoy-graph/core/workspace'
 import { WorkspaceCanvas, type WorkspaceCanvasHandle, type WorkspaceCanvasProps } from './workspace.js'
 
 export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandle {}
@@ -100,7 +101,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
         ? (edit, options) => canvas.current?.editSelection(edit, options) ?? null : undefined,
       filterable, filter, onFilterChange: next => request({filter:next}),
       bookmarks, collapsedIds, search, onLocate,
-      locale: props.locale, layerColors: props.tokens?.layerColors, transition, pathIds, spatialLayout,
+      locale: props.locale, layerColors: props.tokens?.layerColors, transition: workspaceTransition(props.motion, transition), pathIds, spatialLayout,
     })
   })
 
@@ -113,6 +114,7 @@ export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) 
       {bookmarks && <div className="dg-bookmarks" />}
     </div>}
     <WorkspaceCanvas {...workspace} data={source} projection={projection} handleRef={bind}
+      motion={phase === '2d' ? props.motion : false}
       selectedIds={selectedIds} edgeId={edgeId} collapsedIds={collapsedIds} onCollapsedChange={onCollapse}
       onSelect={ids => request({selectedIds:ids})} onEdge={id => request({edgeId:id})} onEdgeEdit={onEdgeEdit} />
     <div className="dg-space" ref={space} />

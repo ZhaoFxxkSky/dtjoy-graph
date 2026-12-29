@@ -111,6 +111,7 @@ React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提�
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
 | `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
 | `extensions` | `WorkspaceExtensions` | 按类型注册[节点与连线扩展](/guide/node-actions.md#按类型扩展节点与连线)。`onActivate` 返回 `false` 可保留选区。 |
+| `motion` | `boolean` 或 `WorkspaceMotionOptions` | [控制重排、增删和连线动画](/guide/layout.md#控制画布动画)。省略时保留原有交互，`true` 开启布局过渡。 |
 | `metrics` | `WorkspaceMetricStore` | 按节点 ID 推送[实时指标与告警](/guide/live-metrics.md)。两个框架都直接传给画布。 |
 | `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度、流动效果和[路径控制点](/guide/edge-editing.md)。 |
 | `frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |

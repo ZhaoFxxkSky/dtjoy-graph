@@ -71,6 +71,7 @@ export function Diagram({ data }: { data: StrataData }) {
 | `data` / `instance` | 二选一。传入 `StrataData` 或[共享图实例](/guide/graph-instance.md)，同步数据、模式、选区、折叠和筛选。 |
 | `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |
 | `transition.duration` | 单程毫秒数，默认 600。传 0 立即切换。系统开启减少动态效果时自动跳过动画。 |
+| `motion` | [统一控制画布动画](/guide/layout.md#控制画布动画)。`false` 关闭过渡，`true` 开启二维布局与增删动画。`motion.transition` 用于设置未指定 `transition.duration` 时的切换时长。 |
 | `pathIds` | 按顺序传入节点 ID，同时标出路径节点与相邻节点间的正向连线。平行边会一起高亮。 |
 | `search` | 默认关闭。传 `true` 启用[搜索与定位](/guide/search.md)，或传 `{ from?: string, fuzzy?: boolean }` 指定路径起点和是否接受间隔匹配。 |
 | `@locate` / `onLocate` | 选中搜索结果时收到 `WorkspaceLocation`，包含 `id`、`expandedIds`、`collapsedIds` 和有向最短路径 `path`。清除搜索时收到 `null`，恢复 `pathIds`。 |

@@ -221,6 +221,7 @@ e2e/fixtures/open-graph.ts
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
 e2e/fixtures/workspace-extensions.tsx
+e2e/fixtures/workspace-motion.tsx
 e2e/graph-instance.spec.ts
 e2e/graph.spec.ts
 e2e/impact-files.spec.ts
@@ -245,6 +246,7 @@ e2e/visual-tools.spec.ts
 e2e/vue-routing.spec.ts
 e2e/workspace-extensions.spec.ts
 e2e/workspace-image.spec.ts
+e2e/workspace-motion.spec.ts
 e2e/workspace.spec.ts
 examples/README.md
 examples/diff/index.html
@@ -362,6 +364,7 @@ packages/core/src/bindings/store.ts
 packages/core/src/bindings/workspace-extensions.ts
 packages/core/src/bindings/workspace-focus.ts
 packages/core/src/bindings/workspace-fold.ts
+packages/core/src/bindings/workspace-motion.ts
 packages/core/src/bindings/workspace-node.ts
 packages/core/src/bindings/workspace-selection.ts
 packages/core/src/bindings/workspace.ts
@@ -516,6 +519,7 @@ packages/react/src/workspace-cards.tsx
 packages/react/src/workspace-geometry.ts
 packages/react/src/workspace-links.ts
 packages/react/src/workspace-minimap.tsx
+packages/react/src/workspace-motion.ts
 packages/react/src/workspace.tsx
 packages/react/tsconfig.check.json
 packages/react/tsconfig.json
@@ -529,6 +533,7 @@ packages/vue/src/workspace-connections.ts
 packages/vue/src/workspace-controls.ts
 packages/vue/src/workspace-decorations.ts
 packages/vue/src/workspace-minimap.ts
+packages/vue/src/workspace-motion.ts
 packages/vue/src/workspace.css
 packages/vue/src/workspace.ts
 packages/vue/tsconfig.check.json
@@ -663,6 +668,7 @@ tests/workspace-image.test.ts
 tests/workspace-layout.test.ts
 tests/workspace-merge.test.ts
 tests/workspace-metrics.test.ts
+tests/workspace-motion.test.ts
 tests/workspace-node-actions.test.ts
 tests/workspace-overlap.test.ts
 tests/workspace-patch.test.ts

@@ -67,7 +67,7 @@ watch([mode, direction, root], () => place())
         </select>
       </label>
     </div>
-    <WorkspaceCanvas ref="canvas" class="stage" locale="zh-CN" :data="data" :layout="layout"
+    <WorkspaceCanvas ref="canvas" class="stage" locale="zh-CN" :data="data" :layout="layout" motion
       :tokens="tokens" :light="!isDark" :read-only="false" :positions="edits" :selected-ids="selection"
       hide-controls @selection-change="selection = $event" @positions="edits = $event ?? new Map()" />
     <div class="actions">

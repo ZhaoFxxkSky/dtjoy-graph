@@ -11,6 +11,8 @@
 
 使用 [`WorkspaceExtensions`](/guide/node-actions.md#按类型扩展节点与连线) 为 `GraphCanvas` 二维视图或 `WorkspaceCanvas` 注册节点内容、连线样式、标签和点选回调。类型从各框架的 `workspace` 入口导入。
 
+[`WorkspaceMotionOptions`](/guide/layout.md#控制画布动画) 控制节点增删、重排、连线流动和视图切换，在两个框架的 `workspace` 入口均可导入。
+
 ## 局部画布方法
 
 Vue 通过模板引用获取 `WorkspaceCanvasHandle`，React 使用 `handleRef`。下表中的方法由画布实例提供。自行计算布局时，可从 `headless` 导入对应函数。

@@ -6,6 +6,7 @@ import {
   attachGraph, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
   type GraphInstance, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
+import { workspaceTransition } from '@dtjoy-graph/core/workspace'
 import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceCanvasSlots } from './workspace.js'
 
 export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandle {}
@@ -30,6 +31,7 @@ export const GraphCanvas = defineComponent({
     data: Object as PropType<WorkspaceCanvasProps['data']>,
     instance: Object as PropType<GraphInstance>,
     transition: Object as PropType<GraphOptions['transition']>,
+    motion: { type: [Boolean, Object] as PropType<WorkspaceCanvasProps['motion']>, default: undefined },
     pathIds: Array as PropType<readonly string[]>,
     spatialLayout: Function as PropType<GraphOptions['spatialLayout']>,
     hideModeControls: Boolean,
@@ -112,7 +114,7 @@ export const GraphCanvas = defineComponent({
         filterable:props.filterable, filter:filter.value, onFilterChange: next => binding.value.request({filter:next}),
         bookmarks:props.bookmarks, collapsedIds:binding.value.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
         light: props.light, locale: props.locale, layerColors: props.tokens?.layerColors,
-        transition: props.transition, pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
+        transition: workspaceTransition(props.motion, props.transition), pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
       })
     }
     function mount() {
@@ -176,6 +178,7 @@ export const GraphCanvas = defineComponent({
         h(WorkspaceCanvas, {
           ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
           frames: props.frames, metrics:props.metrics, readOnly: props.readOnly, onSelectionEdit: props.onSelectionEdit,
+          motion: phase.value === '2d' ? props.motion : false,
           edgeStyles: props.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':binding.value.onCollapse,
           selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId, collapsedIds:binding.value.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
