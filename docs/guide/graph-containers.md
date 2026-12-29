@@ -9,7 +9,7 @@ import GraphContainersDemo from '../.vitepress/demos/GraphContainersDemo.vue'
 
 # 嵌套容器与整体移动
 
-先点 **排列成员**，看看「支付服务」和「库存服务」如何排到「订单履约」下方。单击「支付服务」只选中它，再把它拖到边框外的空白处。看到橙色虚线后松手，就能将它移出。拖回绿色实线框内，两项服务会自动排好。
+点 **排列成员**，再点 **撤销**，两张卡片会回到原位，顶部的「已修改」也会消失。单击「支付服务」只选中它，拖出边框，看到橙色虚线后松手，再拖回绿色实线框内。此时点一次 **撤销**，成员归属和自动排列前的坐标会一起恢复。
 
 <ClientOnly>
   <GraphContainersDemo />
@@ -56,23 +56,23 @@ import GraphContainersDemo from '../.vitepress/demos/GraphContainersDemo.vue'
 
 ## 安装编辑命令
 
-把下面的公共代码保存为 `containers.ts`。同一个图实例使用一个编辑器，容器操作可以和普通节点编辑共用撤销栈。若已创建编辑器，直接把它传给 `graphContainerPlugin`。
+把下面的公共代码保存为 `containers.ts`。容器插件和画布使用同一个工作区编辑器，拖放、排列和其他编辑按发生顺序撤销。
 
 ```ts
-import { bindGraphEditor, createGraphInstance, type StrataData } from 'dtjoy-graph/headless'
+import { createGraphInstance, workspaceEditorPlugin, type StrataData, type WorkspaceView } from 'dtjoy-graph/headless'
 import { createGraphPluginHost } from 'dtjoy-graph/plugins'
 import { graphContainerPlugin } from 'dtjoy-graph/containers'
 
-export function createSession(data: StrataData) {
+export function createSession(data: StrataData, view: Partial<WorkspaceView> = {}) {
   const graph = createGraphInstance(data)
-  const editor = bindGraphEditor(graph)
   const plugins = createGraphPluginHost(graph)
-  const containers = plugins.use(graphContainerPlugin(editor, { history: true }))
+  const editor = plugins.use(workspaceEditorPlugin(graph, { view, historyLimit: 20 }))
+  const containers = plugins.use(graphContainerPlugin(editor))
   return { graph, editor, plugins, containers }
 }
 ```
 
-使用独立分包时，从 `@dtjoy-graph/interaction` 导入图实例，从 `@dtjoy-graph/interaction/plugins` 导入插件宿主，从 `@dtjoy-graph/editor` 和 `@dtjoy-graph/editor/containers` 分别导入编辑器和容器插件。
+使用独立分包时，从 `@dtjoy-graph/core/headless` 导入图实例和工作区编辑器，从 `@dtjoy-graph/interaction/plugins` 导入插件宿主，从 `@dtjoy-graph/editor/containers` 导入容器插件。
 
 ## Vue 与 React 接入
 
@@ -83,7 +83,7 @@ export function createSession(data: StrataData) {
 ```vue [Vue]
 <script setup lang="ts">
 import { shallowRef, watch } from 'vue'
-import type { StrataData, WorkspacePosition } from 'dtjoy-graph/headless'
+import type { StrataData } from 'dtjoy-graph/headless'
 import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/vue/graph'
 import 'dtjoy-graph/vue/workspace.css'
 import { createSession } from './containers'
@@ -91,16 +91,10 @@ import { createSession } from './containers'
 const props = defineProps<{ data: StrataData; containerId: string }>()
 const session = shallowRef<ReturnType<typeof createSession>>()
 const canvas = shallowRef<GraphCanvasHandle>()
-const positions = shallowRef<Map<string, WorkspacePosition>>()
 function arrange() {
-  const plan = canvas.value?.arrangeContainer(props.containerId, { columns: 2, preview: true })
-  if (plan?.movedIds.length) canvas.value?.arrangeContainer(props.containerId, { columns: 2 })
-}
-function save(next: Map<string, WorkspacePosition> | null) {
-  positions.value = next ?? undefined
+  canvas.value?.arrangeContainer(props.containerId, { columns: 2 })
 }
 watch(() => props.data, (data, _, onCleanup) => {
-  positions.value = undefined
   const next = createSession(data)
   session.value = next
   onCleanup(next.plugins.dispose)
@@ -110,7 +104,7 @@ watch(() => props.data, (data, _, onCleanup) => {
 <template>
   <button type="button" @click="arrange">排列成员</button>
   <GraphCanvas v-if="session" ref="canvas" :instance="session.graph" :plugins="session.plugins"
-    :positions="positions" @positions="save"
+    :workspace-editor="session.editor" selection-tools edge-tools
     :container-drop="{ containers: session.containers, layout: { columns: 2 } }"
     :read-only="false" show-containers move-subtrees incremental :motion="true"
     command-palette locale="zh-CN" style="height: 480px" />
@@ -119,7 +113,7 @@ watch(() => props.data, (data, _, onCleanup) => {
 
 ```tsx [React]
 import { useEffect, useRef, useState } from 'react'
-import type { StrataData, WorkspacePosition } from 'dtjoy-graph/headless'
+import type { StrataData } from 'dtjoy-graph/headless'
 import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/react/graph'
 import 'dtjoy-graph/react/workspace.css'
 import { createSession } from './containers'
@@ -127,22 +121,19 @@ import { createSession } from './containers'
 export function ContainerEditor({ data, containerId }: { data: StrataData; containerId: string }) {
   const [session, setSession] = useState<ReturnType<typeof createSession>>()
   const canvas = useRef<GraphCanvasHandle>(null)
-  const [positions, save] = useState(new Map<string, WorkspacePosition>())
   useEffect(() => {
-    save(new Map())
     const next = createSession(data)
     setSession(next)
     return next.plugins.dispose
   }, [data])
   if (!session) return null
   function arrange() {
-    const plan = canvas.current?.arrangeContainer(containerId, { columns: 2, preview: true })
-    if (plan?.movedIds.length) canvas.current?.arrangeContainer(containerId, { columns: 2 })
+    canvas.current?.arrangeContainer(containerId, { columns: 2 })
   }
   return <>
     <button type="button" onClick={arrange}>排列成员</button>
     <GraphCanvas handleRef={canvas} instance={session.graph} plugins={session.plugins}
-      view={{ positions, nodeStyles: new Map() }} onPositions={next => save(next ?? new Map())}
+      workspaceEditor={session.editor} selectionTools edgeTools
       containerDrop={{ containers: session.containers, layout: { columns: 2 } }}
       readOnly={false} showContainers moveSubtrees incremental motion
       commandPalette locale="zh-CN" style={{ height: 480 }} />
@@ -180,8 +171,42 @@ export function groupServices(containers: GraphContainers) {
 
 `containers.apply` 返回新的 `GraphState`。跨层、循环嵌套、目标不存在、选中隐藏成员等情况会抛出 `GraphContainerError`，可通过 `error.code` 判断原因。使用独立编辑器时，`planGraphContainer(data, edit)` 返回 `edits` 和 `selectedIds`，可将 `edits` 交给 `createGraphEditor(data).apply`。
 
-## 权限、历史和保存
+## 统一撤销与重做
+
+安装 `workspaceEditorPlugin` 后，将返回的编辑器传给 `GraphCanvas` 的 `workspaceEditor`。画布从它读取位置、样式、位置锁和分组框。已有坐标或样式请通过 `createSession(data, view)` 初始化，避免再向画布传入第二份受控数据。
+
+| 操作 | 撤销时恢复的内容 |
+| --- | --- |
+| 拖入容器并自动排列 | 父子关系、相关选区、因结构变化而丢失的折叠状态、整组坐标 |
+| 移动、排列、对齐、整理重叠 | 工作区的坐标设置，保留当前选区和视角 |
+| 批量编辑、调整连线 | 节点样式、位置锁、分组框，以及连线的端点、控制点和外观 |
+| 切换视角、选中、手动折叠、预览或取消 | 不增加编辑记录 |
+
+画布内按 Ctrl / ⌘ + Z 撤销，按 Ctrl / ⌘ + Shift + Z 重做。也可以调用 `editor.undo()` 和 `editor.redo()`。默认保留 20 步，`historyLimit: 0` 关闭记录。新编辑会清除原来的重做分支。`shortcuts: false` 关闭该插件的快捷键。
+
+业务代码可用 `editor.commit(viewPatch, edits, selection)` 同时修改图和布局，例如新增节点并给它一个初始位置。`editor.apply(edits)` 只修改图。应用直接调用 `graph.update({ data })` 换图时，编辑器清空旧历史，仅保留新图中仍有效的视图设置。
+
+需要保存时，调用 `editor.snapshot()` 获取独立的[工作区文件](./workspaces.md)。文件不含历史栈。用 `editor.subscribe(listener)` 监听编辑和回放，返回值用于取消订阅。画布的坐标、选区编辑和连线编辑回调只报告用户操作，撤销与重做不会重复触发它们。
+
+### 避免把新修改标记为已保存
+
+`editor.dirty` 表示当前文件内容与最近一次确认保存的内容不同。撤销到已保存的内容时会自动变回 `false`。保存前记录 `editor.revision`，等写入成功后用同一个版本号确认。保存过程中若又有编辑，旧确认会抛出 `WorkspaceHistoryError('stale')`，新修改仍可继续保存。
+
+```ts
+import type { GraphWorkspace, WorkspaceEditor } from 'dtjoy-graph/headless'
+
+export async function saveWorkspace(editor: WorkspaceEditor, write: (file: GraphWorkspace) => Promise<void>) {
+  if (!editor.dirty) return
+  const revision = editor.revision
+  await write(editor.snapshot())
+  editor.markSaved(revision)
+}
+```
+
+Vue 和 React 都可以调用上面的函数。版本号只在当前编辑会话中有效。若多个客户端同时写入，还需要服务端检查文件版本。
+
+## 权限与兼容
 
 - 插件根据图实例的模式和筛选状态决定是否允许编辑。在 3D 或筛选预览中禁用命令。`readOnly` 控制画布手势，应用权限由 `canEdit(state)` 判断。只读场景可直接省略编辑插件。
-- `history: true` 显示共享编辑器的撤销、重做，并注册 Ctrl / ⌘ + Z 和 Ctrl / ⌘ + Shift + Z。`shortcuts: false` 关闭容器插件注册的快捷键。`maxNodes` 默认 60，包含容器本身。
-- 编辑器撤销会恢复成员归属和因此消失的折叠状态。拖放和排列后的坐标通过 Vue 的 `positions` 事件或 React 的 `onPositions` 交给应用，编辑器撤销不会回滚坐标。需要同时保存图和坐标时，参见[工作区文件](./workspaces.md)。
+- `graphContainerPlugin` 的 `maxNodes` 默认 60，包含容器本身。给容器和画布传入同一个编辑器，工具栏中只会出现一组撤销、重做按钮。
+- 如果应用已经自行管理坐标，可以保留 `bindGraphEditor(graph)` 和 `graphContainerPlugin(editor, { history: true })` 的接法，省略 `workspaceEditor`。这种接法只撤销图结构与相关选区，坐标仍由应用保存。

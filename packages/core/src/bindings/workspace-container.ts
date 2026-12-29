@@ -116,7 +116,7 @@ export function beginContainerDrag(drop: WorkspaceContainerDrop | undefined, dat
           throw error
         }
       }
-      containers.apply(edit)
+      containers.apply(edit, points)
       return points
     },
   }

@@ -236,6 +236,7 @@ e2e/fixtures/open-graph.ts
 e2e/fixtures/overview-viewport.tsx
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
+e2e/fixtures/workspace-editor.tsx
 e2e/fixtures/workspace-extensions.tsx
 e2e/fixtures/workspace-motion.tsx
 e2e/graph-containers.spec.ts
@@ -265,6 +266,7 @@ e2e/sync.spec.ts
 e2e/text-graph.spec.ts
 e2e/visual-tools.spec.ts
 e2e/vue-routing.spec.ts
+e2e/workspace-editor.spec.ts
 e2e/workspace-extensions.spec.ts
 e2e/workspace-image.spec.ts
 e2e/workspace-motion.spec.ts
@@ -384,6 +386,7 @@ packages/core/src/bindings/graph/state.ts
 packages/core/src/bindings/graph/toolbar.ts
 packages/core/src/bindings/graph/types.ts
 packages/core/src/bindings/graph/views.ts
+packages/core/src/bindings/graph/workspace-editor.ts
 packages/core/src/bindings/overview-camera.ts
 packages/core/src/bindings/overview-index.ts
 packages/core/src/bindings/overview-labels.ts
@@ -452,6 +455,8 @@ packages/core/src/workspace-catalog.ts
 packages/core/src/workspace-copy.ts
 packages/core/src/workspace-edge/edit.ts
 packages/core/src/workspace-edge/route.ts
+packages/core/src/workspace-editor/index.ts
+packages/core/src/workspace-editor/state.ts
 packages/core/src/workspace-fields.ts
 packages/core/src/workspace-history.ts
 packages/core/src/workspace-http.ts
@@ -712,6 +717,7 @@ tests/workspace-container.test.ts
 tests/workspace-copy.test.ts
 tests/workspace-data.test.ts
 tests/workspace-edge.test.ts
+tests/workspace-editor.test.ts
 tests/workspace-extensions.test.tsx
 tests/workspace-filter.test.ts
 tests/workspace-fold.test.ts

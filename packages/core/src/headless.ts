@@ -125,6 +125,7 @@ export {
   createWorkspaceHistory, WorkspaceHistoryError,
   type WorkspaceChange, type WorkspaceHistory, type WorkspaceHistoryOptions,
 } from './workspace-history.js'
+export { workspaceEditorPlugin, type WorkspaceEditor, type WorkspaceEditorOptions } from './workspace-editor/index.js'
 export {
   createWorkspaceSync, type WorkspaceStorage, type WorkspaceVersion, type WorkspaceSaveResult,
   type WorkspaceSync, type WorkspaceSyncState,

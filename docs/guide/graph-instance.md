@@ -139,7 +139,7 @@ export function Editor({ session }: { session: Session }) {
 - `apply(edits, selection?)` 的第二个参数可以传 `{ selectedIds: ['log'] }` 或 `{ edgeId: 'call' }`。数据没有变化时，选区也保持不变。校验失败或 `beforeCommit` 抛错时，整批操作取消，保留重做记录。
 - `undo()` 和 `redo()` 恢复数据和当时的选区，镜头与 2D / 3D 模式保持当前值。折叠和筛选会根据有效节点重新校验。没有可用历史时返回当前快照。
 - `canUndo`、`canRedo` 是同步读取的布尔值。需要更新按钮状态时，在 `graph.subscribe` 中读取它们。订阅回调报错发生在提交之后，已发布的变更依然有效。
-- 宿主用 `graph.update({ data: newData })` 替换整份数据后，原编辑历史失效。要连同坐标、样式和分组一起撤销，请使用[工作区历史](/workspace.zh-CN.md)。
+- 宿主用 `graph.update({ data: newData })` 替换整份数据后，原编辑历史失效。要让画布的坐标、样式、分组与图结构共同撤销，请使用[工作区编辑器](./graph-containers.md#统一撤销与重做)。自行管理文件版本时可用[工作区历史](/workspace.zh-CN.md)。
 
 独立分包项目从 `@dtjoy-graph/editor` 导入 `bindGraphEditor`。只需要在服务端编辑数据时可以直接使用 `createGraphEditor(data)`。
 

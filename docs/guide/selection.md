@@ -98,6 +98,8 @@ if (preview?.changedIds.length) graph.current?.editSelection(edit)
 
 ## 一步撤销
 
+使用 `GraphCanvas` 时，可以直接接入[工作区编辑器](./graph-containers.md#统一撤销与重做)，让批量编辑与拖动、改接等操作共同撤销。下面演示应用自行管理工作区快照的方式。
+
 使用 `editWorkspaceSelection(data, view, ids, edit)` 可以脱离画布批量编辑。将返回的 `changes` 合成一个[工作区快照](/guide/workspaces.md)，只提交一次。下面的例子假设两个节点都还没加入分组。
 
 ```ts

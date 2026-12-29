@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.54 | Vue 和 React 共用工作区编辑历史。一次撤销同时恢复容器归属与自动排列前的坐标，也能撤回连线改接、样式、分组框和锁定。 | [试用统一撤销](/guide/graph-containers.md) |
 | 0.53 | 将成员拖入、移出容器，松手前查看目标。可自动或手动排列直属成员，保留子树内部位置与锁定分支。 | [试用拖拽归组](/guide/graph-containers.md) |
 | 0.52 | 新增容器编辑插件。可以嵌套分组、移动成员或解散容器。拖动父节点时，收起的成员也能一起移动。 | [嵌套容器与整体移动](/guide/graph-containers.md) |
 | 0.51 | Vue 和 React 画布可用 `incremental` 保留已有节点位置和手动二维视角。开启 `motion` 后，新节点从邻居移入，收起分支时自动取景平滑调整。 | [保留已有位置](/guide/layout.md#保留已有位置) · [展开示例](/guide/graph-expansion.md) |

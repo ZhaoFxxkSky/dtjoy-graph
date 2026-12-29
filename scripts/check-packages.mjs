@@ -455,9 +455,8 @@ try {
     import { renderToStaticMarkup } from 'react-dom/server'
     import { h, createSSRApp } from 'vue'
     import { renderToString } from 'vue/server-renderer'
-    import { createGraphInstance } from '@dtjoy-graph/core/headless'
+    import { createGraphInstance, workspaceEditorPlugin } from '@dtjoy-graph/core/headless'
     import { createGraphPluginHost, navigationHistoryPlugin } from '@dtjoy-graph/interaction/plugins'
-    import { bindGraphEditor } from '@dtjoy-graph/editor'
     import { graphContainerPlugin } from '@dtjoy-graph/editor/containers'
     import { Strata } from '@dtjoy-graph/core'
     import { pathPlugin } from '@dtjoy-graph/core/path'
@@ -489,9 +488,15 @@ try {
     }
     assert.equal(instance.getSnapshot().revision,0)
     instance.update({ filter: null })
-    const containers = plugins.use(graphContainerPlugin(bindGraphEditor(instance)))
+    const workspaceEditor = plugins.use(workspaceEditorPlugin(instance))
+    const containers = plugins.use(graphContainerPlugin(workspaceEditor))
     containers.apply({ action: 'group', id: 'shop', ids: ['order', 'pay'] })
-    const props = { instance, plugins, incremental: true, moveSubtrees: true, showContainers: true }
+    workspaceEditor.onPositions(new Map([['shop', { x: 25, y: 15 }]]))
+    workspaceEditor.undo()
+    assert.deepEqual(workspaceEditor.snapshot().positions, [])
+    workspaceEditor.redo()
+    assert.equal(workspaceEditor.snapshot().positions[0].x, 25)
+    const props = { instance, plugins, workspaceEditor, incremental: true, moveSubtrees: true, showContainers: true }
     for (const html of [
       renderToStaticMarkup(createElement(ReactGraph, props)),
       await renderToString(createSSRApp({render: () => h(VueGraph, props)})),

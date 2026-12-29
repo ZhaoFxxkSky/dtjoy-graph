@@ -10,7 +10,10 @@ export async function containerGuide(page) {
   const toggle = demo.locator('[data-fold-id="container-1"]')
   const settle = () => expect(demo.locator('.ec-canvas[data-moving]')).toHaveCount(0)
   await expect(status).toContainText('1 个容器 · 已选 2 项')
+  await expect(button('撤销')).toBeDisabled()
+  await expect(status).not.toContainText('已修改')
   await button('创建容器').click()
+  await expect(status).toContainText('已修改')
   await expect(demo.locator('.ec-container')).toHaveCount(2)
   await settle()
   const outer = await demo.locator('[data-container-id="flow"]').boundingBox()
@@ -30,6 +33,8 @@ export async function containerGuide(page) {
   await expect(demo.locator('.ec-container')).toHaveCount(2)
   await button('重做').click()
   await expect(status).toContainText('1 个容器 · 已选 2 项')
+  await settle()
+  const start = await demo.locator('.ec-node[data-node-id="pay"]').boundingBox()
   await button('排列成员').click()
   await settle()
   const pay = await demo.locator('.ec-node[data-node-id="pay"]').boundingBox()
@@ -40,6 +45,12 @@ export async function containerGuide(page) {
   } else {
     assert.ok(Math.abs(pay.y - stock.y) < 1 && pay.x + pay.width < stock.x)
   }
+  await button('撤销').click()
+  await settle()
+  const restored = await demo.locator('.ec-node[data-node-id="pay"]').boundingBox()
+  assert.ok(start && restored && Math.abs(start.x - restored.x) < 1 && Math.abs(start.y - restored.y) < 1)
+  await button('重做').click()
+  await settle()
 }
 
 export async function expansionGuide(page) {

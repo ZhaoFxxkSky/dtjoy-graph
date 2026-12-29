@@ -1,6 +1,7 @@
 import type { GraphState } from '@dtjoy-graph/interaction'
 import type { GraphCommandTarget, GraphPlugin } from '@dtjoy-graph/interaction/plugins'
-import type { BoundGraphEditor } from '../bound-editor.js'
+import type { BoundGraphEditor, GraphEditSelection } from '../bound-editor.js'
+import type { GraphEdit } from '../editor.js'
 import { GraphContainerError, planGraphContainer, type GraphContainerEdit } from './plan.js'
 
 export * from './plan.js'
@@ -16,13 +17,21 @@ export interface GraphContainerOptions {
   canEdit?(state: GraphState): boolean
 }
 
+type Positions = Map<string, { x: number; y: number }>
+/** A workspace writer may publish the final coordinates with the graph batch. */
+interface ContainerEditor extends BoundGraphEditor {
+  readonly writable?: boolean
+  commit?(patch: { positions: Positions }, edits: readonly GraphEdit[], selection: GraphEditSelection): GraphState
+}
+
 export interface GraphContainers {
   readonly instance: BoundGraphEditor['instance']
+  readonly editor: BoundGraphEditor
   /** Reject stale data snapshots and drags that outlive the plugin. */
   isCurrent(data: GraphState['data']): boolean
   canApply(edit: GraphContainerEdit): boolean
   /** Commits the structure and the resulting selection together. */
-  apply(edit: GraphContainerEdit): GraphState
+  apply(edit: GraphContainerEdit, positions?: Positions): GraphState
 }
 
 function visible(state: GraphState, ids: readonly string[]) {
@@ -38,7 +47,7 @@ function visible(state: GraphState, ids: readonly string[]) {
 }
 
 /** Install commands on the host bound to this editor. No data or history is kept in the plugin. */
-export function graphContainerPlugin(editor: BoundGraphEditor, options: GraphContainerOptions = {}): GraphPlugin<GraphContainers> {
+export function graphContainerPlugin(editor: ContainerEditor, options: GraphContainerOptions = {}): GraphPlugin<GraphContainers> {
   const { shortcuts = true, history = false, maxNodes = 60, canEdit } = options
   if (!Number.isSafeInteger(maxNodes) || maxNodes < 1) throw new RangeError('Invalid container node limit')
   return {
@@ -46,7 +55,7 @@ export function graphContainerPlugin(editor: BoundGraphEditor, options: GraphCon
     install(ctx) {
       if (editor.instance.getSnapshot() !== ctx.getSnapshot()) throw new TypeError('Container editor belongs to another graph')
       function allowed(state: GraphState) {
-        return !ctx.signal.aborted && state.mode === '2d' && !state.filter && (!canEdit || canEdit(state))
+        return !ctx.signal.aborted && editor.writable !== false && state.mode === '2d' && !state.filter && (!canEdit || canEdit(state))
       }
       function plan(edit: GraphContainerEdit) {
         const state = ctx.getSnapshot()
@@ -63,6 +72,7 @@ export function graphContainerPlugin(editor: BoundGraphEditor, options: GraphCon
       }
       const api: GraphContainers = {
         instance: editor.instance,
+        editor,
         isCurrent: data => !ctx.signal.aborted && ctx.getSnapshot().data === data,
         canApply(edit) {
           try { plan(edit); return true } catch (error) {
@@ -70,8 +80,9 @@ export function graphContainerPlugin(editor: BoundGraphEditor, options: GraphCon
             throw error
           }
         },
-        apply(edit) {
+        apply(edit, positions) {
           const { edits, selectedIds } = plan(edit)
+          if (positions && editor.commit) return editor.commit({ positions }, edits, { selectedIds })
           return editor.apply(edits, { selectedIds })
         },
       }
@@ -101,7 +112,7 @@ export function graphContainerPlugin(editor: BoundGraphEditor, options: GraphCon
         ? { action: 'move', ids: state.selectedIds, parent: target.id } : undefined, undefined, true)
       command('lift', 'Move up one level', '移出当前容器', (state, target) =>
         ({ action: 'lift', ids: target?.kind === 'node' ? [target.id] : state.selectedIds }), undefined, true)
-      if (history) {
+      if (history && !editor.commit) {
         ctx.command({ id: 'containers.undo', label: { en: 'Undo', 'zh-CN': '撤销' }, shortcut: shortcuts ? 'Mod+Z' : undefined,
           enabled: state => allowed(state) && editor.canUndo, run: () => editor.undo() })
         ctx.command({ id: 'containers.redo', label: { en: 'Redo', 'zh-CN': '重做' }, shortcut: shortcuts ? 'Mod+Shift+Z' : undefined,

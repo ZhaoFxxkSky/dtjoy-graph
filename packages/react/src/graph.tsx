@@ -1,6 +1,6 @@
 import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  attachGraph, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
+  attachGraph, workspaceEditorEvents, type WorkspaceEditor, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
   type GraphInstance, type GraphPluginHost, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase,
 } from '@dtjoy-graph/core/graph'
 import { workspaceTransition } from '@dtjoy-graph/core/workspace'
@@ -12,14 +12,17 @@ export interface GraphCanvasProps extends Omit<WorkspaceCanvasProps,'projection'
   instance?: never
   plugins?: never
   containerDrop?: never
+  workspaceEditor?: never
   commandPalette?: never
   handleRef?: Ref<GraphCanvasHandle> | RefObject<WorkspaceCanvasHandle | null>
   /** Requests a mode change from the built-in selector or after a spatial failure. */
   onModeChange?: (mode: GraphMode) => void
 }
 
-export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette' | 'containerDrop'> {
+export interface GraphInstanceCanvasProps extends Omit<GraphCanvasProps, 'data' | 'instance' | 'plugins' | 'commandPalette' | 'containerDrop' | 'workspaceEditor'> {
   instance: GraphInstance
+  /** Bind canvas changes and graph edits to one workspace history. */
+  workspaceEditor?: WorkspaceEditor
   plugins?: GraphPluginHost
   containerDrop?: WorkspaceCanvasProps['containerDrop']
   /** Enable the command picker and Ctrl/Meta+K inside this viewer. */
@@ -31,8 +34,15 @@ const empty = () => undefined
 const idle = () => empty
 
 /** Editable workspace with a lazy spatial view. Import the React workspace CSS once. */
-export function GraphCanvas(props: GraphCanvasProps | GraphInstanceCanvasProps) {
-  const { instance, plugins, commandPalette, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
+export function GraphCanvas(input: GraphCanvasProps | GraphInstanceCanvasProps) {
+  const editor = input.workspaceEditor
+  const readView = editor?.getSnapshot ?? empty
+  const view = useSyncExternalStore(editor?.subscribe ?? idle, readView, readView)
+  const events = useMemo(() => editor && workspaceEditorEvents(editor, input),
+    [editor, input.onPositions, input.onSelectionEdit, input.onEdgeEdit])
+  const props = editor && view ? { ...input, ...events, view, lockedIds: view.lockedIds,
+    readOnly: input.readOnly !== false || !editor.writable } : input
+  const { instance, plugins, workspaceEditor: _editor, commandPalette, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
     className, style, handleRef, bookmarks, selectionTools, edgeTools, search, onLocate, filterable, filter: _filter, onFilterChange, ...workspace } = props
   const canvas = useRef<WorkspaceCanvasHandle | null>(null)
   const root = useRef<HTMLDivElement>(null)

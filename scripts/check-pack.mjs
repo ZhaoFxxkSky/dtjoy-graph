@@ -45,13 +45,15 @@ const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 0.37 baseline after accounting for the separately measured modules below.
 // 0.51 tracks whether the committed 3D layout was injected by a provider.
 // 0.53 re-exports layoutWorkspaceContainer in full and headless builds.
-const BASE_BYTES = 425_280 + 192 + 96
+// 0.54 adds the workspace editor export. Its implementation is measured separately.
+const BASE_BYTES = 425_280 + 192 + 96 + 96
 const PLACEMENT_BYTES = 4_096
 // Includes the framework-specific props and event forwarding for both renderers.
 // v0.45 forwards motion settings through both GraphCanvas adapters.
 // 0.51 forwards the incremental flag and gates native spatial transitions.
 // 0.53 forwards containerDrop and guards arrangeContainer in the spatial view.
-const GRAPH_ADAPTER_BYTES = 23_296 + 256 + 256 + 320
+// 0.54 subscribes to editor snapshots and forwards view fields and events in each adapter.
+const GRAPH_ADAPTER_BYTES = 23_296 + 256 + 256 + 320 + 1_024
 // Plugin host forwarding and the empty command container in both adapters.
 const COMMAND_ADAPTER_BYTES = 384
 // Opt-in palette prop and forwarding menu events in both viewers.
@@ -420,6 +422,9 @@ if (!gestureBytes) fail('Missing shared pointer gestures')
 const boundEditorBytes = sourceBytes(['editor/bound-editor'])
 if (!boundEditorBytes) fail('Missing bound graph editor')
 const instanceBytes = sourceBytes(['interaction/graph-instance/index','interaction/graph-instance/state'])
+const workspaceEditorBytes = sourceBytes(['workspace-editor/index', 'workspace-editor/state'])
+const editorEventBytes = sourceBytes(['bindings/graph/workspace-editor'])
+if (!workspaceEditorBytes || !editorEventBytes) fail('Missing workspace editor or canvas bindings')
 const bindingBytes = sourceBytes(['bindings/graph/state'])
 if (!instanceBytes || !bindingBytes) fail('Missing graph instance or shared bindings')
 const graphFocusBytes = sourceBytes(['bindings/graph/focus'])
@@ -474,7 +479,7 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - containerLayoutBytes - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
+  ['原有入口及 Worker', bytesOf(baseFiles) - workspaceEditorBytes - containerLayoutBytes - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
   ['Container layout', containerLayoutBytes, 2_816],
   ['Container drop', containerDropBytes, 3_072],
   ['Workspace motion', motionBytes, 4_096 + 128],
@@ -486,13 +491,15 @@ for (const [name, size, limit] of [
   ['Overview renderer', overviewBytes, 16_384],
   ...OVERVIEWS.map(name => [name, bytesOf(runtime.get(name)), 64 * 1024]),
   ['Shared graph editor', boundEditorBytes, 2_048],
+  ['Workspace editor', workspaceEditorBytes, 5_632],
+  ['Workspace editor events', editorEventBytes, 576],
   ['图实例与状态更新', instanceBytes, 3_584],
-  ['画布状态与事件适配', bindingBytes, 2_048],
+  ['画布状态与事件适配', bindingBytes, 2_304],
   ['实时指标与卡片', metricBytes, 3_072],
   ['Graph focus', graphFocusBytes, 1_536],
   ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144 + 1_536 + 512],
   ['Graph expansion (optional)', bytesOf([...expansionFiles]), 7_168],
-  ['Graph containers (optional)', bytesOf(runtime.get(CONTAINERS)), 5_632],
+  ['Graph containers (optional)', bytesOf(runtime.get(CONTAINERS)), 5_760],
   ['Container placement, outlines and movement', subtreeBytes, 3_200],
   ['Graph plugin commands', commandBytes, 1_792 + 512],
   ['Graph command palette and context menu (lazy)', commandInputBytes, 8_192],
@@ -524,7 +531,7 @@ for (const [name, size, limit] of [
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
   [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes,
     WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + INCREMENTAL_ADAPTER_BYTES + CONTAINER_ADAPTER_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - commandBytes - commandInputBytes - spatialMenuBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES + MENU_ADAPTER_BYTES],
+  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - editorEventBytes - commandBytes - commandInputBytes - spatialMenuBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES + MENU_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
   [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes,
     VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES + INCREMENTAL_ADAPTER_BYTES + CONTAINER_ADAPTER_BYTES],
@@ -601,6 +608,7 @@ const PUBLIC_DTS = [
   'bindings/workspace-node', 'bindings/workspace-extensions', 'bindings/workspace-motion',
   ...incrementalSources,
   'interaction/gestures', 'interaction/index', 'interaction/graph-view/library', 'editor/index', 'editor/editor', 'editor/history-error',
+  'workspace-editor/index', 'workspace-editor/state', 'bindings/graph/workspace-editor',
   'editor/bound-editor', 'bindings/overview', 'vue/overview', 'ripple/index', 'workspace', 'workspace-history', 'layout/workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'editor/workspace-patch', 'workspace-theme', 'overview-types',
   ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',

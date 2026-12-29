@@ -144,7 +144,10 @@ export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const stop = instance.subscribe(change => events.push(change))
   const state: core.GraphState = instance.update(patch)
   const plugins = createGraphPluginHost(instance)
-  const containers: GraphContainers = plugins.use(graphContainerPlugin(core.bindGraphEditor(instance)))
+  const workspaceEditor: core.WorkspaceEditor = plugins.use(core.workspaceEditorPlugin(instance, {historyLimit: 20}))
+  const file: core.GraphWorkspace = workspaceEditor.snapshot()
+  if (workspaceEditor.dirty && file.schema === 'dtjoy-graph/workspace-v1') workspaceEditor.markSaved(workspaceEditor.revision)
+  const containers: GraphContainers = plugins.use(graphContainerPlugin(workspaceEditor))
   containers.canApply({ action: 'group', ids: ['pay'] })
   const expansion: GraphExpansion = plugins.use(graphExpansionPlugin({
     async load(id, { signal }): Promise<GraphFragment> {
@@ -165,7 +168,7 @@ export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const revision: number = plugins.use(plugin).revision()
   const target: GraphCommandTarget = { kind: 'canvas' }
   if (plugins.menu(target)[0]?.enabled) void plugins.run('clear', target)
-  const props = {instance, plugins, commandPalette: true, incremental: true, motion: true,
+  const props = {instance, plugins, workspaceEditor, commandPalette: true, incremental: true, motion: true,
     moveSubtrees: true, showContainers: true, containerDrop: {containers, layout: {columns: 2}}}
   const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = props
   const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = {...props, mode:'2d'}

@@ -3,12 +3,14 @@ import { supportsGraph, type GraphEvents, type GraphMode, type GraphPluginHost, 
 import type { StrataData } from '../../types.js'
 import type { WorkspaceFilter } from '@dtjoy-graph/algorithm'
 import type { WorkspaceContainerDrop } from '../workspace-container.js'
+import type { WorkspaceEditor } from '../../workspace-editor/index.js'
 
 interface Inputs {
   data?: StrataData
   instance?: GraphInstance
   plugins?: GraphPluginHost
   containerDrop?: WorkspaceContainerDrop
+  workspaceEditor?: WorkspaceEditor
   selectedIds?: readonly string[]
   selectedId?: string
   edgeId?: string
@@ -27,8 +29,12 @@ export function bindGraphState(
   const { instance, selectedId, selectedIds, edgeId, collapsedIds, mode, filter } = props
   if (instance && props.data !== undefined) throw new TypeError('GraphCanvas accepts either data or instance')
   if ((props.plugins && props.plugins.instance !== instance) ||
+      (props.workspaceEditor && props.workspaceEditor.instance !== instance) ||
       (props.containerDrop && props.containerDrop.containers.instance !== instance)) {
     throw new TypeError('GraphCanvas plugins require the same graph instance')
+  }
+  if (props.workspaceEditor && props.containerDrop && props.containerDrop.containers.editor !== props.workspaceEditor) {
+    throw new TypeError('Container drop requires the same workspace editor')
   }
   const source = snapshot?.data ?? props.data
   if (!source) throw new TypeError('GraphCanvas requires data or instance')
