@@ -1,0 +1,91 @@
+import { expect, test, type Locator } from '@playwright/test'
+import { resolve } from 'node:path'
+import { openGraph } from './fixtures/open-graph'
+
+async function anchored(graph:Locator) {
+  await expect.poll(() => graph.evaluate(el => {
+    const box = (selector:string) => el.querySelector(selector)!.getBoundingClientRect()
+    const panel = box('.ec-node-actions')
+    const card = box('.ec-node[aria-pressed=true] .ec-card')
+    const canvas = box('.ec-surface')
+    const x = Math.max(canvas.left+8,Math.min((card.left+card.right-panel.width)/2,canvas.right-panel.width-8))
+    return Math.abs(x-panel.left)<2 && (panel.bottom <= card.top || panel.top >= card.bottom) &&
+      panel.top >= canvas.top && panel.bottom <= canvas.bottom
+  })).toBe(true)
+}
+
+for (const framework of ['vue','react']) {
+  test(framework + ' custom cards, badges and HTML actions keep distinct input and export behavior', async ({page}) => {
+    const { graph, card, errors } = await openGraph(page,framework,'node-actions')
+    const root = page.locator('#root')
+    const bar = graph.locator('.ec-node-actions')
+    const b = graph.locator('.ec-node[data-node-id="b"]')
+    await expect(bar).toHaveCount(0)
+    await expect(card.locator('.ec-content')).toHaveText('Order branch')
+    await expect(b.locator('.ec-content')).toHaveText('Stock locked')
+    await expect(card.locator('.ec-badge text')).toHaveAttribute('fill','#126859')
+    await card.press('Enter')
+    await expect(card.locator('.ec-badge')).toHaveText('LIVE')
+    await expect(bar).toBeVisible()
+    await anchored(graph)
+    await card.press('Alt+Enter')
+    const inspect = bar.getByRole('button',{name:'Inspect Order'})
+    await expect(inspect).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(root).toHaveAttribute('data-clicks','1')
+    await expect(root).toHaveAttribute('data-open','a')
+    const input = bar.getByLabel('Notes')
+    await input.fill('review')
+    await input.press('ArrowLeft')
+    await input.press('Backspace')
+    await expect(input).toHaveValue('reviw')
+    await input.press('Escape')
+    await expect(card).toBeFocused()
+    await expect(bar.getByText('Move')).toBeEnabled()
+    const svg = await graph.evaluate(async (host,entry) => {
+      const {exportWorkspaceImage} = await import(entry) as typeof import('../packages/workspace-image/src/index')
+      return (await exportWorkspaceImage(host as HTMLElement,{format:'svg'})).blob.text()
+    }, encodeURI('/@fs/' + resolve('packages/workspace-image/src/index.ts').replaceAll('\\','/')))
+    expect(svg).toContain('Order branch')
+    expect(svg).toContain('LIVE')
+    expect(svg).not.toMatch(/Inspect Order|ec-node-actions|reviw/)
+    await b.press('Shift+Enter')
+    await expect(bar).toHaveCount(0)
+    await expect(card).not.toHaveAttribute('aria-keyshortcuts','Alt+Enter')
+    await card.press('Shift+Enter')
+    await expect(bar).toHaveAccessibleName('Stock · Node actions')
+    await expect(bar.getByText('Move')).toBeDisabled()
+    await bar.getByText('Inspect Stock').click()
+    await expect(root).toHaveAttribute('data-open','b')
+    await graph.locator('.ec-edge').press('Enter')
+    await expect(bar).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test(framework + ' actions follow zoom, selection and viewport changes without leaking through 3D', async ({page}) => {
+    const { graph, card, errors, space, flat } = await openGraph(page,framework + '&readonly','node-actions')
+    const bar = graph.locator('.ec-node-actions')
+    await card.click()
+    await expect(bar.getByText('Move')).toBeDisabled()
+    await bar.getByText('Inspect Order').click()
+    await expect(page.locator('#root')).toHaveAttribute('data-open','a')
+    await anchored(graph)
+    const width = (await bar.boundingBox())!.width
+    await graph.locator('.ec-zoom-out').click()
+    await anchored(graph)
+    expect((await bar.boundingBox())!.width).toBeCloseTo(width,0)
+    await graph.locator('.ec-node[data-node-id="b"]').click()
+    await expect(bar).toHaveAccessibleName('Stock · Node actions')
+    await anchored(graph)
+    await graph.evaluate(el => { el.style.width = '320px' })
+    await anchored(graph)
+    await space.click()
+    await expect(graph).toHaveAttribute('data-phase','3d',{timeout:12000})
+    await expect(bar).toBeHidden()
+    await flat.click()
+    await expect(graph).toHaveAttribute('data-phase','2d')
+    await expect(bar).toBeVisible()
+    await anchored(graph)
+    expect(errors).toEqual([])
+  })
+}

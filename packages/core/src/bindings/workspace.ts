@@ -23,5 +23,6 @@ export { readWorkspaceCamera, type WorkspaceCamera } from '../graph-view/camera.
 export { selectionEditor } from './workspace-selection.js'
 export { manualWorkspaceRoute } from '../workspace-edge/route.js'
 export { edgeHandles } from './edge-handles.js'
+export { attachNodeActions, type WorkspaceNodeRenderProps } from './workspace-node.js'
 export type { WorkspaceEdgeResult } from '../workspace-edge/edit.js'
 export type { WorkspaceSelectionHandle, WorkspaceSelectionResult } from '../workspace-selection/index.js'

@@ -510,7 +510,9 @@ export function workspaceCanvas(graph: StrataData, view: WorkspaceView) {
     renderNode({ node, width, height, selected, name, small }: WorkspaceNodeRenderProps) {
       return createElement('text', { id: node.id, x: width / 2, y: height / 2, opacity: selected ? 1 : 0.8 }, small ? node.id : name)
     },
-    renderBadge: ({ selected, name }: WorkspaceNodeRenderProps) => selected ? createElement('text', null, name) : null,
+    renderBadge: ({ selected, name, color }: WorkspaceNodeRenderProps) => selected ? createElement('text', {fill:color}, name) : null,
+    renderNodeActions: ({ name, locked, readOnly, collapsed }) =>
+      createElement('button', {type:'button', disabled:readOnly || locked}, collapsed ? 'Expand' : name),
     renderEdgeLabel({ relation, id, label, width, height, selected, near, small, style }: WorkspaceEdgeRenderProps) {
       return createElement('text', { id, x: width / 2, y: height / 2, opacity: selected || near ? 1 : 0.6, fill: style?.color },
         small ? relation.target : label)

@@ -44,6 +44,9 @@ export function workspace(graph: StrataData) {
     h(WorkspaceCanvas, props, {
       node: ({ node, name, width, height, layerName, color, selected }: WorkspaceNodeRenderProps) =>
         h('text', { id: node.id, fill: color, x: width / 2, y: height / 2 }, selected ? name : layerName),
+      badge: ({color}: WorkspaceNodeRenderProps) => h('circle', {r:6, fill:color}),
+      'node-actions': ({name, locked, readOnly, collapsed}: WorkspaceNodeRenderProps) =>
+        h('button', {type:'button', disabled:readOnly || locked}, collapsed ? 'Expand' : name),
     }),
     h(WorkspaceOverview, overview),
   ]

@@ -14,13 +14,14 @@ import {
   type WorkspaceFrame, type WorkspaceNodeStyle, type WorkspacePosition, type WorkspaceConnectionRules,
   type WorkspaceConnectionIssue, type WorkspacePortSelection,
   selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
-  edgeHandles, manualWorkspaceRoute, type WorkspaceEdgeResult,
+  edgeHandles, manualWorkspaceRoute, attachNodeActions, type WorkspaceNodeRenderProps, type WorkspaceEdgeResult,
 } from '@dtjoy-graph/core/workspace'
 import { drawEdge, drawFrames, fitFrames, frameLayout, trigger, truncate, useEdgeMotion } from './workspace-decorations.js'
 import { connectionProps, useWorkspaceConnections } from './workspace-connections.js'
 import { useWorkspaceNavigation } from './workspace-minimap.js'
 
 export type { WorkspaceOverviewMetrics, WorkspaceOverviewProps, WorkspaceFocusOptions } from '@dtjoy-graph/core/workspace'
+export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 export { workspaceTokens, type WorkspaceTokens } from '@dtjoy-graph/core/workspace'
 export type {
   WorkspaceAlignment, WorkspaceConnectionIssue, WorkspaceConnectionRules, WorkspaceNodePorts, WorkspacePortSelection,
@@ -108,17 +109,13 @@ export interface WorkspaceCanvasProps {
   onPositions?: (updates: Map<string, WorkspacePosition> | null) => void
 }
 
-/** The node slot accepts SVG children with the origin at the center of the card. */
-export interface WorkspaceNodeRenderProps {
-  node: NodeSpec
-  name: string
-  layerName: string
-  color: string
-  selected: boolean
-  width: number
-  height: number
-  /** Style supplied by nodeStyles. The slot replaces the default icon and text. */
-  style?: WorkspaceNodeStyle
+export interface WorkspaceCanvasSlots {
+  /** SVG content at the center of a node. */
+  node?: (props: WorkspaceNodeRenderProps) => VNode[]
+  /** SVG overlay at the top right of the card, including cards with per-type renderers. */
+  badge?: (props: WorkspaceNodeRenderProps) => VNode[]
+  /** HTML controls for one selected node. Check readOnly before offering edits. */
+  'node-actions'?: (props: WorkspaceNodeRenderProps) => VNode[]
 }
 
 export type WorkspaceNodeRenderer = (props: WorkspaceNodeRenderProps) => VNode | VNode[]
@@ -393,6 +390,12 @@ export const WorkspaceCanvas = defineComponent({
   emits: ['select', 'selectionChange', 'selectionEdit', 'edge', 'positions'],
   setup(props, { emit, slots, expose }) {
     const svg = shallowRef<SVGSVGElement | null>(null)
+    const actionsHost = shallowRef<HTMLElement | null>(null)
+    watchPostEffect(cleanup => {
+      if (!actionsHost.value) return
+      const dispose = attachNodeActions(actionsHost.value)
+      if (dispose) cleanup(dispose)
+    })
     const local = shallowRef<Positions>()
     const held = shallowRef<Positions>()
     const draft = shallowRef<Positions>()
@@ -759,6 +762,7 @@ export const WorkspaceCanvas = defineComponent({
         return drawEdge(id, index, line, props.routing, props.edgeStyles?.get(id), active, near, tip,
           showLabels ? label : undefined, occupied, motion.value, choose)
       })
+      let actions: VNode | undefined
       const cards = data.nodes.flatMap(node => {
         const id = node.id, p = points.get(id)!, selected = chosen.has(id)
         const name = names.get(id)!, layer = layers.get(node.layer)!
@@ -766,12 +770,19 @@ export const WorkspaceCanvas = defineComponent({
         const style = props.nodeStyles?.get(id)
         const color = style?.color ?? (palette?.length ? palette[layer.i % palette.length] : 'var(--ec-tone-' + layer.i % 5 + ')')
         const radius = style?.shape === 'pill' ? height / 2 : style?.shape === 'rect' ? 2 : 11
-        const slot: WorkspaceNodeRenderProps = { node, selected, name, layerName: layer.name, width, height, color, style }
+        const fixed = locked.value.has(id)
+        const slot: WorkspaceNodeRenderProps = {
+          node, selected, name, layerName: layer.name, width, height, color, style, small:false,
+          locked:fixed, readOnly, collapsed:!!fold.value?.collapsedIds.includes(id),
+        }
+        if (selected && chosen.size === 1 && slots['node-actions']) {
+          actions = h('div', { key:id, ref:actionsHost, class:'ec-node-actions', role:'group',
+            'aria-label':name + (zh ? ' · 节点操作' : ' · Node actions') }, slots['node-actions'](slot))
+        }
         const render = node.type === undefined ? undefined : props.nodeRenderers?.get(node.type)
         const custom = render ? render(slot) : slots.node?.(slot)
         const business = !custom && showLabels && style?.template === 'business'
           ? workspaceBusinessCard(node, style, locale) : undefined
-        const fixed = locked.value.has(id)
         const tip = name + ' · ' + id + (business
           ? ' · ' + business.status + ' · ' + business.metricLabel + ' ' + business.metricValue : '')
           + (fixed ? (zh ? ' · 位置锁定' : ' · Position locked') : '')
@@ -791,6 +802,8 @@ export const WorkspaceCanvas = defineComponent({
             h('path', { d: 'M-3 -1v-2a3 3 0 0 1 6 0v2M-4 -1h8v6h-8z', fill: 'none',
               stroke: 'var(--ec-card)', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }),
           ]),
+          slots.badge && h('g', { class:'ec-badge', 'pointer-events':'none',
+            transform:'translate(' + width/2 + ' ' + -height/2 + ')' }, slots.badge(slot)),
         ])
         const parts = connections.withPorts(card, node, p, name, color)
         const button = foldControl(fold.value, id, name, zh)
@@ -817,6 +830,7 @@ export const WorkspaceCanvas = defineComponent({
           ...guides.value.map(guide),
           ...connections.preview(bounds, smart.value?.router),
         ]),
+        actions,
         !props.hideControls && controls('ec', zh, zoom, reset, h('output', Math.round(100 * initial.value.w / v.w) + '%'),
           readOnly ? undefined : autoLayout),
         props.minimap && minimap(points, showEdges ? data.relations : [], chosen, zh),
@@ -825,5 +839,5 @@ export const WorkspaceCanvas = defineComponent({
     }
   },
 }) as unknown as new () => ComponentPublicInstance<WorkspaceCanvasProps & PublicProps> & WorkspaceCanvasHandle & {
-  $slots: { node?: (props: WorkspaceNodeRenderProps) => VNode[] }
+  $slots: WorkspaceCanvasSlots
 }

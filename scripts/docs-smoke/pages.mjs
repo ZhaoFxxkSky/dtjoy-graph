@@ -97,7 +97,8 @@ export async function exampleIndex(page) {
   await doc.getByRole('button',{name:'排列与布局'}).click()
   await expect(doc.locator('.example-tasks article:visible')).toHaveCount(4)
   await doc.getByRole('button',{name:'全部',exact:true}).click()
-  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(21)
+  await expect(doc.locator('.example-tasks article:visible')).toHaveCount(22)
+  await expect(doc.locator('.example-tasks a[href$="guide/node-actions.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/edge-editing.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/selection.html"]')).toHaveCount(1)
   await expect(doc.locator('.example-tasks a[href$="guide/bookmarks.html"]')).toHaveCount(1)
@@ -108,6 +109,28 @@ export async function exampleIndex(page) {
     await expect(doc.locator('a[href$="playground.html?panel='+panel+'"]')).toHaveCount(1)
   }
   await expect(page.locator('.VPSidebar')).not.toContainText('安装组件')
+}
+
+export async function nodeActionsGuide(page) {
+  const demo = page.locator('.node-actions-demo')
+  const button = name => demo.getByRole('button',{name,exact:true})
+  const badge = demo.locator('.ec-node[data-node-id="pay"] .ec-badge')
+  await expect(badge).toContainText('!')
+  expect((await button('确认告警').boundingBox()).height).toBeGreaterThanOrEqual(32)
+  await button('查看指标').click()
+  await expect(demo.locator('.metrics')).toContainText('318 ms')
+  await button('确认告警').click()
+  await expect(badge).toContainText('✓')
+  await expect(demo.locator('.summary')).toContainText('告警已确认')
+  await demo.locator('.ec-node[data-node-id="stock"]').press('Enter')
+  await expect(demo.locator('.metrics')).toHaveCount(0)
+  await expect(demo.locator('.ec-node-actions')).toHaveAccessibleName('库存服务 · 节点操作')
+  await button('重置示例').click()
+  await expect(badge).toContainText('!')
+  const code = page.locator('.vp-code-group').first()
+  await expect(code.locator('pre:visible')).toContainText('#node-actions')
+  await code.getByText('React', {exact:true}).click()
+  await expect(code.locator('pre:visible')).toContainText('renderNodeActions')
 }
 
 export async function edgeEditingGuide(page) {

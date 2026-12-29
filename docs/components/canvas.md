@@ -95,7 +95,7 @@ export function Editor({ data }: { data: StrataData }) {
 
 React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与Vue 示例中的 Map 相同。React 局部画布默认暗色，下面显式使用浅色。
 
-React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel` 和 `onConnect`。Vue 的 `#node`、`@select` 和直接传入的 `positions` 属于 Vue 接口。更多 React 用法见 [工作区组件](/workspace.zh-CN.md)。
+两端都可以[定制节点内容、角标和操作栏](/guide/node-actions.md)。React 用 `renderNode`、`renderBadge` 和 `renderNodeActions`，Vue 使用对应插槽。更多 React 用法见[工作区组件](/workspace.zh-CN.md)。
 
 ## Props
 
@@ -175,19 +175,31 @@ React 用 `renderNode` 定制节点，还提供 `renderBadge`、`renderEdgeLabel
 
 ### 节点插槽
 
-`#node` 替换默认图标和文字，保留边框、选中样式和交互。插槽位于 SVG 组内，坐标原点是 **146 × 60** 卡片的中心。
+`#node` 和 `renderNode` 替换默认图标和文字，保留边框、选中样式和交互。坐标原点是卡片中心，使用传入的宽度适配不同尺寸。
 
-```vue
+::: code-group
+```vue [Vue]
 <WorkspaceCanvas :data="data" locale="zh-CN">
-  <template #node="{ name, layerName, color, selected }">
-    <circle cx="-52" cy="0" :r="selected ? 7 : 5" :fill="color" />
-    <text x="-36" y="-3" font-size="14">{{ name }}</text>
-    <text x="-36" y="15" font-size="11" :fill="color">{{ layerName }}</text>
+  <template #node="{ name, layerName, color, selected, width }">
+    <circle :cx="18 - width / 2" cy="0" :r="selected ? 7 : 5" :fill="color" />
+    <text :x="27 - width / 2" y="-3" font-size="14" fill="var(--ec-ink)">{{ name }}</text>
+    <text :x="27 - width / 2" y="15" font-size="11" :fill="color">{{ layerName }}</text>
   </template>
 </WorkspaceCanvas>
 ```
 
-插槽参数类型为 `WorkspaceNodeRenderProps`。还可以读取原始 `node` 的业务属性、可选节点样式 `style`、卡片 `width` 和 `height`。使用 `text`、`path`、`circle` 等 SVG 元素绘制内容。
+```tsx [React]
+<WorkspaceCanvas data={data} locale="zh-CN"
+  renderNode={({ name, layerName, color, selected, width }) => <>
+    <circle cx={18 - width / 2} cy={0} r={selected ? 7 : 5} fill={color} />
+    <text x={27 - width / 2} y={-3} fontSize={14} fill="var(--ec-ink)">{name}</text>
+    <text x={27 - width / 2} y={15} fontSize={11} fill={color}>{layerName}</text>
+  </>}
+/>
+```
+:::
+
+插槽参数类型为 `WorkspaceNodeRenderProps`。可读取节点业务属性、样式、尺寸、锁定和只读状态。参见[节点操作栏与状态角标](/guide/node-actions.md#渲染参数)。
 
 ### 智能避障
 

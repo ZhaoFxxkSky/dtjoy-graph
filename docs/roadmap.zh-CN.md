@@ -1,6 +1,6 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.38.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.39.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
@@ -8,6 +8,7 @@ dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护�
 
 ## 预览进度
 
+- 0.39 增加[自定义节点与操作栏](guide/node-actions.md)。Vue 和 React 共用节点渲染参数和操作栏定位逻辑，支持 SVG 角标与可聚焦的 HTML 控件。
 - 0.38 增加[连线编辑与手动路径](guide/edge-editing.md)。Vue 和 React 共用控制点拖拽、改接校验和批量样式面板，工作区可保存路径。
 - 0.37 增加[节点分组与批量编辑](guide/selection.md)。可预览可见选区的分组、样式和位置锁变更，用一次工作区提交完成撤销与重做。
 - 0.36 增加[视图收藏与快照](guide/bookmarks.md)。Vue 和 React 可按名称切换筛选、选区、折叠和两种镜头，支持浏览器持久化与独立快照校验。

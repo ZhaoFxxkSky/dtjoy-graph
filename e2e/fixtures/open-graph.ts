@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
 
-export async function openGraph(page: Page, query: string) {
-  const entry = '/@fs/' + resolve('e2e/fixtures/graph.tsx').replaceAll('\\', '/')
+export async function openGraph(page: Page, query: string, fixture = 'graph') {
+  const entry = '/@fs/' + resolve('e2e/fixtures/' + fixture + '.tsx').replaceAll('\\', '/')
   await page.route('**/src/main.tsx*', route => route.fulfill({
     contentType: 'application/javascript',
     body: 'import ' + JSON.stringify(encodeURI(entry)),

@@ -69,6 +69,7 @@ docs/.vitepress/demos/FlowDemo.vue
 docs/.vitepress/demos/FoldDemo.vue
 docs/.vitepress/demos/GraphDemo.vue
 docs/.vitepress/demos/LayoutDemo.vue
+docs/.vitepress/demos/NodeActionsDemo.vue
 docs/.vitepress/demos/OverviewDemo.vue
 docs/.vitepress/demos/PlayArrange.vue
 docs/.vitepress/demos/PlayBusinessCard.vue
@@ -153,6 +154,7 @@ docs/guide/folding.md
 docs/guide/import-checks.md
 docs/guide/installation.md
 docs/guide/layout.md
+docs/guide/node-actions.md
 docs/guide/node-palette.md
 docs/guide/packages.md
 docs/guide/ports.md
@@ -209,6 +211,7 @@ e2e/edges.spec.ts
 e2e/editor.spec.ts
 e2e/explorer.spec.ts
 e2e/fixtures/graph.tsx
+e2e/fixtures/node-actions.tsx
 e2e/fixtures/open-graph.ts
 e2e/fixtures/react-workspace-ports.tsx
 e2e/fixtures/react.tsx
@@ -219,6 +222,7 @@ e2e/import-mapping.spec.ts
 e2e/incremental.spec.ts
 e2e/live.spec.ts
 e2e/motion.spec.ts
+e2e/node-actions.spec.ts
 e2e/overview.spec.ts
 e2e/react-workspace-ports.spec.ts
 e2e/react.spec.ts
@@ -330,6 +334,7 @@ packages/core/src/bindings/overview-scene.ts
 packages/core/src/bindings/store.ts
 packages/core/src/bindings/workspace-focus.ts
 packages/core/src/bindings/workspace-fold.ts
+packages/core/src/bindings/workspace-node.ts
 packages/core/src/bindings/workspace-selection.ts
 packages/core/src/bindings/workspace.ts
 packages/core/src/bridge.ts
@@ -601,6 +606,7 @@ tests/workspace-http.test.ts
 tests/workspace-image.test.ts
 tests/workspace-layout.test.ts
 tests/workspace-merge.test.ts
+tests/workspace-node-actions.test.ts
 tests/workspace-overlap.test.ts
 tests/workspace-patch.test.ts
 tests/workspace-ports.test.ts

@@ -89,6 +89,8 @@ export function Diagram({ data }: { data: StrataData }) {
 
 使用 `editSelection(edit, options?)` 对可见选区预览或提交一批更改。参见[自定义工具栏](/guide/selection.md#自定义工具栏)。
 
+选择单个节点时，可以通过 Vue 的 `#node-actions` 或 React 的 `renderNodeActions` 提供 HTML 操作栏。按钮会跟随节点移动，进入三维时隐藏。参见[自定义节点与操作栏](/guide/node-actions.md)。
+
 Vue 通过组件 `ref`、React 通过 `handleRef` 获取 `GraphCanvasHandle`。调用 `captureView()` 读取快照，调用 `await restoreView(snapshot)` 恢复。只操作二维视角时，可用 `getCamera()` 读取中心坐标和缩放，`setCamera(null)` 恢复自动适配。参见[双框架代码和返回值](/guide/bookmarks.md#快照接口)。
 
 ## 切换时保留什么

@@ -22,6 +22,7 @@ const groups = [
     ['节点素材库','panel=palette','选择图层，添加网关或缓存','节点模板','/guide/node-palette.html'],
     ['节点设计','panel=node','修改支付服务的外形和图标','节点插槽','/components/canvas.html#节点插槽'],
     ['业务卡片','panel=business','把告警改为正常，调整延迟指标','字段映射','/guide/business-cards.html'],
+    ['节点操作栏','/guide/node-actions.html','查看支付服务延迟，确认告警并更新角标','渲染参数','/guide/node-actions.html#渲染参数'],
   ] },
   { name:'排列与布局', items:[
     ['自动布局','panel=layout','切换树形和力导向，比较不同方向','增量布局','/guide/layout.html'],

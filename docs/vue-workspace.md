@@ -149,6 +149,8 @@ Pass a `ReadonlyMap<string, WorkspaceNodeStyle>` through `:node-styles`. Each ke
 
 All templates share a **146 × 60** box. The `#node` slot replaces the built-in icon and text. Shape, color, selection and keyboard handling remain active. Place SVG elements relative to the card center. The slot receives `WorkspaceNodeRenderProps`, including the optional style, resolved color, selection state and dimensions.
 
+Use `#badge` for SVG at the top right of the card and `#node-actions` for HTML controls on the single selected node. The slots share `locked`, `collapsed` and `readOnly`. Press Alt+Enter on the selected node to enter the [action group](./guide/node-actions.md), then Escape to return.
+
 ```vue
 <template #node="{ node, name, layerName, color, style }">
   <circle cx="-54" cy="0" r="5" :fill="color" />

@@ -1,5 +1,11 @@
 # dtjoy-graph changelog
 
+## 0.39.0-alpha.0 · local preview
+
+- Place HTML actions beside the selected 2D card with Vue `#node-actions` or React `renderNodeActions`. Use Alt+Enter to focus a control and Escape to return to the node.
+- Draw SVG badges in Vue via `#badge`. Both adapters expose the resolved color, dimensions, selection, lock, fold and read-only state through `WorkspaceNodeRenderProps`.
+- Export static card content and badges without embedding interactive HTML. Renderers and action state stay in the host application.
+
 ## 0.38.0-alpha.0 · local preview
 
 - Enable `edgeTools` in Vue and React GraphCanvas to reconnect named ports and edit the appearance of visible or internal edges in one update.

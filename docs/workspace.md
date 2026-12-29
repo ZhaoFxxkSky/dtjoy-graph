@@ -113,7 +113,8 @@ For direct Node SSR without a CSS loader, move `import 'dtjoy-graph/react/worksp
 | onPositions(updates) | All input positions on drop. Auto layout sends locked and folded positions or null if there are none. With all visible nodes locked it just fits the view. Preserve coordinates outside the input graph. |
 | onConnect(from, to, ports?) | Enables connection ports in edit mode. The host validates and applies changes. |
 | onMenu(x, y, hit) | Viewport coordinates on right click or long press. Apply permission checks to host menu actions too. |
-| renderNode | SVG children centered on the card, without pointer events. Receives node, name, layerName, width, height, small, selected and style. |
+| renderNode | SVG children centered on the card, without pointer events. Receives node, name, layerName, width, height, small, selected, style, color, readOnly, locked and collapsed. |
+| renderNodeActions | [HTML controls](./guide/node-actions.md) beside the single selected node. Receives the same props. Alt+Enter focuses a control and Escape returns to the node. |
 | light, locale | Defaults to dark and en. Also supports zh-CN. Set themes, flow and frames through the view. Reduced motion takes priority. |
 
 ## Topology editing

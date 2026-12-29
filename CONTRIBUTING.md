@@ -61,6 +61,7 @@ git diff --cached --stat
   - `graph-view/` owns JSON validation, graph reference reconciliation and the bookmark collection. Pass storage in explicitly so these modules also work in Node.
   - `workspace-selection/` computes changes to frame membership, node styles and position locks. Keep file and editor validation consistent in `workspace-fields.ts`. Both adapters publish changes through `bindings/workspace-selection.ts`.
   - `workspace-edge/` prepares controlled endpoint, waypoint and appearance edits. Both frameworks use `bindings/edge-handles.ts` for SVG interaction and `bindings/graph/edge-tools.ts` for the toolbar panel.
+  - `bindings/workspace-node.ts` defines the shared node rendering context and positions HTML actions. Keep SVG content and badges separate from HTML controls for keyboard access and image export.
   - `bindings/graph.ts` is the stable adapter entry. Keep browser interactions in `bindings/graph/`, with only `space.ts` and its dependencies behind the dynamic 3D import. Vue and React map props, events and camera coordinates to this shared controller.
 - `packages/react/src/` and `packages/vue/src/` implement each framework. Both depend on core via `workspace:*` and share its camera, state adapters and base CSS. Import across package boundaries only by exported package names.
 - `packages/workspace-image/src/` contains the standalone browser image exporter. It has no runtime dependencies.

@@ -5,14 +5,14 @@ import {
   cancelWorkspaceFocus, animateWorkspaceFocus, type WorkspaceFocusOptions, type WorkspaceFilterResult,
   type WorkspaceOverlapOptions, type WorkspaceOverlapResult,
   workspaceVariables, type WorkspaceAlignment, type WorkspaceGuide,
-  type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeStyle,
+  type WorkspaceRouting, type NodeSpec, type RelationSpec, type StrataData, type WorkspaceNodeRenderProps,
   type WorkspaceEdgeStyle, type WorkspacePosition, type WorkspaceView,
   type WorkspaceLayoutOptions, type WorkspaceTokens,
   validateWorkspaceConnection, type WorkspaceConnectionIssue, type WorkspaceConnectionRules,
   workspaceConnectionPorts, workspacePortOffset, workspacePortRoute, type WorkspacePortSelection,
   workspaceBusinessCard,
   selectionEditor, type WorkspaceSelectionHandle, type WorkspaceSelectionResult,
-  edgeHandles, type WorkspaceEdgeResult,
+  edgeHandles, attachNodeActions, type WorkspaceEdgeResult,
 } from '@dtjoy-graph/core/workspace'
 import {
   arrange, boxBetween, cardBoxes, cardHeights, clamp, compact, distance, fit, frameLayout, inBounds, move,
@@ -23,6 +23,7 @@ import { BusinessCard, CardText } from './workspace-cards.js'
 import { MiniMap } from './workspace-minimap.js'
 
 export { WorkspaceOverview, type WorkspaceOverviewMetrics, type WorkspaceOverviewProps } from './overview.js'
+export type { WorkspaceNodeRenderProps } from '@dtjoy-graph/core/workspace'
 
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
 
@@ -42,18 +43,6 @@ export interface WorkspaceEdgeRenderProps {
   near: boolean
   small: boolean
   style?: WorkspaceEdgeStyle
-}
-
-/** The SVG origin is at the card center. Dimensions are in canvas units before zoom. */
-export interface WorkspaceNodeRenderProps {
-  node: NodeSpec
-  width: number
-  height: number
-  selected: boolean
-  name: string
-  layerName: string
-  small: boolean
-  style?: WorkspaceNodeStyle
 }
 
 /** Returns SVG children in the local coordinate system of a node's card. */
@@ -130,6 +119,8 @@ export interface WorkspaceCanvasProps {
   renderNode?: WorkspaceNodeRenderer
   /** SVG overlay with origin at the top right corner. Works with default and custom cards. */
   renderBadge?: (props: WorkspaceNodeRenderProps) => ReactNode
+  /** HTML controls for one selected node. Return null to omit them. Check readOnly before offering edits. */
+  renderNodeActions?: (props: WorkspaceNodeRenderProps) => ReactNode
   /** Replaces the label background and text. Return null to hide a label. */
   renderEdgeLabel?: (props: WorkspaceEdgeRenderProps) => ReactNode
   className?: string
@@ -180,6 +171,12 @@ export function WorkspaceCanvas(props: WorkspaceCanvasProps) {
     return <div {...surfaceProps(props)}><p className="ec-status" role="status">{message}</p></div>
   }
   return <Scene {...props} readOnly={props.projection ? true : props.readOnly} />
+}
+
+function NodeActions({ label, children }: { label:string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useIsomorphicLayoutEffect(() => attachNodeActions(ref.current!), [])
+  return <div className="ec-node-actions" ref={ref} role="group" aria-label={label}>{children}</div>
 }
 
 function Scene(props: WorkspaceCanvasProps) {
@@ -681,6 +678,19 @@ function Scene(props: WorkspaceCanvasProps) {
   const minus = zh ? '缩小' : 'Zoom out'
   const boxLabel = zh ? '框选' : 'Box select'
   const mapLabel = zh ? '小地图' : 'Minimap'
+  function nodeSlot(node: NodeSpec): WorkspaceNodeRenderProps {
+    const layer = layers.get(node.layer), tone = layer?.index ?? 0
+    const style = nodeStyles.get(node.id)
+    const color = style?.color || (palette?.length && palette[tone % palette.length]) || 'var(--ec-tone-' + (tone % 5) + ')'
+    return {
+      node, width:card.w, height:heights.get(node.id)!, selected:activeIds.has(node.id), small,
+      name:names.get(node.id)!, layerName:layer?.name ?? node.layer, style, color,
+      locked:locked.has(node.id), readOnly, collapsed:!!fold?.collapsedIds.includes(node.id),
+    }
+  }
+  const target = activeIds.size === 1 && props.renderNodeActions ? data.nodes.find(n => activeIds.has(n.id)) : undefined
+  const actionSlot = target && nodeSlot(target)
+  const actions = actionSlot && props.renderNodeActions?.(actionSlot)
 
   return (
     <div {...surfaceProps(props)} onKeyDown={e => { if (e.key === 'Escape') { cancel(); setBoxing(false) } }}>
@@ -760,24 +770,17 @@ function Scene(props: WorkspaceCanvasProps) {
           ))}
           {data.nodes.map(n => {
             const pos = points.get(n.id)!
-            const layer = layers.get(n.layer)
-            const name = names.get(n.id)!
+            const slot = actionSlot?.node === n ? actionSlot : nodeSlot(n)
+            const { name, selected:active, style:custom, locked:fixed, color, height } = slot
             const renderer = (n.type !== undefined ? props.nodeRenderers?.get(n.type) : undefined) ?? renderNode
-            const active = activeIds.has(n.id)
             const near = selected?.source === n.id || selected?.target === n.id
-            const custom = nodeStyles.get(n.id)
             const business = !renderer && custom?.template === 'business' ? workspaceBusinessCard(n, custom, locale) : undefined
-            const fixed = locked.has(n.id)
             const button = foldControl(fold, n.id, name, zh)
             const toggle = () => button && props.onCollapsedChange?.(button.next)
             const title = name + ' · ' + n.id + (business ? ' · ' + business.status + ' · ' + business.metricLabel + ' ' + business.metricValue : '')
               + (fixed ? (zh ? ' · 位置锁定' : ' · Position locked') : '')
-            const tone = layer?.index ?? 0
-            const color = custom?.color || (palette?.length && palette[tone % palette.length]) || 'var(--ec-tone-' + (tone % 5) + ')'
             const shape = custom?.shape ?? 'round'
-            const height = heights.get(n.id)!
             const radius = shape === 'pill' ? height / 2 : shape === 'rect' ? 2 : 11
-            const slot = { node:n, width:card.w, height, selected:active, name, small, layerName:layer?.name ?? n.layer, style:custom }
             return (
               <g key={n.id} transform={`translate(${pos.x} ${pos.y})`} style={{ '--ec-tone': color } as CSSProperties}>
                 <g className="ec-node" data-node-id={n.id} data-near={near} data-drag={!!draft && layout.get(n.id) !== pos}
@@ -825,6 +828,10 @@ function Scene(props: WorkspaceCanvasProps) {
             width={marquee.w} height={marquee.h} rx="3" />}
         </g>
       </svg>
+      {actionSlot && actions != null && actions !== false &&
+        <NodeActions key={actionSlot.node.id} label={actionSlot.name + (zh ? ' · 节点操作' : ' · Node actions')}>
+          {actions}
+        </NodeActions>}
       {showMap && <MiniMap points={points} card={card} camera={camera} size={size} edges={data.relations}
         active={activeIds} label={mapLabel} locate={p => setView({ zoom: camera.zoom, x: size.x / 2 - p.x * camera.zoom,
           y: size.y / 2 - 24 - p.y * camera.zoom })} />}

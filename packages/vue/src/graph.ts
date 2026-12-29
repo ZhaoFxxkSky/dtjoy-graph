@@ -1,11 +1,11 @@
 import {
   computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef,
-  type ComponentPublicInstance, type PropType, type PublicProps, type VNode,
+  type ComponentPublicInstance, type PropType, type PublicProps,
 } from 'vue'
 import {
   attachGraph, filterWorkspace, graphText, supportsGraph, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
-import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceNodeRenderProps } from './workspace.js'
+import { WorkspaceCanvas, type WorkspaceCanvasProps, type WorkspaceCanvasHandle, type WorkspaceCanvasSlots } from './workspace.js'
 
 export interface GraphCanvasHandle extends WorkspaceCanvasHandle, GraphViewHandle {}
 export type { GraphViewSnapshot, GraphMode, GraphTransition, GraphPhase, GraphSearchOptions, WorkspaceLocation, WorkspaceFilter } from '@dtjoy-graph/core/graph'
@@ -196,5 +196,5 @@ export const GraphCanvas = defineComponent({
     }
   },
 }) as unknown as new () => ComponentPublicInstance<GraphCanvasProps & PublicProps> & GraphCanvasHandle & {
-  $slots: { node?: (props: WorkspaceNodeRenderProps) => VNode[] }
+  $slots: WorkspaceCanvasSlots
 }

@@ -102,7 +102,8 @@ export function Topology({ data }: { data: StrataData }) {
 | `onPositions(updates)` | 移动后收到全部输入节点的坐标。自动布局保留锁定和隐藏的坐标，无需保留时返回 null，可见节点全部锁定时只适应视图。更新时保留图外坐标。 |
 | `onConnect(from, to, ports?)` | 允许编辑且提供回调后才显示端口。宿主校验关系并替换数据。 |
 | `onMenu(x, y, hit)` | 右键或长按回调，坐标相对于视口。宿主菜单需自行处理权限。 |
-| `renderNode` | 返回 SVG 内容，原点为卡片中心，不接收指针事件。参数包括 node、name、layerName、width、height、small、selected 和 style。 |
+| `renderNode` | 返回 SVG 内容，原点为卡片中心，不接收指针事件。参数包括 node、name、layerName、width、height、small、selected、style、color、readOnly、locked 和 collapsed。 |
+| `renderNodeActions` | 在单选节点旁渲染 [HTML 操作栏](./guide/node-actions.md)，参数同上。按 Alt+Enter 聚焦控件，按 Esc 返回节点。 |
 | `light`、`locale` | 默认深色、英文。支持 `zh-CN` 和 `en`。主题、动画和分组配置见工作区格式，系统减少动态设置优先。 |
 
 ## 拓扑编辑

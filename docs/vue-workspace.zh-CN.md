@@ -170,6 +170,8 @@ function save(points: Map<string, WorkspacePosition> | null) {
 
 要自定义卡片内容，可在上例的 `WorkspaceCanvas` 内加入 `#node`。插槽优先于内置图标和文字模板，边框形状、节点颜色、选中样式和键盘交互仍然有效。下面的插槽用圆点表示节点颜色，详情卡片的第二行显示 ID。
 
+用 `#badge` 在卡片右上角绘制 SVG 角标，`#node-actions` 在单选节点旁放置 HTML 操作栏。三个插槽都能读取 `locked`、`collapsed` 和 `readOnly`。见[自定义节点与操作栏](./guide/node-actions.md)。
+
 ```vue
 <template #node="{ node, name, layerName, color, style }">
   <circle cx="-54" cy="0" r="5" :fill="color" />

@@ -33,6 +33,22 @@
   touch-action: manipulation;
 }
 .ec-surface button:focus-visible { outline: 2px solid var(--ec-accent); outline-offset: 1px; }
+.ec-node-actions {
+  position:absolute; left:0; top:0; z-index:2; visibility:hidden;
+  display:flex; align-items:center; gap:4px; box-sizing:border-box;
+  max-width:calc(100% - 16px); max-height:calc(100% - 120px); overflow:auto;
+  white-space:nowrap; padding:4px; border:1px solid var(--ec-border); border-radius:10px;
+  background:var(--ec-card); color:var(--ec-ink); box-shadow:0 4px 14px #04182f20;
+  font-size:13px; user-select:text;
+}
+.ec-node-actions:empty, .dg-graph:not([data-phase="2d"]) .ec-node-actions { display:none }
+.ec-node-actions>button {
+  flex:none; border:0; border-radius:6px; background:transparent; color:inherit;
+  min-height:32px; padding:6px 10px; cursor:pointer; font:inherit; line-height:1.45;
+}
+.ec-node-actions>button:enabled:hover { color:var(--ec-accent); background:var(--ec-active) }
+.ec-node-actions>button:disabled { opacity:.55; cursor:default }
+@media (pointer:coarse) { .ec-node-actions>button { min-height:40px } }
 .ec-surface .ec-status {
   position: absolute;
   inset: 0;

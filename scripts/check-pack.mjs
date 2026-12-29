@@ -57,13 +57,13 @@ const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge']
 const WORKSPACE_SYNC_BYTES = 12_500
 // Native SVG business renderers have separate allowances from the shared reader.
 // Each adapter exposes route diagnostics and keeps preview paths in sync.
-const WORKSPACE_BYTES = 66_432
+const WORKSPACE_BYTES = 67_136
 const VUE_BYTES = 12_000
 // 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
 // The registry and port bindings share the canvas gesture handlers.
 // v0.28 adds the lock marker and filters pointer, frame, keyboard and layout moves.
 // Include the overlap command, detached preview and coordinate range check.
-const VUE_WORKSPACE_BYTES = 38_784
+const VUE_WORKSPACE_BYTES = 39_424
 // 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
 const VUE_DECORATION_BYTES = 6_500
 const VUE_MINIMAP_BYTES = 5_884
@@ -353,6 +353,8 @@ const selectionBindingBytes = sourceBytes(['bindings/workspace-selection'])
 const edgeEditBytes = sourceBytes(['workspace-edge/edit', 'workspace-edge/route'])
 const edgePanelBytes = sourceBytes(['bindings/graph/edge-tools', 'bindings/graph/fields'])
 const handleBytes = sourceBytes(['bindings/edge-handles'])
+const nodeActionBytes = sourceBytes(['bindings/workspace-node'])
+if (!nodeActionBytes) fail('Missing shared workspace node actions')
 if (!edgeEditBytes || !edgePanelBytes || !handleBytes) fail('Missing edge editing modules')
 if (!selectionBytes || !selectionToolsBytes || !selectionBindingBytes) fail('Missing selection modules')
 const bookmarkBytes = sourceBytes(['graph-view/library', 'bindings/graph/bookmarks', 'bindings/graph/toolbar', 'bindings/graph/views'])
@@ -377,6 +379,7 @@ for (const [name, size, limit] of [
   ['连线编辑与手动路径', edgeEditBytes, 3_584],
   ['连线面板与共享表单', edgePanelBytes, 6_144],
   ['控制点交互', handleBytes, 5_120],
+  ['节点操作工具栏', nodeActionBytes, 2_560],
   ['选区批量编辑', selectionBytes, 5_120],
   ['选区编辑面板', selectionToolsBytes, 5_376],
   ['选区编辑事件', selectionBindingBytes, 448],
@@ -396,10 +399,10 @@ for (const [name, size, limit] of [
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
-  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes, WORKSPACE_BYTES],
+  [WORKSPACE, bytesOf([...workspaceFiles]) - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes, WORKSPACE_BYTES],
   ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes, GRAPH_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
-  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes, VUE_WORKSPACE_BYTES],
+  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - foldMotionBytes - focusBytes - selectionBindingBytes - handleBytes - nodeActionBytes, VUE_WORKSPACE_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
   ['Vue 小地图和镜头', minimapBytes, VUE_MINIMAP_BYTES],
@@ -464,6 +467,7 @@ const PUBLIC_DTS = [
   ...GRAPH_ENTRIES, 'bindings/graph', 'bindings/graph/types', 'graph-view/camera', 'graph-view/snapshot',
   'bindings/workspace-selection', 'workspace-selection/index', 'workspace-selection/types', 'workspace-selection/frames',
   'workspace-edge/edit', 'workspace-edge/route',
+  'bindings/workspace-node',
   'ripple/index', 'analysis', 'editor', 'workspace', 'workspace-history', 'workspace-layout',
   'workspace-worker', WORKER, IMAGE, 'workspace-patch', 'workspace-theme', 'overview-types',
   ...CANVAS_TOOLS, ...CONSTRAINTS, ...WORKSPACE_SYNC, 'workspace-business',

@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.39 | 为节点绘制状态角标，在单选卡片旁放置详情、确认等 HTML 操作，支持键盘访问。 | [试用服务监控节点](/guide/node-actions.md) |
 | 0.38 | 拖动控制点绘制路径，改接命名端口，给选区内部或全部可见连线批量改色、改线型和流速。 | [试用连线编辑](/guide/edge-editing.md) |
 | 0.37 | 在二维画布中批量调整分组、节点样式和位置锁，预览影响范围，一步撤销。 | [试用批量编辑](/guide/selection.md) |
 | 0.36 | 按名称收藏分析视图，跨二维和三维恢复筛选、选区、折叠和镜头。 | [试用视图收藏](/guide/bookmarks.md) |

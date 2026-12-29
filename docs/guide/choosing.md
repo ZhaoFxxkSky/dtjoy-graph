@@ -70,6 +70,7 @@ import {
 | 开启拖动和吸附 | `:read-only="false" snap` | `readOnly={false} snap` |
 | 保存布局 | 传 `positions`，监听 `@positions` | 传 `view.positions`，监听 `onPositions` |
 | 自定义节点 | `#node` 插槽 | `renderNode` 回调 |
+| [状态角标与操作栏](/guide/node-actions.md) | `#badge` 和 `#node-actions` | `renderBadge` 和 `renderNodeActions` |
 | 执行对齐 | 通过模板引用调用 `align` | 通过 `handleRef` 调用 `align` |
 
 更多用法见 [Vue 二维工作区](/vue-workspace.zh-CN.md)和 [React 二维工作区](/workspace.zh-CN.md)。
