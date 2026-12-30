@@ -1,6 +1,6 @@
 {
   "name": "dtjoy-graph",
-  "version": "0.56.0-alpha.0",
+  "version": "0.57.0-alpha.0",
   "description": "Multilayer graphs, dependency analysis and editable SVG workspaces with Three.js, React and Vue.",
   "keywords": [
     "knowledge-graph",
@@ -172,6 +172,7 @@
     "check:types-compat": "node scripts/compat-types.mjs",
     "check:bundlers": "node scripts/check-bundlers.mjs",
     "check:consumer": "node scripts/check-consumer.mjs",
+    "check:guide-apps": "node scripts/check-guide-apps.mjs",
     "check:source": "node scripts/check-source.mjs",
     "check:git": "node scripts/check-source.mjs --git",
     "test:source": "node --test scripts/check-source.test.mjs scripts/release-check/check.test.mjs",

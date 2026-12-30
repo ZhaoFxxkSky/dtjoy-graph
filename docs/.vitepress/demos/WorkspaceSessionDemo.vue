@@ -2,17 +2,20 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useData } from 'vitepress'
 import { createGraphWorkspace } from 'dtjoy-graph/headless'
-import { createWorkspaceSession, type WorkspaceStorage } from 'dtjoy-graph/session'
+import { createWorkspaceSession, type WorkspaceStorage, type WorkspaceVersion } from 'dtjoy-graph/session'
 import { GraphCanvas, type GraphCanvasHandle } from 'dtjoy-graph/vue/graph'
 import 'dtjoy-graph/vue/workspace.css'
 import { useNarrow } from './sample'
 
+const props = defineProps<{ versions?: boolean }>()
 const { isDark } = useData()
 const { host, narrow } = useNarrow()
 const canvas = shallowRef<GraphCanvasHandle>()
 // Measure the host before the first layout to avoid a horizontal flash on phones.
 const ready = shallowRef(false)
 onMounted(() => { ready.value = true })
+const archive = shallowRef<WorkspaceVersion[]>([])
+const selected = shallowRef('v1')
 let version = 1
 let shared = {
   version: 'v1',
@@ -33,11 +36,23 @@ let shared = {
     nodeStyles: new Map([['pay', { color: '#087f73' }], ['ledger', { icon: 'database' }]]),
   }),
 }
+function remember() {
+  archive.value = [shared, ...archive.value].slice(0, 5)
+  selected.value = shared.version
+}
+
+if (props.versions) {
+  remember()
+  shared = { version: 'v' + ++version, workspace: structuredClone(shared.workspace) }
+  shared.workspace.data.nodes.find(node => node.id === 'pay')!.label = '支付中心'
+}
+
 // This page owns a short-lived document. Both sessions perform conditional writes.
 const storage: WorkspaceStorage = {
   async load() { return structuredClone(shared) },
   async save(workspace, expected) {
     if (expected !== shared.version) return { status: 'conflict', current: structuredClone(shared) }
+    if (props.versions) remember()
     shared = { version: 'v' + ++version, workspace }
     return { status: 'saved', version: shared.version }
   },
@@ -50,6 +65,13 @@ const stop = session.subscribe(() => { state.value = getSnapshot() })
 const stopGraph = instance.subscribe(event => { graph.value = event.current })
 const merge = computed(() => state.value.remoteVersion ? session.previewMerge(state.value).workspace : undefined)
 const busy = computed(() => ['saving', 'loading'].includes(state.value.status))
+const archived = computed(() => archive.value.find(item => item.version === selected.value))
+const previousName = computed(() => archived.value?.workspace.data.nodes.find(n => n.id === 'pay')?.label)
+const currentName = computed(() => graph.value.data.nodes.find(n => n.id === 'pay')?.label)
+const sameContent = computed(() => {
+  const entry = archived.value
+  return entry && !state.value.dirty && JSON.stringify(entry.workspace) === JSON.stringify(shared.workspace)
+})
 const label = computed(() => {
   if (busy.value) return '正在同步'
   if (state.value.remoteVersion) return '版本冲突'
@@ -91,11 +113,27 @@ onBeforeUnmount(() => {
         <code>{{ state.version }}</code>
         <span role="status" :data-changed="state.dirty || !!state.remoteVersion">{{ label }}</span>
       </div>
-      <div class="actions">
+      <div v-if="!versions" class="actions">
         <button type="button" :disabled="graph.mode !== '2d' || busy" @click="move">调整位置</button>
         <button type="button" :disabled="busy || !!state.remoteVersion" @click="rename">同事改名</button>
       </div>
     </header>
+    <div v-if="versions && archived" class="archive">
+      <label>历史版本
+        <select v-model="selected">
+          <option v-for="entry in archive" :key="entry.version" :value="entry.version">{{ entry.version }}</option>
+        </select>
+      </label>
+      <span v-if="state.dirty" class="compare">可撤销，保存后生成新版本</span>
+      <span v-else-if="sameContent" class="compare">所选版本与当前内容相同</span>
+      <span v-else-if="currentName === previousName" class="compare">还原画布设置与位置</span>
+      <span v-else class="compare">{{ currentName }} <span aria-hidden="true">→</span> {{ previousName }}</span>
+      <div class="actions">
+        <button type="button" class="primary"
+          :disabled="busy || state.dirty || graph.mode !== '2d' || sameContent"
+          @click="session.restore(state, archived.workspace)">还原 {{ selected }}</button>
+      </div>
+    </div>
     <div v-if="state.remoteVersion" class="conflict" role="alert">
       <span>同事已将节点改名，远端版本为 <b>{{ state.remoteVersion }}</b>。合并可以保留你调整的位置。</span>
       <div class="actions">
@@ -117,7 +155,7 @@ onBeforeUnmount(() => {
   margin: 20px 0 12px;
   font-size: 14px;
 }
-header, .doc, .actions, .conflict { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+header, .doc, .actions, .conflict, .archive { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
 header, .conflict { padding: 12px 14px; justify-content: space-between; border-bottom: 1px solid var(--vp-c-divider) }
 code { background: var(--vp-c-default-soft); border-radius: 4px; padding: 0 5px; font-size: 12px }
 .doc span { font-size: 13px; color: var(--vp-c-brand-1) }
@@ -139,4 +177,24 @@ code { background: var(--vp-c-default-soft); border-radius: 4px; padding: 0 5px;
 .actions button:disabled { opacity: .5; cursor: default }
 .conflict { font-size: 13px; line-height: 1.6; background: var(--vp-c-warning-soft) }
 .conflict span { flex: 1 1 270px }
+.archive {
+  padding: 10px 14px;
+  background: var(--vp-c-default-soft);
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 13px;
+}
+.archive label { display: flex; gap: 8px; align-items: center; color: var(--vp-c-text-2) }
+.archive select {
+  appearance: auto;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: var(--vp-c-text-1);
+}
+.compare { flex: 1 0 auto; text-align: center }
+@media (max-width: 640px) {
+  .archive { justify-content: space-between }
+  .compare { order: 1; width: 100%; text-align: left }
+}
 </style>

@@ -114,7 +114,7 @@ export default function DocumentView({ session }: { session: WorkspaceSession })
 
 当 `state.remoteVersion !== undefined` 时，用**同一份状态对象**预览和确认。下例在没有字段冲突时准备好合并文件。存在冲突时，让用户逐项选择一方，再次预览。字段含义见[三方合并](/workspace-merge.zh-CN.md)。
 
-```ts
+```ts [review.ts]
 import type { WorkspaceSession } from 'dtjoy-graph/session'
 
 export function review(session: WorkspaceSession) {
@@ -138,7 +138,7 @@ export function review(session: WorkspaceSession) {
 
 ## 离开页面
 
-路由离开前等待 `canLeave(session)`。`flush()` 等待当前请求结束，必要时再提交一次。若仍有修改或出现错误，保留会话并提示用户。路由确认离开且所有视图卸载后调用 `session.dispose()`，它会取消定时器并忽略迟到的响应，已发送的请求仍可能在存储端完成。
+路由离开前等待 `canLeave(session)`。`flush()` 先等当前请求完成。如果其间收到更新通知，会合并通知并读取一次新版本，再决定是否补存。补存时又收到通知，会再核对一次。若更新持续到达，会话可能仍在读取。仅在状态为 `ready` 且 `dirty` 为 `false` 时离开。路由确认离开且所有视图卸载后调用 `session.dispose()`，它会取消定时器并忽略迟到的响应，已发送的请求仍可能在存储端完成。
 
 如需支持意外刷新，使用下方的[草稿恢复接口](#恢复未确认的修改)。
 
@@ -213,6 +213,8 @@ export async function openLocalDocument(
 
 直接调用存储方法时会收到错误对象。会话发起读写时，`getSnapshot()` 的 `status` 和 `error` 用于显示失败状态。草稿缓存的写入错误由上例的 `onDraftError` 处理。
 :::
+
+已经成功保存，后来才发现修改有误时，见[历史版本与还原](./workspace-versions.md)。归档默认关闭，需要在保存前选择保留数量。
 
 ## 恢复未确认的修改
 

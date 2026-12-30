@@ -49,6 +49,42 @@ export async function sessionGuide(page) {
   }
 }
 
+export async function versionGuide(page) {
+  const demo = page.locator('.session-demo')
+  const current = demo.locator('header code')
+  const history = demo.getByRole('combobox', { name: '历史版本' })
+  const payment = demo.locator('.ec-node[data-node-id="pay"]')
+  const button = name => demo.getByRole('button', { name, exact: true })
+  await expect(current).toHaveText('v2')
+  await expect(history).toHaveValue('v1')
+  await expect(payment).toContainText('支付中心')
+  await expect(button('保存')).toBeDisabled()
+  await button('还原 v1').click()
+  await expect(payment).toContainText('支付服务')
+  await expect(current).toHaveText('v2')
+  await expect(button('还原 v1')).toBeDisabled()
+  await button('撤销').click()
+  await expect(payment).toContainText('支付中心')
+  await expect(button('保存')).toBeDisabled()
+  await button('重做').click()
+  await button('保存').click()
+  await expect(current).toHaveText('v3')
+  await expect(history).toHaveValue('v2')
+  await expect(payment).toContainText('支付服务')
+  await history.selectOption('v1')
+  await expect(button('还原 v1')).toBeDisabled()
+  await history.selectOption('v2')
+  await button('还原 v2').click()
+  await expect(payment).toContainText('支付中心')
+  await expect(demo.locator('.compare')).toContainText('可撤销')
+  await button('撤销').click()
+  for (const name of ['React', 'Vue']) {
+    const code = page.locator('.vp-code-group').first()
+    await code.locator('label').filter({ hasText: name }).click()
+    await expect(code.locator('pre:visible')).toContainText('dtjoy-graph/' + name.toLowerCase() + '/workspace')
+  }
+}
+
 export async function containerGuide(page) {
   const demo = page.locator('.container-demo')
   const status = demo.getByRole('status').first()

@@ -63,7 +63,7 @@ test('pnpm cannot resolve tools from the parent workspace through environment pa
 
 test('offline installations stay offline and failures stop the sequence with a portable report', () => {
   for (const [id, , ...args] of releaseSteps(true)) {
-    if (['install','consumers','packages','declarations'].includes(id)) assert.ok(args.includes('--offline'))
+    if (['install','consumers','packages','guide-apps','declarations'].includes(id)) assert.ok(args.includes('--offline'))
     assert.ok(!args.includes('publish'))
   }
   const report = { steps:[], offline:true }
@@ -118,6 +118,13 @@ test('keeps only counts from complete suites and rejects skipped or empty suites
     numPassedTests: 15, numFailedTests: 0, numPendingTests: 0, numTodoTests: 0, testResults: ['private'],
   }))
   assert.deepEqual(readEvidence('build-and-test', root), { passed: 15 })
+})
+
+test('guide app verification uses the same browser and offline settings as the installed packages', () => {
+  const args = (offline, all) => releaseSteps(offline, all).find(([id]) => id === 'guide-apps')?.slice(1)
+  assert.deepEqual(args(false, false), ['pnpm', 'check:guide-apps'])
+  assert.deepEqual(args(true, true), ['pnpm', 'check:guide-apps', '--all-browsers', '--offline'])
+  assert.equal(stepEnvironment('guide-apps', 'repo', { PLAYWRIGHT_CHANNEL: 'msedge' }).PLAYWRIGHT_CHANNEL, 'msedge')
 })
 
 test('the optional browser matrix uses distinct engines without leaking the primary channel', () => {

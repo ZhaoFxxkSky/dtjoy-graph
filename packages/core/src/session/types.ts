@@ -58,8 +58,12 @@ export interface WorkspaceSession {
   save(): Promise<WorkspaceSessionState>
   /** Read the latest version. Adopting new remote content starts an independent undo stack. */
   refresh(): Promise<WorkspaceSessionState>
-  /** Await pending I/O, then save remaining changes once. Inspect dirty before leaving. */
+  /** Await pending I/O and a coalesced refresh, then save remaining changes once.
+   * A continuing stream of updates can leave the session busy. Leave only when ready and clean. */
   flush(): Promise<WorkspaceSessionState>
+  /** Apply a validated workspace as one local edit on a clean, ready session.
+   * Requires the exact state captured before preview. Keeps the current storage version. */
+  restore(expected: WorkspaceSessionState, workspace: GraphWorkspace): void
   /** Require the exact status used to present this conflict. Previewing is side effect free. */
   previewMerge(expected: WorkspaceSessionState, choices?: WorkspaceMergeChoices): WorkspaceMergeResult
   /** Start a new history against the remote base. The choice is never written automatically. */

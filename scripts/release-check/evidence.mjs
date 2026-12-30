@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 // All intermediate files stay in the temporary checkout. Only summary
 // fields belong in the final report, never test logs, source or stack traces.
-const summaries = new Set(['consumers', 'declarations', 'docs-links', 'docs-browser'])
+const summaries = new Set(['consumers', 'guide-apps', 'declarations', 'docs-links', 'docs-browser'])
 
 export function recordEvidence(id, summary) {
   if (!summaries.has(id) || process.env.DTJOY_RELEASE_STEP !== id) return

@@ -1,39 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { build } from 'vite'
+import { block, compileVue, writeGuideSamples } from './samples.mjs'
 
 const guides = ['README.md', 'README.zh-CN.md']
 
-function block(markdown, language, filename, label) {
-  const blocks = [...markdown.matchAll(/^```(ts|vue|tsx)(?: \[([^\]\n]+)\])?\n([\s\S]*?)^```$/gm)]
-    .filter(match => match[1] === language && match[2] === label)
-  assert.equal(blocks.length, 1, filename + ' needs one snippet for ' + (label ?? language))
-  return blocks[0][3]
-}
-
-// Use the consumer's own Vue compiler. The template must render the same
-// sample that users copy, including the data import and component props.
-function compileVue(cwd, source, filename) {
-  const { parse, compileScript } = createRequire(join(cwd, 'package.json'))('vue/compiler-sfc')
-  const { descriptor, errors } = parse(source, { filename })
-  assert.deepEqual(errors, [])
-  return compileScript(descriptor, { id: 'quick-start', inlineTemplate: true }).content
-}
-
 // Exercise the exact guide against the packaged adapters and the consumer's
 // own framework. The only backend is a local fetch stub returning README data.
-function sessionGuide(cwd, vue, entry) {
-  const filename = 'docs/guide/workspace-session.md'
-  const guide = readFileSync(new URL('../../' + filename, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
-  const source = block(guide, vue ? 'vue' : 'tsx', filename, vue ? 'Vue' : 'React')
-  const view = vue ? 'DocumentView.ts' : 'DocumentView.tsx'
-  writeFileSync(join(cwd, view), vue ? compileVue(cwd, source, 'DocumentView.vue') : source)
-  writeFileSync(join(cwd, 'session.ts'), block(guide, 'ts', filename, 'session.ts'))
-  writeFileSync(join(cwd, 'local.ts'), block(guide, 'ts', filename, 'local.ts'))
-  writeFileSync(join(cwd, 'review.ts'), block(guide, 'ts', filename))
+function sessionGuide(view, entry) {
   entry.push(
     "import { createGraphWorkspace } from 'dtjoy-graph/headless'",
     "import { openDocument, canLeave } from './session.ts'",
@@ -51,7 +27,29 @@ function sessionGuide(cwd, vue, entry) {
     "  assert.equal(await canLeave(session), true)",
     "} finally { session.dispose() }",
   )
-  return [view, 'session.ts', 'local.ts', 'review.ts']
+}
+
+// Render a real archive preview from the guide. A detached reader also lets
+// the same restore flow run in SSR without opening a browser database.
+function versionGuide(view, entry) {
+  entry.push(
+    "import { previewVersion } from './versions.ts'",
+    "import VersionView from './" + view + "'",
+    "const live = await openDocument('/guide-example')",
+    "try {",
+    "  const old = createGraphWorkspace({ ...data0, title: 'Archived' })",
+    "  const preview = await previewVersion(live, {",
+    "    loadArchivedVersion: async version => ({ version, workspace: old }),",
+    "  }, 'v1')",
+    "  const html = await render(VersionView, { preview, onRestored() {}, onFailed: assert.fail })",
+    "  assert.ok(html.includes('还原') && html.includes('data-node-id='))",
+    "  preview.restore()",
+    "  assert.equal(live.getSnapshot().dirty, true)",
+    "  assert.equal(live.editor.snapshot().data.title, 'Archived')",
+    "  live.editor.undo()",
+    "  assert.equal(live.getSnapshot().dirty, false)",
+    "} finally { live.dispose() }",
+  )
 }
 
 export async function verifyReadmes(cwd, framework) {
@@ -85,7 +83,9 @@ export async function verifyReadmes(cwd, framework) {
       `for (const edge of data${i}.relations) assert.ok(html${i}.includes('data-edge-id="' + edge.id + '"'), '${filename} missing edge ' + edge.id)`,
     )
   }
-  const sessionFiles = sessionGuide(cwd, vue, entry)
+  const samples = writeGuideSamples(cwd, vue)
+  sessionGuide(samples.document, entry)
+  versionGuide(samples.version, entry)
   const input = join(cwd, 'readme.mjs')
   writeFileSync(input, entry.join('\n'))
   await build({
@@ -97,5 +97,5 @@ export async function verifyReadmes(cwd, framework) {
     },
   })
   execFileSync(process.execPath, ['dist/readme.mjs'], { cwd, stdio: 'inherit' })
-  return { files: [...files, ...sessionFiles], readmeExamples: files.length, sessionExamples: 1 }
+  return { files: [...files, ...samples.files], readmeExamples: files.length, sessionExamples: 1, versionExamples: 1 }
 }

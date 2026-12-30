@@ -17,6 +17,7 @@ export function releaseSteps(offline, allBrowsers = false, channel = 'chromium')
     ['build-and-test', 'pnpm', 'check'],
     ['consumers', 'pnpm', 'check:consumer', ...cache],
     ['packages', 'pnpm', 'check:packages', ...cache],
+    ['guide-apps', 'pnpm', 'check:guide-apps', ...(allBrowsers ? ['--all-browsers'] : []), ...cache],
     ['declarations', 'pnpm', 'check:types-compat', '--strict', '--ts', '5.4,5.6,7.0', '--three', '0.187', ...cache],
     ['examples-data', 'node', 'docs/research/verify-roadmap.mjs'],
     // pnpm check already built all packages and the demo.

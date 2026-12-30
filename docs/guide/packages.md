@@ -14,6 +14,7 @@
 | 批量修改、校验连线、撤销与重做 | `@dtjoy-graph/editor` | `createGraphEditor`、`bindGraphEditor`、`/connections` |
 | [嵌套容器与整体移动](./graph-containers.md) | `@dtjoy-graph/editor` | 从 `@dtjoy-graph/editor/containers` 导入 `graphContainerPlugin` 和 `planGraphContainer` |
 | [浏览器本地持久化](./workspace-session.md#在浏览器中保存) | `@dtjoy-graph/core` | 从 `@dtjoy-graph/core/indexeddb` 导入 `openIndexedDBWorkspaceStorage` |
+| [历史版本与还原](./workspace-versions.md) | `@dtjoy-graph/core` | 存储启用 `retainVersions`，用 `session.restore()` 把旧内容作为一次编辑还原 |
 | [保存工作区和处理版本冲突](./workspace-session.md) | `@dtjoy-graph/core` | 从 `@dtjoy-graph/core/session` 导入 `createWorkspaceSession` |
 | 调用引擎或使用完整计算接口 | `@dtjoy-graph/core` | `@dtjoy-graph/core/headless` |
 | 嵌入 Vue 或 React 画布 | `@dtjoy-graph/core` 加 `@dtjoy-graph/vue` 或 `@dtjoy-graph/react` | 见下方框架接入代码 |

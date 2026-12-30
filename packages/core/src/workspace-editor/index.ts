@@ -66,7 +66,8 @@ export function workspaceEditorPlugin(instance: GraphInstance, options: Workspac
 interface WorkspaceOwner {
   readonly saved: string
   changed(local: string): void
-  connect(read: () => string, accept: (local: string, reset: boolean) => void): void
+  connect(read: () => string, accept: (local: string, reset: boolean) => void,
+    restore: (local: string, check: () => void) => void): void
 }
 
 export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceEditorOptions, owner?: WorkspaceOwner): GraphPlugin<WorkspaceEditor> {
@@ -127,18 +128,26 @@ export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceE
         }
       }
 
-      function transaction(kind: 'apply' | 'undo' | 'redo', patch?: Partial<WorkspaceView>,
-        edits?: Edits, selection?: GraphEditSelection) {
+      function exclusive<T>(work: () => T) {
         if (busy) throw new WorkspaceHistoryError('busy')
         busy = true
-        try {
+        try { return work() } finally { busy = false }
+      }
+
+      function checkCurrent(state: GraphState) {
+        if (ctx.signal.aborted || state !== instance.getSnapshot()) throw new WorkspaceHistoryError('stale')
+      }
+
+      function transaction(change: 'undo' | 'redo' | ((file: GraphWorkspace) => GraphWorkspace),
+        selection?: GraphEditSelection) {
+        return exclusive(() => {
           const state = instance.getSnapshot()
           if (!allowed(state)) throw new WorkspaceHistoryError('denied')
-          if (state !== instance.getSnapshot()) throw new WorkspaceHistoryError('stale')
+          checkCurrent(state)
           const { file, revision, past, future } = current
           const previous = capture(file, state)
-          if (kind !== 'apply') {
-            const undo = kind === 'undo'
+          if (typeof change !== 'function') {
+            const undo = change === 'undo'
             const target = (undo ? past : future).at(-1)
             if (!target) return state
             const next = history(target.file, revision + 1,
@@ -146,6 +155,17 @@ export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceE
               undo ? [...future, previous] : future.slice(0, -1))
             return publish(state, next, restore(target, state))
           }
+          const next = change(file)
+          checkCurrent(state)
+          const encoded = JSON.stringify(next)
+          if (encoded === current.encoded) return state
+          const retained = historyLimit ? [...past, previous].slice(-historyLimit) : []
+          return publish(state, history(next, revision + 1, retained, [], encoded), selection)
+        })
+      }
+
+      function apply(patch?: Partial<WorkspaceView>, edits?: Edits, selection?: GraphEditSelection) {
+        return transaction(file => {
           let data = file.data
           if (edits !== undefined) {
             const editor = createGraphEditor(data, { historyLimit: 0 })
@@ -153,47 +173,41 @@ export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceE
             const changed = editor.apply(edits)
             if (changed !== before) data = changed
           }
-          const next = candidate(file, data, patch)
-          if (state !== instance.getSnapshot()) throw new WorkspaceHistoryError('stale')
-          const encoded = JSON.stringify(next)
-          if (encoded === current.encoded) return state
-          const retained = historyLimit ? [...past, previous].slice(-historyLimit) : []
-          return publish(state, history(next, revision + 1, retained, [], encoded), selection)
-        } finally {
-          busy = false
-        }
+          return candidate(file, data, patch)
+        }, selection)
+      }
+
+      // 仅还原视图时复用图对象，避免还原或撤销触发整图重建。
+      function unpack(local: string) {
+        const file = JSON.parse(local) as GraphWorkspace
+        if (JSON.stringify(file.data) === JSON.stringify(current.file.data)) file.data = current.file.data
+        return file
       }
 
       // A remote replacement starts a new history. A save acknowledgement
       // changes only the comparison baseline and preserves both stacks.
-      owner?.connect(() => current.encoded, (local, reset) => {
+      owner?.connect(() => current.encoded, (local, reset) => exclusive(() => {
         if (ctx.signal.aborted) throw new WorkspaceHistoryError('stale')
-        if (busy) throw new WorkspaceHistoryError('busy')
-        busy = true
-        try {
-          if (!reset && local === current.encoded) return notify(true)
-          const file = JSON.parse(local) as GraphWorkspace
-          if (JSON.stringify(file.data) === JSON.stringify(current.file.data)) file.data = current.file.data
-          publish(instance.getSnapshot(), history(file, current.revision + 1, [], [], local))
-        } finally {
-          busy = false
-        }
-      })
+        if (!reset && local === current.encoded) return notify(true)
+        publish(instance.getSnapshot(), history(unpack(local), current.revision + 1, [], [], local))
+      }), (local, check) => transaction(() => {
+        // 权限回调可能同步触发刷新或关闭会话，真正写入前需要再次核对。
+        check()
+        return unpack(local)
+      }))
 
       const api: WorkspaceEditor = {
         instance,
         get writable() { return allowed(ctx.getSnapshot()) },
         get revision() { return current.revision },
         get dirty() { return (owner?.saved ?? saved) !== current.encoded },
-        markSaved(expected) {
-          if (busy) throw new WorkspaceHistoryError('busy')
+        markSaved: expected => exclusive(() => {
           if (ctx.signal.aborted || current.revision !== expected) throw new WorkspaceHistoryError('stale')
           if (owner) throw new WorkspaceHistoryError('denied')
           if (saved === current.encoded) return
           saved = current.encoded
-          busy = true
-          try { notify(true) } finally { busy = false }
-        },
+          notify(true)
+        }),
         get canUndo() { return current.past.length > 0 },
         get canRedo() { return current.future.length > 0 },
         getSnapshot: () => current.view,
@@ -202,12 +216,12 @@ export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceE
           return () => { listeners.delete(fn) }
         },
         snapshot: () => structuredClone(current.file),
-        apply: (edits, selection) => transaction('apply', undefined, edits, selection),
-        commit: (patch, edits, selection) => transaction('apply', patch, edits, selection),
+        apply: (edits, selection) => apply(undefined, edits, selection),
+        commit: apply,
         undo: () => transaction('undo'),
         redo: () => transaction('redo'),
-        onPositions: points => transaction('apply', { positions: points ?? new Map() }),
-        onSelectionEdit: result => transaction('apply', result.changes),
+        onPositions: points => apply({ positions: points ?? new Map() }),
+        onSelectionEdit: result => apply(result.changes),
         onEdgeEdit(result) {
           const { data } = instance.getSnapshot()
           const edits: GraphEdit[] = []
@@ -219,7 +233,7 @@ export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceE
               edits.push({ type: 'updateRelation', id, changes: { source, target, sourcePort, targetPort } })
             }
           }
-          transaction('apply', { edgeStyles: result.edgeStyles }, edits.length ? edits : undefined)
+          apply({ edgeStyles: result.edgeStyles }, edits.length ? edits : undefined)
         },
       }
       for (const undo of [true, false]) {

@@ -90,6 +90,82 @@ describe('workspace storage invalidation', () => {
     session.dispose()
   })
 
+  it('flushes an undo after the trailing read confirms the in-flight write', async () => {
+    const { session, storage, changed } = open()
+    let acknowledge!: () => void
+    let release!: () => void
+    storage.save.mockImplementationOnce(() => new Promise(resolve => {
+      acknowledge = () => resolve({ status: 'saved', version: '2' })
+    })).mockResolvedValueOnce({ status: 'saved', version: '3' })
+    session.editor.commit({ lockedIds: ['pay'] })
+    const sent = session.editor.snapshot()
+    storage.load.mockImplementationOnce(() => new Promise(resolve => {
+      release = () => resolve({ workspace: sent, version: '2' })
+    }))
+    const first = session.save()
+    session.editor.undo()
+    changed()
+    changed()
+    const complete = session.flush()
+    acknowledge()
+    await first
+    expect(session.getSnapshot().status).toBe('loading')
+    expect(storage.save).toHaveBeenCalledOnce()
+    release()
+    expect(await complete).toMatchObject({ status: 'ready', version: '3', dirty: false })
+    expect(storage.save).toHaveBeenCalledTimes(2)
+    expect(storage.save).toHaveBeenLastCalledWith(document('1', 'Original').workspace, '2')
+    expect(storage.load).toHaveBeenCalledOnce()
+    session.dispose()
+  })
+
+  it('checks a queued invalidation before flushing a local edit and never overwrites a newer file', async () => {
+    const { session, storage, changed } = open()
+    storage.load.mockResolvedValueOnce(document('2', 'Newer'))
+    session.editor.commit({ lockedIds: ['pay'] })
+    changed()
+    const result = await session.flush()
+    expect(result).toMatchObject({ status: 'conflict', version: '1', remoteVersion: '2', dirty: true })
+    expect(storage.save).not.toHaveBeenCalled()
+    expect(session.editor.snapshot().lockedIds).toEqual(['pay'])
+    session.dispose()
+  })
+
+  it('waits for a notification during its own write and surfaces any follow-up read failure', async () => {
+    const { session, storage, changed } = open()
+    storage.save.mockImplementationOnce(async () => {
+      changed()
+      return { status: 'saved', version: '2' }
+    })
+    storage.load.mockRejectedValueOnce(new Error('cannot confirm'))
+    session.editor.commit({ lockedIds: ['pay'] })
+    const result = await session.flush()
+    expect(result).toMatchObject({ status: 'error', version: '2', dirty: false, error: 'cannot confirm' })
+    expect(storage.load).toHaveBeenCalledOnce()
+    expect(storage.save).toHaveBeenCalledOnce()
+    session.dispose()
+  })
+
+  it('does not chase an unbounded series of invalidations or save through an active read', async () => {
+    const { session, storage, changed } = open()
+    storage.load.mockImplementationOnce(async () => { changed(); return document('1', 'Original') })
+      .mockImplementationOnce(async () => { changed(); return document('1', 'Original') })
+    let release!: () => void
+    storage.load.mockImplementationOnce(() => new Promise(resolve => {
+      release = () => resolve(document('1', 'Original'))
+    }))
+    session.editor.commit({ lockedIds: ['pay'] })
+    changed()
+    const result = await session.flush()
+    expect(result).toMatchObject({ status: 'loading', dirty: true })
+    expect(storage.load).toHaveBeenCalledTimes(3)
+    expect(storage.save).not.toHaveBeenCalled()
+    const last = session.refresh()
+    release()
+    expect(await last).toMatchObject({ status: 'ready', dirty: true })
+    session.dispose()
+  })
+
   it('drops queued refreshes on dispose and detaches the observer exactly once', async () => {
     const { session, storage, changed, stop } = open()
     changed()

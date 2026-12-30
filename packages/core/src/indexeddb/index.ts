@@ -1,26 +1,11 @@
-import type { GraphWorkspace } from '../workspace.js'
-import type { WorkspaceStorage } from '../workspace-sync.js'
-import { copy, openDatabase, transact } from './database.js'
+import type { IndexedDBWorkspaceOptions, IndexedDBWorkspaceStorage } from './types.js'
+import { copy, openDatabase } from './database.js'
+import { transact } from './document.js'
+import { list, load } from './archive.js'
 import { IndexedDBWorkspaceError } from './error.js'
 
+export type { IndexedDBWorkspaceOptions, IndexedDBWorkspaceStorage, IndexedDBWorkspaceRevision } from './types.js'
 export { IndexedDBWorkspaceError, type IndexedDBWorkspaceErrorCode } from './error.js'
-
-export interface IndexedDBWorkspaceOptions {
-  /** A dedicated database. Defaults to "dtjoy-graph-workspaces-v1". */
-  database?: string
-  /** Seed a missing document once. Existing records never get replaced on open. */
-  initial?: GraphWorkspace
-}
-
-export interface IndexedDBWorkspaceStorage extends WorkspaceStorage {
-  readonly closed: boolean
-  /** Whether other open handles can signal changes in this browser. */
-  readonly notifications: boolean
-  /** Invalidation hints from other handles. Read the document to obtain the trusted version. */
-  subscribe(listener: () => void): () => void
-  /** Reject new requests, finish pending transactions and release the connection. */
-  close(): void
-}
 
 function name(value: string) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError('Expected a non-empty workspace key or database name')
@@ -34,6 +19,9 @@ export async function openIndexedDBWorkspaceStorage(
 ): Promise<IndexedDBWorkspaceStorage> {
   name(key)
   const database = name(options.database ?? 'dtjoy-graph-workspaces-v1')
+  const retain = options.retainVersions === undefined ? 0 : options.retainVersions
+  // cursor.advance 的位移参数为无符号长整型。
+  if (!Number.isInteger(retain) || retain < 0 || retain > 0xffff_ffff) throw new RangeError('Invalid workspace retention')
   const initial = options.initial === undefined ? undefined : copy(options.initial)
   const db = await openDatabase(database)
   const listeners = new Set<() => void>()
@@ -77,12 +65,20 @@ export async function openIndexedDBWorkspaceStorage(
       checkOpen()
       return (await transact(db, key)).current
     },
+    async listArchivedVersions() {
+      checkOpen()
+      return list(db, key)
+    },
+    async loadArchivedVersion(version) {
+      checkOpen()
+      return load(db, key, version)
+    },
     async save(workspace, version) {
       checkOpen()
       const save = { version, workspace: copy(workspace) }
       pending++
       try {
-        const { current, written } = await transact(db, key, { save })
+        const { current, written } = await transact(db, key, { save, retain })
         if (!written) return { status: 'conflict', current }
         // A failed notification cannot turn a committed write into an error.
         try { channel?.postMessage(null) } catch { /* Load again on focus. */ }

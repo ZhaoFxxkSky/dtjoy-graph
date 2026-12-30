@@ -16,8 +16,8 @@ async function code(pending: Promise<unknown>) {
   throw Error('Operation unexpectedly succeeded')
 }
 
-function open(initial?: string, key = 'payment') {
-  return openIndexedDBWorkspaceStorage(key, { database, initial: initial ? file(initial) : undefined })
+function open(initial?: string, key = 'payment', retainVersions?: number) {
+  return openIndexedDBWorkspaceStorage(key, { database, initial: initial ? file(initial) : undefined, retainVersions })
 }
 
 const api = { database, file, open, code, createWorkspaceSession, restoreWorkspaceSession }

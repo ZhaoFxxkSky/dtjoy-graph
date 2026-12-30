@@ -43,12 +43,13 @@ function attach(state: Replica, storage: WorkspaceStorage, options: WorkspaceSes
   let current: WorkspaceSessionState | undefined
   let readLocal!: () => string
   let accept: (local: string, reset: boolean) => void
+  let stageRestore!: (local: string, check: () => void) => void
   let refreshCommands!: () => void
   const timer = autosave(options.autosave, () => { void save() })
 
   const binding = bindWorkspaceEditor(instance, { view, shortcuts, canEdit, historyLimit: options.historyLimit }, {
     get saved() { return state.base.workspace },
-    connect(read, replace) { readLocal = read; accept = replace },
+    connect(read, replace, apply) { readLocal = read; accept = replace; stageRestore = apply },
     changed(local) {
       if (accepting || disposed) return
       const changed = state.local !== local
@@ -155,9 +156,14 @@ function attach(state: Replica, storage: WorkspaceStorage, options: WorkspaceSes
     return queue.save()
   }
 
+  function checkStatus(expected: WorkspaceSessionState, blocked: boolean) {
+    if (disposed || expected !== getSnapshot()) throw new WorkspaceHistoryError('stale')
+    if (blocked || accepting) throw new WorkspaceHistoryError('busy')
+  }
+
   function conflict(expected: WorkspaceSessionState) {
-    if (disposed || expected !== getSnapshot() || !state.remote) throw new WorkspaceHistoryError('stale')
-    if (busy(state) || accepting) throw new WorkspaceHistoryError('busy')
+    if (!state.remote) throw new WorkspaceHistoryError('stale')
+    checkStatus(expected, busy(state))
     return state.remote
   }
 
@@ -171,8 +177,24 @@ function attach(state: Replica, storage: WorkspaceStorage, options: WorkspaceSes
     },
     refresh: queue.refresh,
     async flush() {
-      if (queue.pending) await queue.pending
-      return !disposed && state.status === 'ready' && editor.dirty ? save() : getSnapshot()
+      // 当前请求结束后最多再等一次通知触发的读取，避免持续更新阻塞页面离开。
+      const pending = queue.drain()
+      if (pending) {
+        await pending
+        await queue.drain()
+      }
+      if (!disposed && state.status === 'ready' && editor.dirty) {
+        await save()
+        await queue.drain()
+      }
+      return getSnapshot()
+    },
+    restore(expected, workspace) {
+      const check = () => checkStatus(expected, state.status !== 'ready' || editor.dirty)
+      check()
+      const local = encode(workspace)
+      check()
+      stageRestore(local, check)
     },
     previewMerge(expected, choices) {
       const remote = conflict(expected)

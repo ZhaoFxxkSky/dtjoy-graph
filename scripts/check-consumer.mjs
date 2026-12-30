@@ -27,15 +27,15 @@ async function verify(tar, name, peers, source, types, versions = {}) {
   if (!types) return
   writeFileSync(join(cwd, 'check.ts'), types)
   const framework = peers.find(peer => peer === 'vue' || peer === 'react')
-  const { files: examples, readmeExamples, sessionExamples } = framework
-    ? await verifyReadmes(cwd, framework) : { files: [], readmeExamples: 0, sessionExamples: 0 }
+  const { files: examples, readmeExamples, sessionExamples, versionExamples } = framework
+    ? await verifyReadmes(cwd, framework) : { files: [], readmeExamples: 0, sessionExamples: 0, versionExamples: 0 }
   checkTypes(cwd, name, 'check.ts', peers.length > 0, examples)
-  if (framework) console.log(name + ' README examples (en, zh-CN) and workspace session guide built and rendered')
+  if (framework) console.log(name + ' README examples (en, zh-CN) and workspace session and version guides built and rendered')
   const packages = Object.fromEntries(Object.keys(dependencies).map(id => {
     const installed = JSON.parse(readFileSync(join(cwd, 'node_modules', id, 'package.json'), 'utf8'))
     return [id, installed.version]
   }))
-  consumers.push({ name, packages, readmeExamples, sessionExamples })
+  consumers.push({ name, packages, readmeExamples, sessionExamples, versionExamples })
   if (name === 'external-consumer') {
     // Keep headless declarations free of DOM types while testing the optional
     // browser entry in the very same project without either framework installed.

@@ -67,7 +67,7 @@ export default function App() {
 }
 ```
 
-For editing, see [GraphCanvas](docs/components/graph.md) and the [workspace editor](docs/guide/graph-containers.md). [Workspace sessions](docs/guide/workspace-session.md) support HTTP or IndexedDB storage, autosave, conflict resolution and draft recovery.
+For editing, see [GraphCanvas](docs/components/graph.md) and the [workspace editor](docs/guide/graph-containers.md). [Workspace sessions](docs/guide/workspace-session.md) support HTTP or IndexedDB storage, autosave, conflict resolution and draft recovery. [Version history](docs/guide/workspace-versions.md) lets you retain older saves and restore one with undo support.
 
 ## Choose a package
 

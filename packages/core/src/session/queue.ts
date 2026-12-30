@@ -26,7 +26,7 @@ export function requestQueue(io: { save: Task, refresh: Task }, snapshot: () => 
   }
 
   function drain() {
-    if (!closed && queued && !flight) void run(io.refresh)
+    return queued && !flight ? run(io.refresh) : flight
   }
   function invalidate() {
     if (closed || queued) return
@@ -36,6 +36,7 @@ export function requestQueue(io: { save: Task, refresh: Task }, snapshot: () => 
 
   return {
     get pending() { return flight },
+    drain,
     save: () => run(io.save),
     refresh: () => run(io.refresh),
     watch(subscribe: NonNullable<WorkspaceSessionOptions['watch']>) {

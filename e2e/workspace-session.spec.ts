@@ -156,6 +156,47 @@ for (const framework of ['vue', 'react']) {
     expect(errors).toEqual([])
   })
 
+  test(framework + ' restores a historical document as one edit and saves against the live ETag', async ({ page }) => {
+    const { graph, card, errors } = await open(page, framework)
+    const live = await read(page), historical = await read(page)
+    historical.data.nodes[0].label = 'Earlier checkout'
+    historical.lockedIds = ['a']
+    historical.positions = [{ id: 'a', x: 10, y: 0 }, { id: 'b', x: 280, y: 40 }]
+    historical.theme = 'sunset'
+    historical.routing = 'orthogonal'
+    const writes: { version?: string, file: GraphWorkspace }[] = []
+    await page.route(endpoint, async route => {
+      const request = route.request()
+      writes.push({ version: request.headers()['if-match'], file: request.postDataJSON() })
+      await route.fulfill({ status: 204, headers: { ETag: '"v2"' } })
+    })
+    const button = (name: string) => graph.getByRole('button', { name, exact: true })
+    await page.evaluate(json => {
+      const session = window.sessionTest
+      session.restore(session.getSnapshot(), JSON.parse(json))
+    }, JSON.stringify(historical))
+    await expect(status(page)).toHaveText('"v1" ready dirty 1')
+    await expect(card).toHaveAttribute('data-locked', 'true')
+    await expect(card).toHaveAccessibleName(/Earlier checkout/)
+    await expect(graph.locator('.ec-edge')).toHaveAttribute('data-routing', 'orthogonal')
+    expect(await read(page)).toEqual(historical)
+    await button('Undo').click()
+    await expect(status(page)).toHaveText('"v1" ready clean 2')
+    await expect(card.locator('.ec-name')).toHaveText('Checkout')
+    await expect(button('Save')).toBeDisabled()
+    expect(await read(page)).toEqual(live)
+    await button('Redo').click()
+    await expect(status(page)).toHaveText('"v1" ready dirty 3')
+    expect(writes).toEqual([])
+    await button('Save').click()
+    await expect(status(page)).toHaveText('"v2" ready clean 3')
+    expect(writes).toEqual([{ version: '"v1"', file: historical }])
+    await button('Undo').click()
+    await expect(status(page)).toHaveText('"v2" ready dirty 4')
+    expect(await read(page)).toEqual(live)
+    expect(errors).toEqual([])
+  })
+
   test(framework + ' applies explicit display overrides without changing the portable file', async ({ page }) => {
     const { graph, errors } = await open(page, framework + '&override')
     const remote = await read(page)

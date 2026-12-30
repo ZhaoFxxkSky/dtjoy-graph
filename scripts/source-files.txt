@@ -180,6 +180,7 @@ docs/guide/search.md
 docs/guide/selection.md
 docs/guide/sharing.md
 docs/guide/workspace-session.md
+docs/guide/workspace-versions.md
 docs/guide/workspaces.md
 docs/headless.md
 docs/headless.zh-CN.md
@@ -258,6 +259,7 @@ e2e/impact-files.spec.ts
 e2e/impact-groups.spec.ts
 e2e/import-mapping.spec.ts
 e2e/incremental.spec.ts
+e2e/indexeddb-archive.spec.ts
 e2e/indexeddb.spec.ts
 e2e/live-metrics.spec.ts
 e2e/live.spec.ts
@@ -439,9 +441,12 @@ packages/core/src/engine/view.ts
 packages/core/src/headless.ts
 packages/core/src/impact-badges.ts
 packages/core/src/index.ts
+packages/core/src/indexeddb/archive.ts
 packages/core/src/indexeddb/database.ts
+packages/core/src/indexeddb/document.ts
 packages/core/src/indexeddb/error.ts
 packages/core/src/indexeddb/index.ts
+packages/core/src/indexeddb/types.ts
 packages/core/src/internals.ts
 packages/core/src/layout/background.ts
 packages/core/src/layout/worker.ts
@@ -624,6 +629,7 @@ scripts/build-analysis.mjs
 scripts/build-workspace.mjs
 scripts/check-bundlers.mjs
 scripts/check-consumer.mjs
+scripts/check-guide-apps.mjs
 scripts/check-motion.mjs
 scripts/check-pack.mjs
 scripts/check-packages.mjs
@@ -657,8 +663,11 @@ scripts/pack-types/tsconfig.nodenext.json
 scripts/release-check/check.mjs
 scripts/release-check/check.test.mjs
 scripts/release-check/evidence.mjs
+scripts/release-check/guide-app.mjs
+scripts/release-check/guide-browser.mjs
 scripts/release-check/index.mjs
 scripts/release-check/readme.mjs
+scripts/release-check/samples.mjs
 scripts/release-check/source.mjs
 scripts/run-tool.mjs
 scripts/source-entries.ts
@@ -760,6 +769,7 @@ tests/workspace-node-actions.test.ts
 tests/workspace-overlap.test.ts
 tests/workspace-patch.test.ts
 tests/workspace-ports.test.ts
+tests/workspace-restore.test.ts
 tests/workspace-routing.test.ts
 tests/workspace-selection.test.ts
 tests/workspace-session.test.ts

@@ -1,5 +1,12 @@
 # dtjoy-graph changelog
 
+## 0.57.0-alpha.0 · local preview
+
+- Retain previous versions on demand with `retainVersions` in the IndexedDB adapter. Inspect metadata with `listArchivedVersions()` and read a previous workspace with `loadArchivedVersion(version)`. Archiving and pruning commit with the live write. The default leaves existing history untouched.
+- Use `session.restore(expected, workspace)` to stage an older document as one undoable edit. A stale preview, unsaved draft or pending conflict cannot overwrite the live workspace. The next save checks the current version.
+- Preview and restore prior content with the Vue and React examples in the version history guide. Run `pnpm check:guide-apps` after building to verify both package forms in isolated browser applications.
+- `session.flush()` checks queued storage notifications before submitting remaining changes. A pending undo survives an overlapping save and refresh. Check for a clean, ready session before leaving.
+
 ## 0.56.0-alpha.0 · local preview
 
 - Use `openIndexedDBWorkspaceStorage` from `dtjoy-graph/indexeddb` or `@dtjoy-graph/core/indexeddb` for a local, versioned document. Initialization and conditional writes are atomic across tabs. Existing demo documents keep their keys and version format.

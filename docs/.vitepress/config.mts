@@ -47,7 +47,7 @@ const guide = [
   ]},
   { text:'保存与分享', items:[
     page('工作区文件','guide/workspaces'), page('保存与版本冲突','guide/workspace-session'),
-    page('导出图片与演示','guide/sharing'),
+    page('历史版本与还原','guide/workspace-versions'), page('导出图片与演示','guide/sharing'),
   ]},
 ]
 const components = [

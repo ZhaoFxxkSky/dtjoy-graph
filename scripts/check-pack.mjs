@@ -365,9 +365,10 @@ const bindings = /^(?:import|export) \{[^{}\r\n]*\}(?: from "[^"\r\n]+")?;\r?\n?
 const linkSizes = new Map()
 const codeBytes = files => bytesOf([...files]) - [...files].reduce((sum, f) => sum + linkSizes.get(f), 0)
 const sourceSizes = new Map()
-for (const file of new Set([...baseFiles, ...workspaceFiles, ...vueWorkspaceFiles, ...graphFiles])) {
+for (const file of new Set([...baseFiles, ...workspaceFiles, ...vueWorkspaceFiles, ...graphFiles, ...indexedDBFiles])) {
   const raw = read(file)
-  const code = raw.replace(bindings, '')
+  // The adapter's optional entry already includes its own import/export bytes.
+  const code = indexedDBFiles.has(file) ? raw : raw.replace(bindings, '')
   linkSizes.set(file, Buffer.byteLength(raw) - Buffer.byteLength(code))
   const sources = [...code.matchAll(/^\/\/ (packages\/[^\r\n]+)$/gm)]
   for (const [i, source] of sources.entries()) {
@@ -420,6 +421,8 @@ const boundEditorBytes = sourceBytes(['editor/bound-editor'])
 if (!boundEditorBytes) fail('Missing bound graph editor')
 const instanceBytes = sourceBytes(['interaction/graph-instance/index','interaction/graph-instance/state'])
 const workspaceEditorBytes = sourceBytes(['workspace-editor/index', 'workspace-editor/state'])
+const archiveBytes = sourceBytes(['indexeddb/archive'])
+if (!archiveBytes) fail('Missing IndexedDB archive module in build report')
 const editorEventBytes = sourceBytes(['bindings/graph/workspace-editor'])
 if (!workspaceEditorBytes || !editorEventBytes) fail('Missing workspace editor or canvas bindings')
 const bindingBytes = sourceBytes(['bindings/graph/state'])
@@ -501,7 +504,10 @@ for (const [name, size, limit] of [
   // External change notifications are coalesced behind pending storage requests.
   // Include key-bound draft export, validation and recovery of uncertain writes.
   ['Workspace session (optional)', bytesOf([...sessionFiles]), 5_120 + 576 + 1_536],
-  ['IndexedDB storage (optional)', bytesOf([...indexedDBFiles]), 4_096],
+  // Account for the common transaction controller and public history methods
+  // separately from retention, pruning and metadata queries.
+  ['IndexedDB storage (optional)', bytesOf([...indexedDBFiles]) - archiveBytes, 4_096 + 512],
+  ['IndexedDB version archive', archiveBytes, 1_664],
   ['Graph containers (optional)', bytesOf(runtime.get(CONTAINERS)), 5_760],
   ['Container placement, outlines and movement', subtreeBytes, 3_200],
   ['Graph plugin commands', commandBytes, 1_792 + 512],
@@ -604,7 +610,7 @@ const PUBLIC_DTS = [
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
-  SESSION, 'session/types', 'session/draft', INDEXEDDB, 'indexeddb/error',
+  SESSION, 'session/types', 'session/draft', INDEXEDDB, 'indexeddb/error', 'indexeddb/types',
   PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'interaction/plugins/command',
   EXPANSION, 'interaction/expansion/types', 'interaction/expansion/session', 'interaction/expansion/merge',
   CONTAINERS, 'editor/containers/plan', 'bindings/workspace-subtree', 'bindings/workspace-container',
@@ -648,7 +654,7 @@ const REQUIRED = [
   'dist/algorithm/analysis.d.ts', 'dist/editor/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
   'dist/layout/workspace-layout.d.ts', 'dist/react/overview.d.ts',
   'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/editor/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
-  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC, 'session/types', 'session/draft', 'indexeddb/error'].map(name => 'dist/' + name + '.d.ts'),
+  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC, 'session/types', 'session/draft', 'indexeddb/error', 'indexeddb/types'].map(name => 'dist/' + name + '.d.ts'),
   ...new Set([...runtime.values()].flat().map(f => relative(ROOT, f).split('\\').join(posix.sep))),
   ...ENTRIES.flatMap((e) => [`dist/${e}.js`, `dist/${e}.d.ts`]),
 ]

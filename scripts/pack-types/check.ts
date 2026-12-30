@@ -140,10 +140,15 @@ import { graphExpansionPlugin, type GraphExpansion, type GraphFragment } from 'd
 import { graphContainerPlugin, type GraphContainers } from 'dtjoy-graph/containers'
 import { createWorkspaceSession, restoreWorkspaceSession, type WorkspaceSessionDraft, type WorkspaceSessionState } from 'dtjoy-graph/session'
 
-import { openIndexedDBWorkspaceStorage, type IndexedDBWorkspaceOptions } from 'dtjoy-graph/indexeddb'
+import { openIndexedDBWorkspaceStorage, type IndexedDBWorkspaceOptions, type IndexedDBWorkspaceRevision } from 'dtjoy-graph/indexeddb'
 export async function openOffline(key: string, options: IndexedDBWorkspaceOptions) {
-  const store = await openIndexedDBWorkspaceStorage(key, options)
+  const store = await openIndexedDBWorkspaceStorage(key, { retainVersions: 10, ...options })
   const session = createWorkspaceSession(await store.load(), store, { watch: store.subscribe })
+  const expected = session.getSnapshot()
+  const entries: readonly IndexedDBWorkspaceRevision[] = await store.listArchivedVersions()
+  if (entries.length) session.restore(expected, (await store.loadArchivedVersion(entries[0].version)).workspace)
+  // @ts-expect-error restoring a preview requires a full status object, not just a version string
+  session.restore(expected.version, session.editor.snapshot())
   const draft: WorkspaceSessionDraft | null = session.exportDraft(key)
   if (draft) restoreWorkspaceSession(key, draft, store).dispose()
   return () => { session.dispose(); store.close() }

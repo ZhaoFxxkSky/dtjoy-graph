@@ -389,6 +389,11 @@ try {
     })
     assert.equal((await session.refresh()).version, 'v2')
     assert.deepEqual(session.editor.snapshot(), createGraphWorkspace(data))
+    session.restore(session.getSnapshot(), locked)
+    assert.deepEqual(session.editor.snapshot(), locked)
+    assert.equal(session.getSnapshot().version, 'v2')
+    session.editor.undo()
+    assert.equal(session.getSnapshot().dirty, false)
     session.editor.commit({lockedIds:['pay']})
     assert.equal((await session.save()).status, 'denied')
     assert.equal(session.getSnapshot().dirty, true)
@@ -426,7 +431,13 @@ try {
     import { shortestPath, validate, type GraphPath, type StrataData } from '@dtjoy-graph/core/headless'
     import { createWorkspaceSession, type WorkspaceSession, type WorkspaceStorage, type WorkspaceVersion } from '@dtjoy-graph/core/session'
     import { openIndexedDBWorkspaceStorage } from '@dtjoy-graph/core/indexeddb'
-    export const local = (key: string): Promise<WorkspaceStorage> => openIndexedDBWorkspaceStorage(key)
+    export async function local(key: string, session: WorkspaceSession): Promise<WorkspaceStorage> {
+      const store = await openIndexedDBWorkspaceStorage(key, { retainVersions: 10 })
+      const expected = session.getSnapshot()
+      const [entry] = await store.listArchivedVersions()
+      if (entry) session.restore(expected, (await store.loadArchivedVersion(entry.version)).workspace)
+      return store
+    }
     export const open = (base: WorkspaceVersion, storage: WorkspaceStorage): WorkspaceSession => createWorkspaceSession(base, storage)
     export const firstProblem = (data: unknown): string | undefined => validate(data)[0]?.path
     export const path = (data: StrataData): GraphPath | null => shortestPath(data, {source:'order',target:'pay'})

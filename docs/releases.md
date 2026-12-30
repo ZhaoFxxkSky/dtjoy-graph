@@ -4,6 +4,7 @@ dtjoy-graph 由 [ZhaoFxxkSky](https://github.com/ZhaoFxxkSky/dtjoy-graph) 独立
 
 | 版本 | 使用变化 | 相关文档 |
 | --- | --- | --- |
+| 0.57 | 可按需保留已保存的版本。预览旧图后整图还原，可以撤销，保存时继续检查并发修改。 | [试用历史版本](/guide/workspace-versions.md) |
 | 0.56 | 增加 IndexedDB 存储和跨标签页版本检查。页面刷新后可以恢复草稿、待处理的冲突和未收到回执的修改。 | [浏览器本地保存与草稿恢复](/guide/workspace-session.md#在浏览器中保存) |
 | 0.55 | 保存时可以继续编辑和撤销。遇到版本冲突时预览合并内容，确认后再写入。Vue 和 React 恢复同一份工作区显示设置。 | [试用保存与合并](/guide/workspace-session.md) |
 | 0.54 | Vue 和 React 共用工作区编辑历史。一次撤销同时恢复容器归属与自动排列前的坐标，也能撤回连线改接、样式、分组框和锁定。 | [试用统一撤销](/guide/graph-containers.md) |

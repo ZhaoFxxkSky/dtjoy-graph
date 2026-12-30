@@ -14,7 +14,7 @@ import {
 } from './docs-smoke/pages.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
-  businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide, pluginGuide, expansionGuide, containerGuide, sessionGuide,
+  businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide, pluginGuide, expansionGuide, containerGuide, sessionGuide, versionGuide,
 } from './docs-smoke/guides.mjs'
 
 const types = {
@@ -64,6 +64,7 @@ const checks = {
   'guide/sharing': sharingGuide,
   'guide/workspaces': workspaceGuide,
   'guide/workspace-session': sessionGuide,
+  'guide/workspace-versions': versionGuide,
   'guide/packages': packageGuide,
   'guide/installation': installation,
   'guide/quick-start': quickStart,
