@@ -27,14 +27,15 @@ async function verify(tar, name, peers, source, types, versions = {}) {
   if (!types) return
   writeFileSync(join(cwd, 'check.ts'), types)
   const framework = peers.find(peer => peer === 'vue' || peer === 'react')
-  const examples = framework ? await verifyReadmes(cwd, framework) : []
+  const { files: examples, readmeExamples, sessionExamples } = framework
+    ? await verifyReadmes(cwd, framework) : { files: [], readmeExamples: 0, sessionExamples: 0 }
   checkTypes(cwd, name, 'check.ts', peers.length > 0, examples)
-  if (framework) console.log(name + ' README examples built and rendered (en, zh-CN)')
+  if (framework) console.log(name + ' README examples (en, zh-CN) and workspace session guide built and rendered')
   const packages = Object.fromEntries(Object.keys(dependencies).map(id => {
     const installed = JSON.parse(readFileSync(join(cwd, 'node_modules', id, 'package.json'), 'utf8'))
     return [id, installed.version]
   }))
-  consumers.push({ name, packages, readmeExamples: examples.length })
+  consumers.push({ name, packages, readmeExamples, sessionExamples })
   if (name === 'external-consumer') {
     // Keep headless declarations free of DOM types while testing the optional
     // browser entry in the very same project without either framework installed.
@@ -102,6 +103,7 @@ try {
     import { Worker } from 'node:worker_threads'
     import * as core from 'dtjoy-graph'
     import * as headless from 'dtjoy-graph/headless'
+    import { createWorkspaceSession } from 'dtjoy-graph/session'
     import { exportWorkspaceImage, WorkspaceImageError } from 'dtjoy-graph/workspace-image'
     import { auditPlugin } from 'dtjoy-graph/audit'
     import { pathPlugin } from 'dtjoy-graph/path'
@@ -139,6 +141,23 @@ try {
       nodes: [{id:'a',label:'A',layer:'layer'},{id:'b',label:'B',layer:'layer'}],
       relations: [{source:'a',target:'b',type:'reads'}],
     }
+    assert.ok(!('createWorkspaceSession' in core) && !('createWorkspaceSession' in headless))
+    const original = headless.createGraphWorkspace(data)
+    const session = createWorkspaceSession({version:'v1', workspace:original}, {
+      load: async () => ({version:'v1', workspace:original}),
+      async save(workspace, version) {
+        assert.equal(version, 'v1')
+        assert.deepEqual(workspace.lockedIds, ['a'])
+        return { status:'saved', version:'v2' }
+      },
+    })
+    session.editor.commit({lockedIds:['a']})
+    assert.equal((await session.flush()).version, 'v2')
+    assert.equal(session.editor.dirty, false)
+    session.editor.undo()
+    assert.equal(session.getSnapshot().dirty, true)
+    assert.deepEqual(session.snapshot().local, original)
+    session.dispose()
     const local = extractNeighborhood(data, {root:'b', direction:'both', maxHops:1})
     assert.deepEqual(local.nodes, [{id:'b',distance:0}, {id:'a',distance:1}])
     assert.deepEqual(local.data.relations, data.relations)
@@ -610,6 +629,10 @@ try {
       createGraphWorkspace, readGraphWorkspace, type WorkspaceCanvasSettings,
       type StrataData, type WorkspaceLayoutResult, type WorkspaceBox, type WorkspaceView,
     } from 'dtjoy-graph/headless'
+    import { createWorkspaceSession, type WorkspaceSession, type WorkspaceSessionState } from 'dtjoy-graph/session'
+    export const openSession = (storage: WorkspaceStorage, workspace: GraphWorkspace): WorkspaceSession =>
+      createWorkspaceSession({version:'v1', workspace}, storage, {autosave:{delayMs:200}})
+    export const flush = (session: WorkspaceSession): Promise<WorkspaceSessionState> => session.flush()
     declare const graph: StrataData
     export const snapshot: GraphState = createGraphInstance(graph).update({mode:'3d'})
     const runner = createWorkspaceLayoutRunner()

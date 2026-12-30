@@ -35,7 +35,7 @@ These packages are local previews. Copy an example without its generated `node_m
 
 ```diff
 -    "@dtjoy-graph/core": "workspace:*",
-+    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.54.0-alpha.0.tgz",
++    "@dtjoy-graph/core": "file:./dtjoy-graph-core-0.55.0-alpha.0.tgz",
 ```
 
 - Run `pnpm pack:packages` at the repository root to generate the archives in `artifacts/`. The CLI uses algorithm and model. Vue and React use core, model, algorithm, layout, interaction, editor and the matching framework archive.

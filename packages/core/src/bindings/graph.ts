@@ -1,5 +1,5 @@
 export { attachGraph } from './graph/controller.js'
-export { workspaceEditorEvents, type WorkspaceEditor } from './graph/workspace-editor.js'
+export { workspaceEditorDisplay, workspaceEditorEvents, type WorkspaceEditor } from './graph/workspace-editor.js'
 export { bindGraphState, graphRequests, type GraphLocalState } from './graph/state.js'
 export type { GraphInstance, GraphNavigation, GraphState, GraphViewSnapshot } from '@dtjoy-graph/interaction'
 export * from './graph/types.js'

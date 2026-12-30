@@ -67,7 +67,7 @@ export default function App() {
 }
 ```
 
-For editing, see [GraphCanvas](docs/components/graph.md) and the [workspace editor](docs/guide/graph-containers.md). Undo a container drop and its layout together.
+For editing, see [GraphCanvas](docs/components/graph.md) and the [workspace editor](docs/guide/graph-containers.md). For versioned documents, [workspace sessions](docs/guide/workspace-session.md) keep later edits and undo operations intact while a save is in progress.
 
 ## Choose a package
 

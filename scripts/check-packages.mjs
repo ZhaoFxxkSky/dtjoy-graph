@@ -20,7 +20,7 @@ const packages = {
   layout: ['', 'workspace', 'internals'],
   interaction: ['', 'gestures', 'plugins', 'expansion'],
   editor: ['', 'connections', 'containers'],
-  core: ['', 'overview', 'headless', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
+  core: ['', 'overview', 'headless', 'session', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
   react: ['', 'overview', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
   vue: ['', 'overview', 'workspace', 'workspace.css', 'graph'],
   'workspace-image': [''],
@@ -378,7 +378,18 @@ try {
     import { layoutWorkspace as shared, alignWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter } from '@dtjoy-graph/core/workspace'
     const instance = createGraphInstance(data)
     assert.deepEqual(instance.update({selectedIds:['pay']}).selectedIds,['pay'])
+    import { createWorkspaceSession } from '@dtjoy-graph/core/session'
     const locked = createGraphWorkspace(data, { lockedIds:['pay'] })
+    const session = createWorkspaceSession({version:'v1', workspace:locked}, {
+      load: async () => ({version:'v2', workspace:createGraphWorkspace(data)}),
+      save: async () => ({status:'denied'}),
+    })
+    assert.equal((await session.refresh()).version, 'v2')
+    assert.deepEqual(session.editor.snapshot(), createGraphWorkspace(data))
+    session.editor.commit({lockedIds:['pay']})
+    assert.equal((await session.save()).status, 'denied')
+    assert.equal(session.getSnapshot().dirty, true)
+    session.dispose()
     assert.deepEqual(readGraphWorkspace(locked).view.lockedIds, ['pay'])
     const boxes = new Map([['a',{x:5,y:2,w:20,h:8}],['b',{x:35,y:1,w:30,h:6}]])
     assert.deepEqual(alignWorkspace(boxes,['a','b'],'right','a').get('b'),{x:0,y:1})
@@ -403,6 +414,8 @@ try {
     await import('@dtjoy-graph/core/workspace-worker')
   `, { 'headless.ts': `
     import { shortestPath, validate, type GraphPath, type StrataData } from '@dtjoy-graph/core/headless'
+    import { createWorkspaceSession, type WorkspaceSession, type WorkspaceStorage, type WorkspaceVersion } from '@dtjoy-graph/core/session'
+    export const open = (base: WorkspaceVersion, storage: WorkspaceStorage): WorkspaceSession => createWorkspaceSession(base, storage)
     export const firstProblem = (data: unknown): string | undefined => validate(data)[0]?.path
     export const path = (data: StrataData): GraphPath | null => shortestPath(data, {source:'order',target:'pay'})
   ` }, false)

@@ -7,11 +7,11 @@ import { build } from 'vite'
 
 const guides = ['README.md', 'README.zh-CN.md']
 
-function block(markdown, language, filename) {
-  const blocks = [...markdown.matchAll(/^```(ts|vue|tsx)\n([\s\S]*?)^```$/gm)]
-    .filter(match => match[1] === language)
-  assert.equal(blocks.length, 1, filename + ' needs one quick start for ' + language)
-  return blocks[0][2]
+function block(markdown, language, filename, label) {
+  const blocks = [...markdown.matchAll(/^```(ts|vue|tsx)(?: \[([^\]\n]+)\])?\n([\s\S]*?)^```$/gm)]
+    .filter(match => match[1] === language && match[2] === label)
+  assert.equal(blocks.length, 1, filename + ' needs one snippet for ' + (label ?? language))
+  return blocks[0][3]
 }
 
 // Use the consumer's own Vue compiler. The template must render the same
@@ -23,16 +23,46 @@ function compileVue(cwd, source, filename) {
   return compileScript(descriptor, { id: 'quick-start', inlineTemplate: true }).content
 }
 
+// Exercise the exact guide against the packaged adapters and the consumer's
+// own framework. The only backend is a local fetch stub returning README data.
+function sessionGuide(cwd, vue, entry) {
+  const filename = 'docs/guide/workspace-session.md'
+  const guide = readFileSync(new URL('../../' + filename, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  const source = block(guide, vue ? 'vue' : 'tsx', filename, vue ? 'Vue' : 'React')
+  const view = vue ? 'DocumentView.ts' : 'DocumentView.tsx'
+  writeFileSync(join(cwd, view), vue ? compileVue(cwd, source, 'DocumentView.vue') : source)
+  writeFileSync(join(cwd, 'session.ts'), block(guide, 'ts', filename, 'session.ts'))
+  writeFileSync(join(cwd, 'review.ts'), block(guide, 'ts', filename))
+  entry.push(
+    "import { createGraphWorkspace } from 'dtjoy-graph/headless'",
+    "import { openDocument, canLeave } from './session.ts'",
+    "import DocumentView from './" + view + "'",
+    "const file = createGraphWorkspace(data0)",
+    "globalThis.fetch = async (_, init) => {",
+    "  assert.equal(init.method, 'GET')",
+    `  return Response.json(file, { headers: { ETag: '"one"' } })`,
+    "}",
+    "const session = await openDocument('/guide-example')",
+    "try {",
+    "  const html = await render(DocumentView, { session })",
+    "  assert.ok(html.includes('dg-commands'))",
+    `  assert.ok(html.includes('ready') && html.includes('data-node-id="' + data0.nodes[0].id + '"'))`,
+    "  assert.equal(await canLeave(session), true)",
+    "} finally { session.dispose() }",
+  )
+  return [view, 'session.ts', 'review.ts']
+}
+
 export async function verifyReadmes(cwd, framework) {
   const vue = framework === 'vue'
   const entry = vue ? [
     "import { createSSRApp } from 'vue'",
     "import { renderToString } from 'vue/server-renderer'",
-    'const render = App => renderToString(createSSRApp(App))',
+    'const render = (App, props) => renderToString(createSSRApp(App, props))',
   ] : [
     "import { createElement } from 'react'",
     "import { renderToStaticMarkup } from 'react-dom/server'",
-    'const render = App => renderToStaticMarkup(createElement(App))',
+    'const render = (App, props) => renderToStaticMarkup(createElement(App, props))',
   ]
   entry.push("import assert from 'node:assert/strict'")
   const files = []
@@ -54,6 +84,7 @@ export async function verifyReadmes(cwd, framework) {
       `for (const edge of data${i}.relations) assert.ok(html${i}.includes('data-edge-id="' + edge.id + '"'), '${filename} missing edge ' + edge.id)`,
     )
   }
+  const sessionFiles = sessionGuide(cwd, vue, entry)
   const input = join(cwd, 'readme.mjs')
   writeFileSync(input, entry.join('\n'))
   await build({
@@ -65,5 +96,5 @@ export async function verifyReadmes(cwd, framework) {
     },
   })
   execFileSync(process.execPath, ['dist/readme.mjs'], { cwd, stdio: 'inherit' })
-  return files
+  return { files: [...files, ...sessionFiles], readmeExamples: files.length, sessionExamples: 1 }
 }

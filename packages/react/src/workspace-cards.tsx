@@ -50,9 +50,9 @@ export function BusinessCard({ slot, card }: { slot: CardSlot, card: WorkspaceBu
   </g>
 }
 
-export function CardText({ slot }: { slot: CardSlot }) {
+export function CardText({ slot, labels }: { slot: CardSlot, labels: boolean }) {
   const { small, style, name, layerName: layer, node: { id, type } } = slot
-  const icon = style?.icon, template = style?.template, pill = style?.shape === 'pill'
+  const icon = style?.icon, template = labels ? style?.template : 'compact', pill = style?.shape === 'pill'
   const glyph = glyphType(icon, type)
   const detail = template === 'detail', simple = template === 'compact'
   const left = -(small ? compact : regular).w / 2

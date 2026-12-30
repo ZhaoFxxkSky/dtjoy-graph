@@ -70,6 +70,8 @@ export function trace(graph: StrataData, source: string, target: string) {
 
 ## 工作区持久化
 
+需要把编辑器、画布和存储连起来时，从 `dtjoy-graph/session` 导入 [createWorkspaceSession](/guide/workspace-session.md)。支持手动保存、自动保存和冲突预览。
+
 用 `createGraphWorkspace(data, view)` 生成可序列化快照，用 `readGraphWorkspace(input)` 读回并校验。下面三个方法都从 headless 入口导入。
 
 - [createWorkspaceSync](/workspace-sync.zh-CN.md) 维护基准版本、本地草稿和待解决的远端版本。

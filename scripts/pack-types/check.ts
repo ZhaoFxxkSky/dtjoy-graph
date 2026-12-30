@@ -138,6 +138,24 @@ export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query
 import { createGraphPluginHost, navigationHistoryPlugin, type GraphPlugin, type GraphCommandTarget, type NavigationHistory } from 'dtjoy-graph/plugins'
 import { graphExpansionPlugin, type GraphExpansion, type GraphFragment } from 'dtjoy-graph/expansion'
 import { graphContainerPlugin, type GraphContainers } from 'dtjoy-graph/containers'
+import { createWorkspaceSession, type WorkspaceSessionState } from 'dtjoy-graph/session'
+
+export function openSession(initial: WorkspaceVersion, storage: WorkspaceStorage) {
+  const session = createWorkspaceSession(initial, storage, { autosave: { delayMs: 200, maxWaitMs: 3000 } })
+  const { instance, plugins, editor: workspaceEditor } = session
+  const props = { instance, plugins, workspaceEditor, readOnly: false }
+  const vue: import('dtjoy-graph/vue/graph').GraphInstanceCanvasProps = props
+  const react: import('dtjoy-graph/react/graph').GraphInstanceCanvasProps = props
+  const current: WorkspaceSessionState = session.getSnapshot()
+  if (current.status === 'conflict') {
+    const plan = session.previewMerge(current)
+    if (plan.workspace) session.resolve(current, plan.workspace)
+  }
+  // @ts-expect-error A storage token alone does not identify the local revision used for a merge.
+  session.resolve(initial.version, 'remote')
+  return { vue, react, session }
+}
+
 export function graphInstance(data: StrataData, patch: core.GraphUpdate) {
   const instance: core.GraphInstance = core.createGraphInstance(data)
   const events: core.GraphChange[] = []

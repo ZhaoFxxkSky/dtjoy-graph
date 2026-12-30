@@ -3,7 +3,7 @@ import {
   type ComponentPublicInstance, type PropType, type PublicProps,
 } from 'vue'
 import {
-  attachGraph, workspaceEditorEvents, type WorkspaceEditor, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
+  attachGraph, workspaceEditorDisplay, workspaceEditorEvents, type WorkspaceEditor, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
   type GraphInstance, type GraphPluginHost, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase, type WorkspaceFilter,
 } from '@dtjoy-graph/core/graph'
 import { workspaceTransition } from '@dtjoy-graph/core/workspace'
@@ -73,8 +73,12 @@ export const GraphCanvas = defineComponent({
     filterable: Boolean,
     filter: Object as PropType<WorkspaceFilter | null>,
     edgeId: String,
-    light: { type: Boolean, default: true },
-    showEdges: { type: Boolean, default: true },
+    layout: Object as PropType<WorkspaceCanvasProps['layout']>,
+    routing: String as PropType<WorkspaceCanvasProps['routing']>,
+    light: { type: Boolean, default: undefined },
+    snap: { type: Boolean, default: undefined },
+    showEdges: { type: Boolean, default: undefined },
+    showLabels: { type: Boolean, default: undefined },
     locale: String as PropType<WorkspaceCanvasProps['locale']>,
     tokens: Object as PropType<WorkspaceCanvasProps['tokens']>,
   },
@@ -94,6 +98,7 @@ export const GraphCanvas = defineComponent({
       if (editor) cleanup(editor.subscribe(sync))
     }, { immediate: true, flush: 'sync' })
     const events = computed(() => props.workspaceEditor ? workspaceEditorEvents(props.workspaceEditor, props) : props)
+    const display = computed(() => workspaceEditorDisplay(view.value, props, true))
     const styles = computed(() => view.value ?? props)
     const readOnly = computed(() => props.readOnly || (!!snapshot.value && props.workspaceEditor?.writable === false))
     let controller: ReturnType<typeof attachGraph> | undefined
@@ -126,7 +131,7 @@ export const GraphCanvas = defineComponent({
     const requested = computed(() => binding.value.mode)
     const displayed = computed(() => available.value ? requested.value : '2d')
     const editable = computed(() => !readOnly.value && phase.value === '2d' && requested.value === '2d' && !filter.value)
-    const onEdgeEdit = computed(() => editable.value && props.showEdges ? events.value.onEdgeEdit : undefined)
+    const onEdgeEdit = computed(() => editable.value && display.value.showEdges ? events.value.onEdgeEdit : undefined)
     function choose(mode: GraphMode) { binding.value.request({mode}) }
     function select(ids: string[]) { binding.value.request({selectedIds:ids}) }
     function edge(id: string) {
@@ -144,9 +149,10 @@ export const GraphCanvas = defineComponent({
           ? (edit, options) => canvas.value?.editSelection(edit, options) ?? null : undefined,
         filterable:props.filterable, filter:filter.value, onFilterChange: next => binding.value.request({filter:next}),
         bookmarks:props.bookmarks, collapsedIds:binding.value.collapsedIds, search:props.search, onLocate:result => emit('locate',result),
-        light: props.light, locale: props.locale, tokens: props.tokens, motion: props.motion, incremental: props.incremental,
+        light: display.value.light, locale: props.locale, theme: view.value?.theme, tokens: display.value.tokens,
+        motion: props.motion, incremental: props.incremental,
         readOnly: readOnly.value || !!filter.value, extensions: props.extensions, nodeStyles: styles.value.nodeStyles,
-        transition: workspaceTransition(props.motion, props.transition), pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: props.showEdges,
+        transition: workspaceTransition(props.motion, props.transition), pathIds: props.pathIds, spatialLayout: props.spatialLayout, showEdges: display.value.showEdges,
       })
     }
     function mount() {
@@ -202,7 +208,7 @@ export const GraphCanvas = defineComponent({
       }, mode.toUpperCase())
       return h('div', { ref: root, class: ['dg-graph', cls], style, 'data-phase': phase.value,
         tabindex: props.plugins ? 0 : undefined,
-        'data-light': String(props.light), 'aria-busy': phase.value === 'loading' }, [
+        'data-light': String(display.value.light), 'aria-busy': phase.value === 'loading' }, [
         (props.filterable || props.bookmarks || props.selectionTools || props.edgeTools) && binding.value.supported && h('div', { class: 'dg-toolbar' }, [
           props.filterable && h('div', { class: 'dg-filter' }),
           props.selectionTools && h('div', { class: 'dg-selection' }),
@@ -213,7 +219,7 @@ export const GraphCanvas = defineComponent({
           class: 'dg-commands', role: 'group', 'data-bar': props.plugins.hasToolbar?.(props.commandPalette),
         }),
         h(WorkspaceCanvas, {
-          ...workspace, ref: canvas, data: source.value, projection:projection.value, light: props.light, locale: props.locale, tokens: props.tokens,
+          ...workspace, ...display.value, ref: canvas, data: source.value, projection:projection.value, locale: props.locale,
           ...(view.value && { positions: view.value.positions, lockedIds: view.value.lockedIds }),
           onPositions: events.value.onPositions,
           frames: styles.value.frames, metrics:props.metrics, readOnly: readOnly.value, onSelectionEdit: events.value.onSelectionEdit,
@@ -223,7 +229,7 @@ export const GraphCanvas = defineComponent({
           extensions: props.extensions, nodeStyles: styles.value.nodeStyles,
           edgeStyles: styles.value.edgeStyles, connectionRules: props.connectionRules, onEdgeEdit: onEdgeEdit.value,
           'onUpdate:collapsedIds':binding.value.onCollapse,
-          selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId, collapsedIds:binding.value.collapsedIds, showEdges: props.showEdges, onSelectionChange: select,
+          selectedIds:binding.value.selectedIds, edgeId:binding.value.edgeId, collapsedIds:binding.value.collapsedIds, onSelectionChange: select,
           onSelect: (id: string) => emit('select', id), graphEdge: edge,
         }, slots),
         h('div', { ref: space, class: 'dg-space' }),

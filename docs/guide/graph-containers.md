@@ -190,6 +190,8 @@ export function groupServices(containers: GraphContainers) {
 
 ### 避免把新修改标记为已保存
 
+如果写入时允许继续编辑、撤销，或同一份文档会被其他用户修改，建议接入[工作区会话](./workspace-session.md)。下面的手动确认适用于保存期间暂停编辑的独立编辑器。
+
 `editor.dirty` 表示当前文件内容与最近一次确认保存的内容不同。撤销到已保存的内容时会自动变回 `false`。保存前记录 `editor.revision`，等写入成功后用同一个版本号确认。保存过程中若又有编辑，旧确认会抛出 `WorkspaceHistoryError('stale')`，新修改仍可继续保存。
 
 ```ts

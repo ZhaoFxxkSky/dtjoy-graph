@@ -70,7 +70,8 @@ export function Diagram({ data }: { data: StrataData }) {
 | --- | --- |
 | `data` / `instance` | 二选一。传入 `StrataData` 或[共享图实例](/guide/graph-instance.md)，同步数据、模式、选区、折叠和筛选。 |
 | `plugins` | 可选的 [GraphPluginHost](/guide/graph-plugins.md)。与 `instance` 配套使用，支持后退、前进、[按需加载子图](/guide/graph-expansion.md)和业务命令。 |
-| `workspaceEditor` | 可选的[工作区编辑器](/guide/graph-containers.md#统一撤销与重做)。与 `instance` 配套，管理位置、锁定、样式、分组框和连线编辑。Vue 模板写 `workspace-editor`。 |
+| `workspaceEditor` | 可选的[工作区编辑器](/guide/graph-containers.md#统一撤销与重做)。与 `instance` 配套，管理位置、锁定、样式、分组框和连线编辑。Vue 模板写 `workspace-editor`。需要版本保存时传入[会话的编辑器](/guide/workspace-session.md)。 |
+| `showEdges`、`showLabels` | 默认显示连线和二维次要文本。关闭标签时保留节点名称。显式属性优先于工作区内保存的显示设置。 |
 | `commandPalette` | 与 `plugins` 配套使用。开启[命令面板](/guide/graph-plugins.md#命令入口)和画布内的 `Ctrl+K` / `⌘K`，默认关闭。Vue 模板写 `command-palette`。 |
 | `onMenu` | 自定义右键回调 `(x, y, hit)`，优先于插件菜单。`x`、`y` 为视口坐标，`hit` 为 `{ node }`、`{ edge }` 或 `{}`。3D 支持节点和空白处。 |
 | `mode` | 目标模式为 `'2d'` 或 `'3d'`。Vue 用 `v-model:mode`，React 用 `mode` 和 `onModeChange`。 |

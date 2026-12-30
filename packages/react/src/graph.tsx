@@ -1,6 +1,6 @@
 import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  attachGraph, workspaceEditorEvents, type WorkspaceEditor, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
+  attachGraph, workspaceEditorDisplay, workspaceEditorEvents, type WorkspaceEditor, bindGraphState, filterWorkspace, graphRequests, graphText, supportsGraph,
   type GraphInstance, type GraphPluginHost, type GraphLocalState, type GraphViewHandle, type GraphMode, type GraphOptions, type GraphPhase,
 } from '@dtjoy-graph/core/graph'
 import { workspaceTransition } from '@dtjoy-graph/core/workspace'
@@ -40,7 +40,7 @@ export function GraphCanvas(input: GraphCanvasProps | GraphInstanceCanvasProps) 
   const view = useSyncExternalStore(editor?.subscribe ?? idle, readView, readView)
   const events = useMemo(() => editor && workspaceEditorEvents(editor, input),
     [editor, input.onPositions, input.onSelectionEdit, input.onEdgeEdit])
-  const props = editor && view ? { ...input, ...events, view, lockedIds: view.lockedIds,
+  const props = editor && view ? { ...input, ...workspaceEditorDisplay(view, input, false), ...events, view, lockedIds: view.lockedIds,
     readOnly: input.readOnly !== false || !editor.writable } : input
   const { instance, plugins, workspaceEditor: _editor, commandPalette, mode: _mode, transition, pathIds, spatialLayout, hideModeControls, onGraphError, onModeChange,
     className, style, handleRef, bookmarks, selectionTools, edgeTools, search, onLocate, filterable, filter: _filter, onFilterChange, ...workspace } = props
@@ -83,7 +83,7 @@ export function GraphCanvas(input: GraphCanvasProps | GraphInstanceCanvasProps) 
   const available = supportsGraph(data)
   const displayed = available ? requested : '2d'
   const editable = props.readOnly === false && phase === '2d' && requested === '2d' && !filter
-  const onEdgeEdit = editable ? props.onEdgeEdit : undefined
+  const onEdgeEdit = editable && props.showEdges !== false ? props.onEdgeEdit : undefined
 
   function choose(mode: GraphMode) { request({mode}) }
   const handlers = {
@@ -114,7 +114,7 @@ export function GraphCanvas(input: GraphCanvasProps | GraphInstanceCanvasProps) 
   useEffect(() => {
     controller.current?.update({
       mode: requested, data, source, selectedIds, edgeId, plugins, commandPalette, onMenu: props.onMenu,
-      onGraphError, light: props.light ?? false,
+      onGraphError, light: props.light ?? false, showEdges: props.showEdges,
       extensions: props.extensions, nodeStyles: props.view?.nodeStyles, motion: props.motion, incremental: props.incremental,
       readOnly: props.readOnly !== false || !!filter, theme: props.view?.theme, tokens: props.tokens,
       selectionTools, frames: props.view?.frames, metrics: props.metrics,

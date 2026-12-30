@@ -3,6 +3,52 @@ import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
 import { base } from './paths.mjs'
 
+export async function sessionGuide(page) {
+  const demo = page.locator('.session-demo')
+  const status = demo.getByRole('status').first()
+  const button = name => demo.getByRole('button', { name, exact: true })
+  const payment = demo.locator('.ec-node[data-node-id="pay"]')
+  const version = demo.locator('header code')
+  const settle = () => expect(demo.locator('.ec-canvas[data-moving]')).toHaveCount(0)
+  await expect(payment).toContainText('支付服务')
+  await expect(status).toHaveText('已保存')
+  await expect(button('保存')).toBeDisabled()
+  await settle()
+  const size = await payment.boundingBox()
+  assert.ok(size && size.width >= 90, 'The mobile payment card must remain readable')
+  const before = await payment.getAttribute('transform')
+  await button('调整位置').click()
+  await expect(status).toHaveText('有未保存的修改')
+  await settle()
+  const moved = await payment.getAttribute('transform')
+  assert.notEqual(before, moved)
+  await button('同事改名').click()
+  await expect(demo.getByRole('alert')).toContainText('v2')
+  await expect(payment).toContainText('支付服务')
+  await expect(button('保存')).toBeDisabled()
+  await button('合并修改').click()
+  await expect(payment).toContainText('支付中心')
+  await expect(version).toHaveText('v2')
+  await expect(status).toHaveText('有未保存的修改')
+  await settle()
+  await expect(payment).toHaveAttribute('transform', moved)
+  await button('保存').click()
+  await expect(version).toHaveText('v3')
+  await expect(status).toHaveText('已保存')
+  await button('调整位置').click()
+  await button('同事改名').click()
+  await button('使用远端').click()
+  await expect(payment).toContainText('支付服务')
+  await expect(version).toHaveText('v4')
+  await expect(status).toHaveText('已保存')
+  await expect(button('撤销')).toBeDisabled()
+  const code = page.locator('.vp-code-group').first()
+  for (const name of ['React', 'Vue']) {
+    await code.locator('label').filter({ hasText: name }).click()
+    await expect(code.locator('pre:visible')).toContainText('dtjoy-graph/' + name.toLowerCase() + '/graph')
+  }
+}
+
 export async function containerGuide(page) {
   const demo = page.locator('.container-demo')
   const status = demo.getByRole('status').first()

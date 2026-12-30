@@ -197,6 +197,20 @@ describe('workspace synchronization', () => {
     expect(sync.snapshot()).toEqual({ status: 'ready', dirty: false, base: revision('v3', 'newer'), local: workspace('newer') })
   })
 
+  it('does not silently replace a reverted edit when a timed-out write was followed by another writer', async () => {
+    const storage = adapter()
+    const sync = createWorkspaceSync(revision(), storage, workspace('submitted'))
+    storage.save.mockRejectedValueOnce(new Error('offline'))
+    await sync.save()
+    sync.edit(workspace('original'))
+    storage.load.mockRejectedValueOnce(new Error('still offline')).mockResolvedValueOnce(revision('v3', 'other'))
+    await sync.refresh()
+    await sync.refresh()
+    expect(sync.snapshot()).toMatchObject({
+      status: 'conflict', local: workspace('original'), remote: revision('v3', 'other'), base: revision(),
+    })
+  })
+
   it('accepts an already-persisted copy on retry after a lost acknowledgement', async () => {
     const storage = adapter()
     storage.save.mockRejectedValueOnce(new Error('timeout'))

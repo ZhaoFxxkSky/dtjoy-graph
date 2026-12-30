@@ -59,6 +59,17 @@ function history(file: GraphWorkspace, revision = 0, past: Frame[] = [], future:
 /** One writer for canvas and graph transactions. Navigation and cameras are
  * deliberately outside the stack. Replacing data externally starts a new stack. */
 export function workspaceEditorPlugin(instance: GraphInstance, options: WorkspaceEditorOptions = {}): GraphPlugin<WorkspaceEditor> {
+  return bindWorkspaceEditor(instance, options)
+}
+
+/** Private link for the session entry. Only validated, canonical files cross it. */
+interface WorkspaceOwner {
+  readonly saved: string
+  changed(local: string): void
+  connect(read: () => string, accept: (local: string, reset: boolean) => void): void
+}
+
+export function bindWorkspaceEditor(instance: GraphInstance, options: WorkspaceEditorOptions, owner?: WorkspaceOwner): GraphPlugin<WorkspaceEditor> {
   const { historyLimit = 20, shortcuts = true, canEdit } = options
   if (!Number.isSafeInteger(historyLimit) || historyLimit < 0) throw new RangeError('Invalid history limit')
   return {
@@ -75,6 +86,7 @@ export function workspaceEditorPlugin(instance: GraphInstance, options: Workspac
         (!canEdit || canEdit(state) === true)
 
       function notify(refresh: boolean) {
+        owner?.changed(current.encoded)
         const errors: unknown[] = []
         for (const fn of [...listeners]) {
           try { fn() } catch (error) { errors.push(error) }
@@ -152,14 +164,31 @@ export function workspaceEditorPlugin(instance: GraphInstance, options: Workspac
         }
       }
 
+      // A remote replacement starts a new history. A save acknowledgement
+      // changes only the comparison baseline and preserves both stacks.
+      owner?.connect(() => current.encoded, (local, reset) => {
+        if (ctx.signal.aborted) throw new WorkspaceHistoryError('stale')
+        if (busy) throw new WorkspaceHistoryError('busy')
+        busy = true
+        try {
+          if (!reset && local === current.encoded) return notify(true)
+          const file = JSON.parse(local) as GraphWorkspace
+          if (JSON.stringify(file.data) === JSON.stringify(current.file.data)) file.data = current.file.data
+          publish(instance.getSnapshot(), history(file, current.revision + 1, [], [], local))
+        } finally {
+          busy = false
+        }
+      })
+
       const api: WorkspaceEditor = {
         instance,
         get writable() { return allowed(ctx.getSnapshot()) },
         get revision() { return current.revision },
-        get dirty() { return saved !== current.encoded },
+        get dirty() { return (owner?.saved ?? saved) !== current.encoded },
         markSaved(expected) {
           if (busy) throw new WorkspaceHistoryError('busy')
           if (ctx.signal.aborted || current.revision !== expected) throw new WorkspaceHistoryError('stale')
+          if (owner) throw new WorkspaceHistoryError('denied')
           if (saved === current.encoded) return
           saved = current.encoded
           busy = true

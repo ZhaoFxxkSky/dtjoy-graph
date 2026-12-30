@@ -157,6 +157,18 @@ describe('引入闭包', () => {
     }
   })
 
+  it('keeps versioned sessions opt-in and free of framework and renderer dependencies', () => {
+    const { files, packages } = closure('@dtjoy-graph/core/session')
+    // Source traversal also follows the workspace position types into the
+    // layout package. check:pack rejects any external runtime import.
+    expect(packages.filter(name => name !== 'd3-force')).toEqual([])
+    expect(files).toContain(ROOT + 'session/index.ts')
+    expect(files.some(file => /\/(?:vue|react|bindings|engine)\//.test(file))).toBe(false)
+    for (const entry of ['core', 'core/headless', 'react/graph', 'vue/graph', 'interaction/plugins']) {
+      expect(closure('@dtjoy-graph/' + entry).files.filter(file => file.includes('/session/')), entry).toEqual([])
+    }
+  })
+
   it('Vue and React standalone overviews share gestures without the workspace or editor', () => {
     for (const name of ['vue','react']) {
       const { files, packages } = closure('@dtjoy-graph/' + name + '/overview')

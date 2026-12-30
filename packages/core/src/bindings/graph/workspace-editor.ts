@@ -1,5 +1,29 @@
+import type { WorkspaceLayoutOptions } from '@dtjoy-graph/layout/workspace'
+import type { WorkspaceCanvasSettings, WorkspaceRouting, WorkspaceView } from '../../workspace.js'
+import { workspaceTokens, type WorkspaceTokens } from '../../workspace-theme.js'
 import type { WorkspaceEditor } from '../../workspace-editor/index.js'
 export type { WorkspaceEditor }
+
+interface Display extends Omit<WorkspaceCanvasSettings, 'mode' | 'direction'> {
+  layout?: WorkspaceLayoutOptions
+  routing?: WorkspaceRouting
+  tokens?: WorkspaceTokens
+}
+
+/** Explicit host settings override saved preferences, including false. */
+export function workspaceEditorDisplay(view: WorkspaceView | undefined, props: Display, defaultLight: boolean) {
+  const { mode, direction, light, snap, showEdges, showLabels } = view?.canvas ?? {}
+  const bright = props.light ?? light ?? defaultLight
+  return {
+    layout: mode || direction ? { mode, direction, ...props.layout } : props.layout,
+    routing: props.routing ?? view?.routing,
+    light: bright,
+    snap: props.snap ?? snap,
+    showEdges: props.showEdges ?? showEdges ?? true,
+    showLabels: props.showLabels ?? showLabels ?? true,
+    tokens: view?.theme ? workspaceTokens(view.theme, bright, props.tokens) : props.tokens,
+  }
+}
 
 type Events = Pick<WorkspaceEditor, 'onPositions' | 'onSelectionEdit' | 'onEdgeEdit'>
 

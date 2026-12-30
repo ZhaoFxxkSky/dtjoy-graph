@@ -1,6 +1,6 @@
 {
   "name": "@dtjoy-graph/core",
-  "version": "0.54.0-alpha.0",
+  "version": "0.55.0-alpha.0",
   "private": true,
   "description": "Multilayer graph engine, graph state, workspace editing, plugins and framework bindings.",
   "license": "MIT",
@@ -21,6 +21,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./session": {
+      "types": "./dist/session/index.d.ts",
+      "default": "./dist/session/index.js"
     },
     "./headless": {
       "types": "./dist/headless.d.ts",
@@ -74,7 +78,7 @@
   "scripts": {
     "build": "vite build --config ../../vite.config.ts && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.check.json",
-    "test": "vitest run --root ../.. tests/analysis.test.ts tests/workspace.test.ts tests/workspace-editor.test.ts tests/workspace-connections.test.ts tests/workspace-ports.test.ts tests/workspace-business.test.ts tests/workspace-overlap.test.ts tests/engine.test.ts tests/engine/ tests/modules.test.ts"
+    "test": "vitest run --root ../.. tests/analysis.test.ts tests/workspace.test.ts tests/workspace-editor.test.ts tests/workspace-session.test.ts tests/workspace-sync.test.ts tests/workspace-connections.test.ts tests/workspace-ports.test.ts tests/workspace-business.test.ts tests/workspace-overlap.test.ts tests/engine.test.ts tests/engine/ tests/modules.test.ts"
   },
   "dependencies": {
     "@dtjoy-graph/algorithm": "workspace:*",

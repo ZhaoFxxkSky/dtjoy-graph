@@ -103,6 +103,10 @@ export interface WorkspaceCanvasProps {
   /** Defaults to English. */
   locale?: 'zh-CN' | 'en'
   light?: boolean
+  /** Show relation paths, labels and handles. Defaults to true. */
+  showEdges?: boolean
+  /** Show secondary node text and relation labels. Node names remain visible. */
+  showLabels?: boolean
   /** Defaults to true. Selection, panning, and zooming stay available. */
   readOnly?: boolean
   /** Supply either selection prop to control selection. A selected edge takes precedence. */
@@ -224,6 +228,7 @@ function Scene(props: WorkspaceCanvasProps) {
     if (!props.view) setManual(next ? copyPositions(next) : empty)
     props.onPositions?.(next && copyPositions(next))
   }
+  const { showEdges = true, showLabels = true } = props
   const routing = props.routing ?? props.view?.routing ?? 'curve'
   const canConnect = !readOnly && !!props.onConnect
   const [selection, setSelection] = useState<{ selectedIds?: readonly string[], edgeId?: string }>({})
@@ -293,12 +298,12 @@ function Scene(props: WorkspaceCanvasProps) {
   const allBoxes = (p: Positions) => cardBoxes(p, card.w, cardHeights(source, nodeStyles, small))
   const drop = draft && gesture.current?.mode === 'node' ? gesture.current.drop : undefined
   const dropHint = draft && drop?.preview(draft)
-  const smart = useMemo(() => routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [routing, data, boxes])
-  const paths = useMemo(() => links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart,edgeStyles,source),
-    [data,points,small,zh,heights,groups,boxes,routing,smart,edgeStyles,source])
+  const smart = useMemo(() => showEdges && routing === 'smart' ? createSmartWorkspaceRouter(data, boxes) : undefined, [showEdges, routing, data, boxes])
+  const paths = useMemo(() => !showEdges ? [] : links(data,points,small,zh,heights,groups,boxes,routing === 'orthogonal',smart,edgeStyles,source),
+    [showEdges,data,points,small,zh,heights,groups,boxes,routing,smart,edgeStyles,source])
   const handles = useRef<SVGGElement>(null)
   useIsomorphicLayoutEffect(() => edgeHandles(handles.current, source, data, boxes, edgeId, edgeStyles,
-    readOnly ? undefined : props.onEdgeEdit, zh), [source, data, boxes, edgeId, edgeStyles, readOnly, props.onEdgeEdit, zh])
+    readOnly || !showEdges ? undefined : props.onEdgeEdit, zh), [showEdges, source, data, boxes, edgeId, edgeStyles, readOnly, props.onEdgeEdit, zh])
   const selected = paths.find(path => path.id === edgeId)
   const activeIds = new Set(edgeId !== undefined ? [] : selectedIds.filter(id => layout.has(id)))
   const layers = new Map(data.layers.map((layer, i) => [layer.id, { index: i, name: pickText(layer.name, locale) ?? layer.id }]))
@@ -357,9 +362,11 @@ function Scene(props: WorkspaceCanvasProps) {
     cancel()
     setPreview(undefined)
   }, [projection, cancel])
-  useEffect(() => {
+  // A drag preview contains every position from pointer-down. Releasing it
+  // after a controlled replacement would overwrite the incoming workspace.
+  useIsomorphicLayoutEffect(() => {
     if (gesture.current?.mode === 'node') cancel()
-  }, [lockKey, cancel, props.moveSubtrees])
+  }, [lockKey, cancel, props.moveSubtrees, props.view?.positions])
   useEffect(() => {
     cancel()
     if (!placement?.retained) setBaseView(undefined)
@@ -802,12 +809,12 @@ function Scene(props: WorkspaceCanvasProps) {
                   <circle r={3 + width / 3} stroke="var(--ec-base)" strokeWidth="1" />
                   <circle r="1.4" fill="var(--ec-ink)" />
                 </g>}
-                <g className="ec-edge-label" data-edge-id={path.id} transform={`translate(${x + offset[0]} ${y + offset[1]})`}>
+                {showLabels && <g className="ec-edge-label" data-edge-id={path.id} transform={`translate(${x + offset[0]} ${y + offset[1]})`}>
                   {customLabel
                     ? (typedLabel ? <g className="ec-edge-content">{customLabel(w, h)}</g> : customLabel(w, h))
                     : <><rect x={-w / 2} y={-h / 2} width={w} height={h} rx="5" />
                       <text textAnchor="middle" y="3.6">{path.text}</text></>}
-                </g>
+                </g>}
               </g>
             )
           })}
@@ -851,8 +858,8 @@ function Scene(props: WorkspaceCanvasProps) {
                   <rect className="ec-card" x={-card.w / 2} y={-height / 2} width={card.w} height={height} rx={radius} />
                   {renderer
                     ? <g className="ec-content" pointerEvents="none">{renderer(slot)}</g>
-                    : business && custom?.template !== 'compact' ? <BusinessCard slot={slot} card={business} />
-                    : <CardText slot={slot} />}
+                    : showLabels && business && custom?.template !== 'compact' ? <BusinessCard slot={slot} card={business} />
+                    : <CardText slot={slot} labels={showLabels} />}
                   {fixed && <g className="ec-lock" aria-hidden="true" pointerEvents="none"
                     transform={`translate(${card.w / 2 - 23} ${-height / 2})`}>
                     <circle r="9" fill="var(--ec-ink)" />
@@ -892,7 +899,7 @@ function Scene(props: WorkspaceCanvasProps) {
         <NodeActions key={actionSlot.node.id} label={actionSlot.name + (zh ? ' · 节点操作' : ' · Node actions')}>
           {actions}
         </NodeActions>}
-      {showMap && <MiniMap points={points} card={card} camera={camera} size={size} edges={data.relations}
+      {showMap && <MiniMap points={points} card={card} camera={camera} size={size} edges={showEdges ? data.relations : []}
         active={activeIds} label={mapLabel} locate={p => setView({ zoom: camera.zoom, x: size.x / 2 - p.x * camera.zoom,
           y: size.y / 2 - 24 - p.y * camera.zoom })} />}
       <div className="ec-controls">

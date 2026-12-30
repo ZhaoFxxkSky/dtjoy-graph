@@ -480,7 +480,8 @@ export const WorkspaceCanvas = defineComponent({
       if (!next) camera.value = savedCamera
     })
     watch(() => JSON.stringify(fold.value?.collapsedIds), cancel)
-    watch(() => JSON.stringify([...locked.value].sort()), () => {
+    // An old pointer preview must not overwrite a replacement position map.
+    watch([() => props.positions, () => JSON.stringify([...locked.value].sort())], () => {
       if (gesture?.id !== undefined && !connections.active) cancel()
     })
     watch(() => oversized.value ? '' : JSON.stringify([props.data.nodes.map(n => n.id), props.layout, props.incremental]), () => {

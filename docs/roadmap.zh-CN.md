@@ -1,6 +1,6 @@
 # dtjoy-graph 独立开源路线图
 
-dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.54.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
+dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护。当前源码版本为 dtjoy-graph@0.55.0-alpha.0，尚未发布至 npm。使用说明见[组件文档](https://zhaofxxksky.github.io/dtjoy-graph/)。
 
 **建议把它做成一款可嵌入的多层关系图组件。首个场景是跨层变更影响分析。** 用户在图上选一张表，能查到哪些服务和看板依赖它、依据是哪几条边，以及换到新版本后影响范围有什么变化。使用者可以折叠分组、并排比较或切到 3D 叠层，始终看同一份分析结果。
 
@@ -8,6 +8,7 @@ dtjoy-graph 在[独立仓库](https://github.com/ZhaoFxxkSky/dtjoy-graph)维护�
 
 ## 预览进度
 
+- 0.55 增加[工作区会话](guide/workspace-session.md)。Vue 和 React 支持版本保存、自动保存、冲突预览和合并，保存过程中可以继续编辑或撤销。
 - 0.54 增加[统一编辑历史](guide/graph-containers.md#统一撤销与重做)。工作区插件同时管理图、位置、分组框与连线编辑，纯视图变化不触发图数据重建。
 - 0.53 增加[拖拽归组与容器内排列](guide/graph-containers.md#拖拽归组)。Vue 和 React 支持预览落点、拒绝无效拖放和整理收起的成员。布局包提供同一套独立计算方法。
 - 0.52 增加[嵌套容器与整体移动](guide/graph-containers.md)。编辑器按一次事务更新包含关系与选区。两套画布共享边界计算、折叠移动和锁定规则。

@@ -46,7 +46,8 @@ const guide = [
     page('嵌套容器与整体移动','guide/graph-containers'),
   ]},
   { text:'保存与分享', items:[
-    page('工作区文件','guide/workspaces'), page('导出图片与演示','guide/sharing'),
+    page('工作区文件','guide/workspaces'), page('保存与版本冲突','guide/workspace-session'),
+    page('导出图片与演示','guide/sharing'),
   ]},
 ]
 const components = [
@@ -125,6 +126,7 @@ export default defineConfig({
       alias:[
         {find:/^dtjoy-graph$/,replacement:built('index.js')},
         {find:/^dtjoy-graph\/headless$/,replacement:built('headless.js')},
+        {find:/^dtjoy-graph\/session$/,replacement:built('session/index.js')},
         {find:/^dtjoy-graph\/workspace-image$/,replacement:built('workspace-image.js')},
         {find:/^dtjoy-graph\/vue$/,replacement:built('vue/index.js')},
         {find:/^dtjoy-graph\/vue\/graph$/,replacement:built('vue/graph.js')},

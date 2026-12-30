@@ -71,7 +71,11 @@ export function graphCommands(root: HTMLElement) {
         bar.append(button)
       }
       const name = typeof label === 'string' ? label : label[locale ?? 'en']
-      if (button.textContent !== name) button.textContent = name
+      // Keep the accessible name stable while CSS adds a busy indicator.
+      if (button.textContent !== name) {
+        button.textContent = name
+        button.setAttribute('aria-label', name)
+      }
       button.disabled = !enabled
       if (busy) button.setAttribute('aria-busy', 'true')
       else button.removeAttribute('aria-busy')

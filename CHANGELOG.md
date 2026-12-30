@@ -1,5 +1,13 @@
 # dtjoy-graph changelog
 
+## 0.55.0-alpha.0 · local preview
+
+- Open a versioned workspace with `createWorkspaceSession` from `dtjoy-graph/session` or `@dtjoy-graph/core/session`. Bind the same instance, editor and plugin host to React or Vue. The optional entry needs no DOM, renderer or UI framework.
+- Save by command, shortcut, API or bounded opt-in autosave. Acknowledgements apply to the submitted file, including when a later edit or undo happens before a response. Refresh can recognize a timed-out write without replacing newer local edits.
+- Preview three-way merges and reject outdated resolutions. Choosing a result starts a new history against the remote version and does not write automatically.
+- Both GraphCanvas adapters restore saved layout and display preferences. Explicit props take precedence. React WorkspaceCanvas now supports `showEdges` and `showLabels`.
+- Reserve space for plugin commands during initial layout, stabilize accessible names during pending actions and fix command palette dismissal in WebKit.
+
 ## 0.54.0-alpha.0 · local preview
 
 - Install `workspaceEditorPlugin(instance, options)` and pass its API to `GraphCanvas` as `workspaceEditor`. Vue and React bind position, selection and edge edits to a single undo and redo stack. View-only edits preserve graph identity and navigation.

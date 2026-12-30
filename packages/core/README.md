@@ -4,6 +4,8 @@ Graph instances, the Three.js engine, plugins and the combined headless API for 
 
 For a single task, use `@dtjoy-graph/model`, `@dtjoy-graph/algorithm` or `@dtjoy-graph/layout`. Shared graph state lives in `@dtjoy-graph/interaction` and transaction history in `@dtjoy-graph/editor`. The combined headless entry exposes `createGraphInstance` and `bindGraphEditor`.
 
+Use `createWorkspaceSession` from `@dtjoy-graph/core/session` to bind the graph and editor to versioned storage. This optional entry supports explicit saves, bounded autosave, undo during writes and conflict previews without framework or DOM dependencies.
+
 Use the headless entry in a Node script or a 2D application.
 
 ```ts

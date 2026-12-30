@@ -27,6 +27,7 @@ const VUE_WORKSPACE = 'vue/workspace'
 const VUE_MINIMAP = 'vue/workspace-minimap'
 const WORKER = 'workspace-layout.worker'
 const IMAGE = 'workspace-image'
+const SESSION = 'session/index'
 const PLUGINS = 'interaction/plugins/index'
 const EXPANSION = 'interaction/expansion/index'
 const CONTAINERS = 'editor/containers/index'
@@ -34,30 +35,15 @@ const OVERVIEWS = ['react/overview', 'vue/overview']
 const GRAPH_ENTRIES = ['react/graph', 'vue/graph']
 const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph', 'vue/overview']
 const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph', 'react/overview']
-const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS, EXPANSION, CONTAINERS]
+const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS, EXPANSION, CONTAINERS, SESSION]
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
-// 保留原有 400 kB 和工作区历史 12 kB，新增补丁、调色板与二维布局运行器 10 kB。
-// Workspace v1 also validates the three optional business field bindings.
-// v0.26 reserves 1 KiB for DataIssue paths in shared validation and the layout worker.
-// v0.29 re-exports resolveWorkspaceOverlaps from the full and headless entries.
-// v0.30 adds the smart routing export and validates its saved mode.
-// 0.32 adds two canvas modes, mirrored directions, pin snapshots and their worker bindings.
-// 0.37 baseline after accounting for the separately measured modules below.
-// 0.51 tracks whether the committed 3D layout was injected by a provider.
-// 0.53 re-exports layoutWorkspaceContainer in full and headless builds.
-// 0.54 adds the workspace editor export. Its implementation is measured separately.
-const BASE_BYTES = 425_280 + 192 + 96 + 96
+// 0.55 separates generated ESM linking statements from source budgets.
+// Rebuilding 0.54 with the same accounting gives 410259 bytes for the base,
+// 24415 for GraphCanvas and 67323/40244 for the React/Vue workspaces.
+const BASE_BYTES = 410_304
+// Both adapters apply persisted display settings with explicit prop precedence.
+const GRAPH_ADAPTER_BYTES = 24_448 + 320
 const PLACEMENT_BYTES = 4_096
-// Includes the framework-specific props and event forwarding for both renderers.
-// v0.45 forwards motion settings through both GraphCanvas adapters.
-// 0.51 forwards the incremental flag and gates native spatial transitions.
-// 0.53 forwards containerDrop and guards arrangeContainer in the spatial view.
-// 0.54 subscribes to editor snapshots and forwards view fields and events in each adapter.
-const GRAPH_ADAPTER_BYTES = 23_296 + 256 + 256 + 320 + 1_024
-// Plugin host forwarding and the empty command container in both adapters.
-const COMMAND_ADAPTER_BYTES = 384
-// Opt-in palette prop and forwarding menu events in both viewers.
-const MENU_ADAPTER_BYTES = 384
 const SMART_BYTES = 2_048
 const OVERLAP_BYTES = 3_072
 const BUSINESS_BYTES = 2_304
@@ -68,27 +54,13 @@ const CANVAS_TOOLS_BYTES = 17_000 + 640
 const CONSTRAINTS = ['workspace-catalog', 'editor/workspace-connections', 'model/workspace-ports', 'workspace-port-route']
 // Includes the two-sided port router and reconnect validation.
 const CONSTRAINT_BYTES = 10_500
-const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge']
+const WORKSPACE_SYNC = ['workspace-http', 'workspace-sync', 'workspace-merge', 'workspace-replica']
 const WORKSPACE_SYNC_BYTES = 12_500
-// Native SVG business renderers have separate allowances from the shared reader.
-// Each adapter exposes route diagnostics and keeps preview paths in sync.
-// 0.43 tracks shared pointer handlers separately from the two workspace adapters.
-const WORKSPACE_BYTES = 66_432
-// 0.44 allows each SVG adapter to dispatch hooks and isolate custom content.
-const EXTENSION_ADAPTER_BYTES = 512
-// Per-framework committed positions, layout invalidation and camera binding.
-const INCREMENTAL_ADAPTER_BYTES = 576
-// v0.52 forwards subtree gestures, bounds and outline elements to each SVG renderer.
-// v0.53 adds drop feedback, gesture completion and an imperative layout method.
-const CONTAINER_ADAPTER_BYTES = 512 + 896
-// 0.45 binds the Vue camera and frame bounds to the painted positions.
-const VUE_MOTION_CANVAS_BYTES = 384
+// Shared canvas code is counted for each framework that ships it.
+// React honors the same edge and secondary label switches as Vue.
+const WORKSPACE_BYTES = 67_392 + 192
+const VUE_WORKSPACE_BYTES = 40_320
 const VUE_BYTES = 12_000
-// 两个二维入口各自计入共用的总览逻辑，单装任一框架也应符合其预算。
-// The registry and port bindings share the canvas gesture handlers.
-// v0.28 adds the lock marker and filters pointer, frame, keyboard and layout moves.
-// Include the overlap command, detached preview and coordinate range check.
-const VUE_WORKSPACE_BYTES = 38_912
 // 仅计算 Vue 的分组框、连线绘制和动画模块，保留原入口的限制。
 const VUE_DECORATION_BYTES = 6_500
 const VUE_MINIMAP_BYTES = 5_884
@@ -115,7 +87,7 @@ for (const e of ENTRIES) {
   for (const ext of ['.js', '.d.ts']) if (!existsSync(join(DIST, e + ext))) fail(`缺 dist/${e}${ext}`)
 }
 for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE],
-  ['plugins', PLUGINS], ['expansion', EXPANSION], ['containers', CONTAINERS]]) {
+  ['session', SESSION], ['plugins', PLUGINS], ['expansion', EXPANSION], ['containers', CONTAINERS]]) {
   if (import.meta.resolve('dtjoy-graph/' + name) !== new URL('../dist/' + target + '.js', import.meta.url).href ||
       manifest.exports['./' + name]?.types !== './dist/' + target + '.d.ts') fail(`dtjoy-graph/${name} 入口或类型指向错误`)
 }
@@ -313,7 +285,7 @@ for (const e of ENTRIES) {
         external.add(spec)
         if ((!REACT_ENTRIES.includes(e) && isReact(spec)) ||
             (!VUE_ENTRIES.includes(e) && isVue(spec)) ||
-            (['headless', WORKSPACE, VUE_WORKSPACE, ...OVERVIEWS].includes(e) && isThree(spec)) ||
+            (['headless', SESSION, WORKSPACE, VUE_WORKSPACE, ...OVERVIEWS].includes(e) && isThree(spec)) ||
             e === WORKER || e === IMAGE ||
             (e !== 'diff/index' && e !== 'react/diff' && isDiff(spec))) {
           fail(`dist/${e}${ext} 经 ${relative(DIST, file)} 引入了 ${spec}`)
@@ -321,7 +293,13 @@ for (const e of ENTRIES) {
       }
     }
     if (ext !== '.js') continue
-    if (e === PLUGINS && (external.size || files.length !== 1)) fail('Graph plugins must be standalone')
+    // A session owns a plugin host. The shared chunk may only contain plugin sources.
+    if (e === PLUGINS && (external.size || files.some(file =>
+      /^\/\/ packages\/(?!interaction\/src\/plugins\/)/m.test(read(file))))) fail('Graph plugins must be standalone')
+    if (e === SESSION && external.size) fail('Workspace sessions must work without external peers')
+    if (e !== SESSION && files.some(file => read(file).includes('// packages/core/src/session/'))) {
+      fail(e + ' includes the optional workspace session runtime')
+    }
     if (e === EXPANSION && external.size) fail('Graph expansion must work without external peers')
     if (e === CONTAINERS && (external.size || files.length !== 1)) fail('Container commands must be standalone')
     if (e !== CONTAINERS && files.some(file => read(file).includes('// packages/editor/src/containers/'))) {
@@ -330,7 +308,7 @@ for (const e of ENTRIES) {
     if (e !== EXPANSION && files.some(file => read(file).includes('// packages/interaction/src/expansion/'))) {
       fail(e + ' includes the optional graph expansion runtime')
     }
-    if (e !== PLUGINS && files.some(file => read(file).includes('// packages/interaction/src/plugins/'))) {
+    if (e !== SESSION && e !== PLUGINS && files.some(file => read(file).includes('// packages/interaction/src/plugins/'))) {
       fail(e + ' includes the optional graph plugin runtime')
     }
     runtime.set(e, files)
@@ -366,12 +344,22 @@ const imageFiles = extra(IMAGE)
 const graphFiles = new Set(GRAPH_ENTRIES.flatMap(e => [...extra(e)]).filter(f => !workspaceFiles.has(f) && !vueWorkspaceFiles.has(f) && !vueFiles.has(f)))
 const expansionFiles = new Set((runtime.get(EXPANSION) ?? []).filter(file => read(file).includes('// packages/interaction/src/expansion/')))
 if (!expansionFiles.size) fail('Missing graph expansion runtime')
+const pluginFiles = new Set(runtime.get(PLUGINS))
+const sessionFiles = new Set((runtime.get(SESSION) ?? []).filter(file => read(file).includes('// packages/core/src/session/')))
+if (!sessionFiles.size) fail('Missing workspace session runtime')
 const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) &&
-  !imageFiles.has(f) && !expansionFiles.has(f) && f !== join(DIST, PLUGINS + '.js') && f !== join(DIST, CONTAINERS + '.js'))
-// 算法与旧逻辑共用分块。只扣除已命名的模块，其他内容（包括导出和无标记的代码）留在原预算。
+  !imageFiles.has(f) && !expansionFiles.has(f) && !pluginFiles.has(f) && !sessionFiles.has(f) && f !== join(DIST, CONTAINERS + '.js'))
+// Rollup can move a named export table to any module at a chunk boundary.
+// Match complete, generated declarations only. Side effects remain in the
+// original budget. Count the imports and exports of each chunk exactly once.
+const bindings = /^(?:import|export) \{[^{}\r\n]*\}(?: from "[^"\r\n]+")?;\r?\n?/gm
+const linkSizes = new Map()
+const codeBytes = files => bytesOf([...files]) - [...files].reduce((sum, f) => sum + linkSizes.get(f), 0)
 const sourceSizes = new Map()
 for (const file of new Set([...baseFiles, ...workspaceFiles, ...vueWorkspaceFiles, ...graphFiles])) {
-  const code = read(file)
+  const raw = read(file)
+  const code = raw.replace(bindings, '')
+  linkSizes.set(file, Buffer.byteLength(raw) - Buffer.byteLength(code))
   const sources = [...code.matchAll(/^\/\/ (packages\/[^\r\n]+)$/gm)]
   for (const [i, source] of sources.entries()) {
     const bytes = Buffer.byteLength(code.slice(source.index, sources[i + 1]?.index))
@@ -479,7 +467,8 @@ if (!constraintBytes) fail('Missing workspace catalog or connection checks')
 const syncBytes = sourceBytes(WORKSPACE_SYNC)
 if (!toolsBytes || !syncBytes) fail('Missing workspace tools or sync modules in build report')
 for (const [name, size, limit] of [
-  ['原有入口及 Worker', bytesOf(baseFiles) - workspaceEditorBytes - containerLayoutBytes - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
+  ['静态 ESM 导入和导出', [...linkSizes.values()].reduce((n, bytes) => n + bytes, 0), 22_016],
+  ['原有入口及 Worker', codeBytes(baseFiles) - workspaceEditorBytes - containerLayoutBytes - toolsBytes - smartBytes - overlapBytes - syncBytes - constraintBytes - businessBytes - placementBytes - foldBytes - searchBytes - filterBytes - snapshotBytes - selectionBytes - edgeEditBytes - metricBytes - instanceBytes - boundEditorBytes, BASE_BYTES],
   ['Container layout', containerLayoutBytes, 2_816],
   ['Container drop', containerDropBytes, 3_072],
   ['Workspace motion', motionBytes, 4_096 + 128],
@@ -491,14 +480,16 @@ for (const [name, size, limit] of [
   ['Overview renderer', overviewBytes, 16_384],
   ...OVERVIEWS.map(name => [name, bytesOf(runtime.get(name)), 64 * 1024]),
   ['Shared graph editor', boundEditorBytes, 2_048],
-  ['Workspace editor', workspaceEditorBytes, 5_632],
-  ['Workspace editor events', editorEventBytes, 576],
+  // The session bridge acknowledges an earlier save or replaces a workspace atomically.
+  ['Workspace editor', workspaceEditorBytes, 5_632 + 512],
+  ['Workspace editor events and display settings', editorEventBytes, 576 + 448],
   ['图实例与状态更新', instanceBytes, 3_584],
   ['画布状态与事件适配', bindingBytes, 2_304],
   ['实时指标与卡片', metricBytes, 3_072],
   ['Graph focus', graphFocusBytes, 1_536],
   ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144 + 1_536 + 512],
   ['Graph expansion (optional)', bytesOf([...expansionFiles]), 7_168],
+  ['Workspace session (optional)', bytesOf([...sessionFiles]), 5_120],
   ['Graph containers (optional)', bytesOf(runtime.get(CONTAINERS)), 5_760],
   ['Container placement, outlines and movement', subtreeBytes, 3_200],
   ['Graph plugin commands', commandBytes, 1_792 + 512],
@@ -529,12 +520,12 @@ for (const [name, size, limit] of [
   ['业务节点模板和连线校验', constraintBytes, CONSTRAINT_BYTES],
   ['工作区路由、吸附对齐、复制和模板', toolsBytes, CANVAS_TOOLS_BYTES],
   ['工作区 HTTP 存储、同步和合并', syncBytes, WORKSPACE_SYNC_BYTES],
-  [WORKSPACE, bytesOf([...workspaceFiles]) - sharedCanvasBytes - reactMotionBytes,
-    WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + INCREMENTAL_ADAPTER_BYTES + CONTAINER_ADAPTER_BYTES],
-  ['GraphCanvas + shared projection', bytesOf([...graphFiles]) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - editorEventBytes - commandBytes - commandInputBytes - spatialMenuBytes, GRAPH_ADAPTER_BYTES + COMMAND_ADAPTER_BYTES + MENU_ADAPTER_BYTES],
+  [WORKSPACE, codeBytes(workspaceFiles) - sharedCanvasBytes - reactMotionBytes,
+    WORKSPACE_BYTES],
+  ['GraphCanvas + shared projection', codeBytes(graphFiles) - finderBytes - panelBytes - bookmarkBytes - selectionToolsBytes - edgePanelBytes - spatialMetricBytes - appearanceBytes - graphFocusBytes - bindingBytes - editorEventBytes - commandBytes - commandInputBytes - spatialMenuBytes, GRAPH_ADAPTER_BYTES],
   [VUE, bytesOf([...vueFiles]), VUE_BYTES],
-  [VUE_WORKSPACE, bytesOf([...vueWorkspaceFiles]) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes,
-    VUE_WORKSPACE_BYTES + EXTENSION_ADAPTER_BYTES + VUE_MOTION_CANVAS_BYTES + INCREMENTAL_ADAPTER_BYTES + CONTAINER_ADAPTER_BYTES],
+  [VUE_WORKSPACE, codeBytes(vueWorkspaceFiles) - decorationBytes - minimapBytes - portsBytes - sharedCanvasBytes - vueMotionBytes,
+    VUE_WORKSPACE_BYTES],
   ['Vue 连接端口', portsBytes, VUE_PORTS_BYTES],
   ['Vue 分组框和连线绘制', decorationBytes, VUE_DECORATION_BYTES],
   ['Vue 小地图和镜头', minimapBytes, VUE_MINIMAP_BYTES],
@@ -601,6 +592,7 @@ const PUBLIC_DTS = [
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
+  SESSION, 'session/types',
   PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'interaction/plugins/command',
   EXPANSION, 'interaction/expansion/types', 'interaction/expansion/session', 'interaction/expansion/merge',
   CONTAINERS, 'editor/containers/plan', 'bindings/workspace-subtree', 'bindings/workspace-container',
@@ -644,7 +636,7 @@ const REQUIRED = [
   'dist/algorithm/analysis.d.ts', 'dist/editor/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
   'dist/layout/workspace-layout.d.ts', 'dist/react/overview.d.ts',
   'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/editor/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
-  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC].map(name => 'dist/' + name + '.d.ts'),
+  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC, 'session/types'].map(name => 'dist/' + name + '.d.ts'),
   ...new Set([...runtime.values()].flat().map(f => relative(ROOT, f).split('\\').join(posix.sep))),
   ...ENTRIES.flatMap((e) => [`dist/${e}.js`, `dist/${e}.d.ts`]),
 ]
