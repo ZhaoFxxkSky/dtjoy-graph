@@ -1,0 +1,149 @@
+/* Document navigation and reading rhythm. Keep the interactive canvases independent. */
+.dt-trail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+.dt-trail a { color: var(--vp-c-brand-1); font-weight: 600 }
+.dt-trail a:hover { text-decoration: underline }
+.dt-trail span { color: var(--vp-c-text-3) }
+.VPSidebar .group + .group { padding-top: 10px; margin-top: 7px }
+.VPSidebar .VPSidebarItem.level-0 { padding-bottom: 4px }
+.VPSidebar .VPSidebarItem.level-0 > .item .text { font-weight: 650; font-size: 14px }
+.VPSidebar .VPSidebarItem.level-1 .text { font-size: 14px; line-height: 24px }
+.VPSidebar .VPSidebarItem.level-1:not(.is-active) .item:hover .text { color: var(--vp-c-brand-1) }
+.VPDocAsideOutline .outline-link { white-space: normal; line-height: 22px; padding-block: 5px; overflow-wrap: anywhere }
+.vp-doc > div > h1 + p { color: var(--vp-c-text-2); line-height: 1.85 }
+.vp-doc > div > h2 { font-size: 22px; padding-top: 22px; margin-top: 38px; letter-spacing: -.3px }
+.vp-doc > div > h3 { font-size: 18px; margin: 28px 0 12px }
+.vp-doc > div > :is(p, ul, ol) { line-height: 1.85; overflow-wrap: break-word }
+.vp-doc > div > p { margin-block: 14px }
+.vp-doc > div > :is(h2, h3) code { color: inherit; background: none; padding: 0 }
+.vp-doc > div > :is(h1,h2,h3) { overflow-wrap: anywhere }
+.vp-doc :is(p, li, .dt-fields) a { text-underline-offset: 3px; text-decoration-color: var(--vp-c-brand-2) }
+.vp-doc > div > div[class*='language-'], .vp-doc > div > .vp-code-group {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+}
+.vp-doc > div > .vp-code-group { margin: 20px 0 }
+.vp-doc .vp-code-group .tabs { border-radius: 10px 10px 0 0 }
+.vp-doc .vp-code-group .tabs label { font-weight: 550 }
+.vp-doc div[class*='language-'] code { font-size: 13px; line-height: 1.75 }
+.vp-doc table.dt-fields {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+.vp-doc .dt-fields tr, .vp-doc .dt-fields tr:nth-child(2n) { background: var(--vp-c-bg); border: 0 }
+.vp-doc .dt-fields :is(th, td) {
+  border: 0;
+  padding: 12px 14px;
+  vertical-align: top;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.vp-doc .dt-fields th { color: var(--vp-c-text-2); background: var(--vp-c-bg-alt); font-size: 13px; text-align: left }
+.vp-doc .dt-fields td { border-top: 1px solid var(--vp-c-divider) }
+.vp-doc .dt-fields td:first-child { font-weight: 550 }
+.vp-doc .dt-fields td a { text-decoration: none }
+.vp-doc .dt-fields td a:hover { text-decoration: underline }
+.vp-doc .dt-fields td code { font-size: 13px; padding: 1px 3px; color: var(--vp-c-text-1); background: var(--vp-c-bg-alt) }
+.vp-doc .dt-fields td:first-child code, .vp-doc .dt-fields td a code { color: var(--vp-c-brand-1) }
+.vp-doc .dt-fields td:first-child:not(:last-child) { min-width: 8em }
+.vp-doc .dt-fields td:nth-child(2):not(:last-child) { min-width: 8.5em }
+.vp-doc .dt-fields td code { overflow-wrap: anywhere; word-break: normal }
+@media (hover: hover) {
+  .vp-doc .dt-fields tbody tr:hover { background: var(--vp-c-bg-alt) }
+}
+
+/* The document column can be narrow on a desktop with both sidebars open. */
+.VPDoc .main { container: article / inline-size }
+@container article (max-width: 590px) {
+  .vp-doc table.dt-fields, .vp-doc table.dt-fields :is(tbody,tr) { display: block }
+  .vp-doc .dt-fields thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .vp-doc .dt-fields tr { padding: 12px 14px }
+  .vp-doc table.dt-fields tbody tr + tr { border-top: 1px solid var(--vp-c-divider) }
+  .vp-doc .dt-fields td, .vp-doc .dt-fields td:first-child:not(:last-child),
+  .vp-doc .dt-fields td:nth-child(2):not(:last-child) {
+    display: flow-root;
+    min-width: 0;
+    border: 0;
+    --label-width: min(28cqi, 88px);
+    padding: 4px 0 4px var(--label-width);
+    min-height: 30px;
+  }
+  .vp-doc .dt-fields td::before {
+    content: attr(data-label);
+    float: left;
+    margin-left: calc(-1 * var(--label-width));
+    width: calc(var(--label-width) - 8px);
+    font-size: 12px;
+    color: var(--vp-c-text-2);
+    font-weight: 500;
+    line-height: 22px;
+  }
+  .vp-doc .dt-fields td:empty { display: none }
+}
+@media (max-width: 767px) {
+  .vp-doc > div > .vp-code-group .tabs,
+  .vp-doc > div > .vp-code-group div[class*='language-'],
+  .vp-doc > div > div[class*='language-'] { margin-inline: 0 }
+  .vp-doc > div > h2 { margin-top: 28px; padding-top: 18px; font-size: 20px }
+  .vp-doc > div > p { font-size: 15px }
+  .vp-doc div[class*='language-'] code { padding-inline: 15px }
+}
+
+/* Guide directory */
+.dt-guide-index .VPDoc .content-container { max-width: 920px }
+.dt-guide-index .dt-start {
+  margin: 26px 0 36px;
+  padding: 26px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--vp-c-brand-soft);
+  border-radius: 14px;
+}
+.dt-guide-index .dt-start h2 { padding: 0; margin: 0; border: 0; font-size: 22px }
+.dt-guide-index .dt-start p { font-size: 15px; margin: 6px 0 18px; color: var(--vp-c-text-2) }
+.dt-start svg { flex: none; width: 30%; max-width: 220px; color: var(--vp-c-brand-1) }
+.dt-guide-index .dt-start a { display: inline-block; font-size: 14px; font-weight: 600; text-decoration: none }
+.dt-guide-index .dt-start a:first-of-type {
+  background: var(--vp-button-brand-bg); color: white;
+  padding: 8px 16px; margin-right: 18px; border-radius: 7px;
+}
+.dt-guide-index .dt-start a:hover { text-decoration: underline }
+.dt-guide-index .vp-doc > div > h2 { border-top: none; padding-top: 0 }
+.dt-topic-list section {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.dt-topic-list section div { display: flex; gap: 8px 24px; flex-wrap: wrap }
+.dt-topic-list section h3 { font-size: 16px; margin: 0; font-weight: 650 }
+.dt-topic-list section a { font-size: 14px; text-decoration: none; color: var(--vp-c-text-2) }
+.dt-topic-list section a:hover { text-decoration: underline; color: var(--vp-c-brand-1) }
+@container article (max-width: 640px) {
+  .dt-start svg { display: none }
+  .dt-guide-index .dt-start { padding: 20px }
+  .dt-topic-list section { display: block }
+  .dt-topic-list section h3 { margin-bottom: 10px }
+  .dt-topic-list section div { column-gap: 16px }
+}

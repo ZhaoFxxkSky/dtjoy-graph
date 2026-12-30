@@ -1,8 +1,6 @@
-# 主题和语言
+# 主题与国际化
 
-[English](theming-and-i18n.md)
-
-这篇讲 `locale` 和 `theme` 两个选项，列出 `createTheme` 能覆盖的每一项，以及怎么加一种语言。
+通过 `locale` 选择界面与数据语言，通过 `theme` 设置配色。使用 `createTheme` 可以在内置主题上调整视觉参数。
 
 两样都按实例配：一页上的两个视图可以用不同的语言和主题，互不影响。
 
@@ -113,7 +111,7 @@ strata.setTheme({}) // 回到 DARK
 
 两套不只是色值不同，画法也不同，由 `scheme` 决定：
 
-| | `'dark'`：暗底上发光 | `'light'`：纸上着墨 |
+| 显示元素 | `'dark'`：暗底上发光 | `'light'`：纸上着墨 |
 |---|---|---|
 | 线、标记、点阵 | 叠加混合，叠得越多越亮 | 普通混合，叠得越多越深 |
 | 退后（压暗、雾、配角层） | 变暗 | 淡进背景色 |
@@ -165,3 +163,5 @@ strata.setTheme({}) // 回到 DARK
 ## 不带渲染时
 
 `DARK`、`LIGHT`、`createTheme`、`backdropOf`、`inkOf`、`DeepPartial`、`Theme`、`Locale`、`BuiltinLocale`、`MessageKey`、`Messages`、`MessageOverrides`、`MESSAGES`、`DEFAULT_LOCALE`、`localeOf`、`hasLocale`、`registerLocale`、`fallbackChain`、`builtinLocaleOf`、`messagesOf`、`pickText`、`isLocalizedText`、`message`、`StrataError` 都从 `dtjoy-graph/headless` 导出（`dtjoy-graph` 也转出了）。它们是纯数据和函数，不引入 three.js。
+
+[English](theming-and-i18n.md)

@@ -133,10 +133,15 @@ docs/.vitepress/demos/playground-view.ts
 docs/.vitepress/demos/playground.css
 docs/.vitepress/demos/sample.ts
 docs/.vitepress/demos/service-network.ts
+docs/.vitepress/demos/strata-data.ts
+docs/.vitepress/navigation.ts
+docs/.vitepress/theme/ApiLookup.vue
 docs/.vitepress/theme/ComponentArt.vue
 docs/.vitepress/theme/Home.vue
 docs/.vitepress/theme/LayerDiagram.vue
+docs/.vitepress/theme/PageTrail.vue
 docs/.vitepress/theme/index.ts
+docs/.vitepress/theme/reading.css
 docs/.vitepress/theme/style.css
 docs/api.md
 docs/api.zh-CN.md
@@ -168,6 +173,8 @@ docs/guide/graph-expansion.md
 docs/guide/graph-instance.md
 docs/guide/graph-plugins.md
 docs/guide/import-checks.md
+docs/guide/import-json.md
+docs/guide/index.md
 docs/guide/installation.md
 docs/guide/layout.md
 docs/guide/live-metrics.md
@@ -203,7 +210,9 @@ docs/public/samples/neighbors/stock.json
 docs/public/samples/payment.dtjoy.json
 docs/react.md
 docs/react.zh-CN.md
+docs/reference/fields.md
 docs/reference/index.md
+docs/reference/issues.md
 docs/releases.md
 docs/research/overview-viewport.md
 docs/research/release-audit.zh-CN.md
@@ -649,6 +658,7 @@ scripts/docs-smoke/connections.mjs
 scripts/docs-smoke/design.mjs
 scripts/docs-smoke/files.mjs
 scripts/docs-smoke/guides.mjs
+scripts/docs-smoke/navigation.mjs
 scripts/docs-smoke/nodes.mjs
 scripts/docs-smoke/pages.mjs
 scripts/docs-smoke/paths.mjs

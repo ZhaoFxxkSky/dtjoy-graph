@@ -1,12 +1,50 @@
-# React 二维画布与工作区历史
-
-在编辑模式下给局部画布传入 `onConnect`，即可从节点右侧圆点拖出连线。通过 `connectionRules` 定义校验，`onConnectRejected` 接收拒绝原因。配置 `ports.inputs` 和 `ports.outputs` 后，将回调的第三个参数展开到新关系中即可保存端口名称。使用 `view.nodeStyles` 可绑定[业务卡片](./guide/business-cards.md)的状态与指标。详见[连线规则](./guide/connections.md)和[多端口与改接](./guide/ports.md)。
-
-[English](workspace.md) · [可运行示例](../examples/workspace/README.md) · [工作区文件格式](headless.zh-CN.md#保存和恢复工作区)
+# React 二维工作区
 
 用 React 18 或 19 嵌入局部二维关系图。SVG 画布支持服务端渲染，无需 WebGL，入口没有引入 Three.js、Vue 或差异插件。包级仍声明 Three.js 为 peer。三维项目请使用 [React](react.zh-CN.md) 或 [Vue 3](vue.zh-CN.md) 入口。
 
 依赖与样式入口见[安装组件](./guide/installation.md)。
+
+## 最小接入
+
+```tsx
+import { useState } from 'react'
+import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
+import 'dtjoy-graph/react/workspace.css'
+import type { StrataData } from 'dtjoy-graph/headless'
+
+export function Topology({ data }: { data: StrataData }) {
+  const [ids, select] = useState<string[]>([])
+  return <WorkspaceCanvas
+    data={data} locale="zh-CN" light style={{ height: 480 }}
+    selectedIds={ids} onSelect={select}
+    renderNode={({ name, width, selected }) => (
+      <text textAnchor="middle" y={4} fontSize={width < 120 ? 11 : 13}
+        fill={selected ? '#006752' : '#183955'}>
+        {Array.from(name).slice(0, 6).join('')}
+      </text>
+    )}
+  />
+}
+```
+
+外层提供确定高度，默认最小高度 320px。若要放在较矮的面板，同时设置 `height` 和 `minHeight`。导入一次独立 CSS。页面并存多套 SSR React 根时，请为每个根设置不同的 `identifierPrefix`，服务端和客户端保持一致。
+
+如果直接用 Node 运行 SSR，且没有处理 CSS 的打包器，请将上例中的 `import 'dtjoy-graph/react/workspace.css'` 移到浏览器入口。服务端仅引入组件和类型。纯 Node 直接加载 CSS 会抛出 `ERR_UNKNOWN_FILE_EXTENSION`。
+
+| 属性 | 行为 |
+| --- | --- |
+| `data` | 有效的 v2 图。空图和超过 60 点或 200 边的输入显示提示。超过 18 点或 50 边使用网格布局。大图先使用 `extractNeighborhood` 并限制规模。 |
+| `view` | 可选 `WorkspaceView`。传入后由宿主管理位置，更新时替换对象和变化的 Map。省略时组件在内存中保存拖动结果。 |
+| `readOnly` | 默认开启。可选择、缩放和平移。开启编辑后可以拖动节点、整体移动分组和重置布局。 |
+| `selectedIds`、`edgeId` | 任一传入即为受控选择。边优先。配合 `onSelect(ids)`、`onEdge(id)`，切换时由宿主清理另一项。 |
+| `lockedIds` | 传入要锁定位置的节点 ID 列表，优先于 `view.lockedIds`。仍可点选、连线或作为对齐基准。 |
+| `collapsedIds`、`onCollapsedChange(ids)` | 按 `parent` [收起与展开后代](guide/folding.md)。父节点显示后代总数，宿主收到新列表后更新状态。 |
+| `onPositions(updates)` | 移动后收到全部输入节点的坐标。自动布局保留锁定和隐藏的坐标，无需保留时返回 null，可见节点全部锁定时只适应视图。更新时保留图外坐标。 |
+| `onConnect(from, to, ports?)` | 允许编辑且提供回调后才显示端口。宿主校验关系并替换数据。 |
+| `onMenu(x, y, hit)` | 右键或长按回调，坐标相对于视口。宿主菜单需自行处理权限。 |
+| `renderNode` | 返回 SVG 内容，原点为卡片中心，不接收指针事件。参数包括 node、name、layerName、width、height、small、selected、style、color、readOnly、locked 和 collapsed。 |
+| `renderNodeActions` | 在单选节点旁渲染 [HTML 操作栏](./guide/node-actions.md)，参数同上。按 Alt+Enter 聚焦控件，按 Esc 返回节点。 |
+| `light`、`locale` | 默认深色、英文。支持 `zh-CN` 和 `en`。主题、动画和分组配置见工作区格式，系统减少动态设置优先。 |
 
 ## 实例主题与动态图
 
@@ -65,49 +103,9 @@ export function Network({ data }: { data: StrataData }) {
 
 在仓库根目录依次运行 `pnpm build`、`pnpm build:workspace` 和 `pnpm bench:overview --browser chromium --runs 5`。需安装对应 Playwright 浏览器，已有 Edge 时可将环境变量 `PLAYWRIGHT_CHANNEL` 设为 msedge。也可选 firefox 或 webkit。记录保存在 artifacts。每轮在新页面用固定模拟图分别验证六种布局的实际节点和连线计数，再聚焦到邻域。业务分区使用预设坐标，其他五种布局由 Worker 计算。workerWallMs 包含主线程校验、索引构建、启动、计算和通信，sceneMs 记录主线程收到坐标后的场景准备。不同图结构与设备表现会有差异。
 
-## 最小接入
-
-```tsx
-import { useState } from 'react'
-import { WorkspaceCanvas } from 'dtjoy-graph/react/workspace'
-import 'dtjoy-graph/react/workspace.css'
-import type { StrataData } from 'dtjoy-graph/headless'
-
-export function Topology({ data }: { data: StrataData }) {
-  const [ids, select] = useState<string[]>([])
-  return <WorkspaceCanvas
-    data={data} locale="zh-CN" light style={{ height: 480 }}
-    selectedIds={ids} onSelect={select}
-    renderNode={({ name, width, selected }) => (
-      <text textAnchor="middle" y={4} fontSize={width < 120 ? 11 : 13}
-        fill={selected ? '#006752' : '#183955'}>
-        {Array.from(name).slice(0, 6).join('')}
-      </text>
-    )}
-  />
-}
-```
-
-外层提供确定高度，默认最小高度 320px。若要放在较矮的面板，同时设置 `height` 和 `minHeight`。导入一次独立 CSS。页面并存多套 SSR React 根时，请为每个根设置不同的 `identifierPrefix`，服务端和客户端保持一致。
-
-如果直接用 Node 运行 SSR，且没有处理 CSS 的打包器，请将上例中的 `import 'dtjoy-graph/react/workspace.css'` 移到浏览器入口。服务端仅引入组件和类型。纯 Node 直接加载 CSS 会抛出 `ERR_UNKNOWN_FILE_EXTENSION`。
-
-| 属性 | 行为 |
-| --- | --- |
-| `data` | 有效的 v2 图。空图和超过 60 点或 200 边的输入显示提示。超过 18 点或 50 边使用网格布局。大图先使用 `extractNeighborhood` 并限制规模。 |
-| `view` | 可选 `WorkspaceView`。传入后由宿主管理位置，更新时替换对象和变化的 Map。省略时组件在内存中保存拖动结果。 |
-| `readOnly` | 默认开启。可选择、缩放和平移。开启编辑后可以拖动节点、整体移动分组和重置布局。 |
-| `selectedIds`、`edgeId` | 任一传入即为受控选择。边优先。配合 `onSelect(ids)`、`onEdge(id)`，切换时由宿主清理另一项。 |
-| `lockedIds` | 传入要锁定位置的节点 ID 列表，优先于 `view.lockedIds`。仍可点选、连线或作为对齐基准。 |
-| `collapsedIds`、`onCollapsedChange(ids)` | 按 `parent` [收起与展开后代](guide/folding.md)。父节点显示后代总数，宿主收到新列表后更新状态。 |
-| `onPositions(updates)` | 移动后收到全部输入节点的坐标。自动布局保留锁定和隐藏的坐标，无需保留时返回 null，可见节点全部锁定时只适应视图。更新时保留图外坐标。 |
-| `onConnect(from, to, ports?)` | 允许编辑且提供回调后才显示端口。宿主校验关系并替换数据。 |
-| `onMenu(x, y, hit)` | 右键或长按回调，坐标相对于视口。宿主菜单需自行处理权限。 |
-| `renderNode` | 返回 SVG 内容，原点为卡片中心，不接收指针事件。参数包括 node、name、layerName、width、height、small、selected、style、color、readOnly、locked 和 collapsed。 |
-| `renderNodeActions` | 在单选节点旁渲染 [HTML 操作栏](./guide/node-actions.md)，参数同上。按 Alt+Enter 聚焦控件，按 Esc 返回节点。 |
-| `light`、`locale` | 默认深色、英文。支持 `zh-CN` 和 `en`。主题、动画和分组配置见工作区格式，系统减少动态设置优先。 |
-
 ## 拓扑编辑
+
+在编辑模式下给局部画布传入 `onConnect`，即可从节点右侧圆点拖出连线。通过 `connectionRules` 定义校验，`onConnectRejected` 接收拒绝原因。配置 `ports.inputs` 和 `ports.outputs` 后，将回调的第三个参数展开到新关系中即可保存端口名称。使用 `view.nodeStyles` 可绑定[业务卡片](./guide/business-cards.md)的状态与指标。详见[连线规则](./guide/connections.md)和[多端口与改接](./guide/ports.md)。
 
 局部画布最多显示 60 个节点和 200 条关系。按住 Shift 点选多张卡片，两张起可对齐，三张起可等距分布。聚焦画布后方向键微移 1 个画布单位，按住 Shift 移动 10 个单位。
 
@@ -195,3 +193,5 @@ export function session(data: StrataData, mayEdit: () => boolean) {
 2. 只读和历史策略限制当前页面的操作。服务端仍须验证身份、租户、写权限、数据和版本。修订号仅在一个历史实例中有效。跨标签或多人保存使用服务端版本条件，并串行提交或显式解决冲突。
 3. `save` 返回 false 时，较早写入可能已在服务端生效。先核对服务端版本与本地修改，不自动覆盖。按需替换组件的 key 和历史实例来切换不同文档。
 4. 自定义节点是宿主代码，无法随 JSON 传输。工作区快照包含完整属性，导出前按业务规则检查敏感数据。还需保留包内的 LICENSE 和第三方说明。
+
+[English](workspace.md) · [可运行示例](../examples/workspace/README.md) · [工作区文件格式](headless.zh-CN.md#保存和恢复工作区)

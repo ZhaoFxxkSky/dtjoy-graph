@@ -24,7 +24,7 @@ const resources=[
         <h1>多层<span>关系图</span>组件</h1>
         <p>从服务拓扑到数据血缘，用同一份图数据完成<br class="wide-only"/>可视化编辑、依赖分析与版本比较。</p>
         <div class="dt-ctas">
-          <a :href="withBase('/guide/installation.html')">开始使用 <svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+          <a :href="withBase('/guide/')">开始使用 <svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
           <a :href="withBase('/playground.html')"><svg viewBox="0 0 20 20"><path d="M7 5l-5 5 5 5m6-10 5 5-5 5"/></svg> 在线配置</a>
         </div>
         <div class="dt-stack">

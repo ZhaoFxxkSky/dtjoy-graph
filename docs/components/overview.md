@@ -1,5 +1,5 @@
 ---
-title: 全图总览 · WorkspaceOverview
+title: WorkspaceOverview 全图总览
 description: 在 Vue 和 React 中接入 Canvas 2D 全图浏览，搜索定位节点、控制视口并读取实时绘制指标。
 ---
 
@@ -10,9 +10,11 @@ import OverviewDemo from '../.vitepress/demos/OverviewDemo.vue'
 const { isDark } = useData()
 </script>
 
-# 全图总览 WorkspaceOverview
+# WorkspaceOverview 全图总览
 
 用 Canvas 2D 展示整张关系图，支持平移、缩放、点击命中和邻接高亮。适合先观察业务域之间的联系，再把感兴趣的局部图交给 [WorkspaceCanvas](./canvas.md) 编辑。
+
+## 交互示例
 
 示例包含 **426 个节点、847 条关系**，颜色对应六个业务域。点击「定位」放大支付中心，或输入「库存服务 12」查找其他节点。拖动画布后再次定位，同一节点会重新居中。
 
@@ -94,7 +96,7 @@ export function Network({ data }: { data: StrataData }) {
 
 继续阅读 [Vue 全图与局部联动](/vue-workspace.zh-CN.md) 或 [React 工作区组件](/workspace.zh-CN.md)。
 
-## Props
+## API 属性 {#props}
 
 | 属性 | 类型和默认值 | 用途 |
 | --- | --- | --- |
@@ -132,7 +134,7 @@ export function Network({ data }: { data: StrataData }) {
 
 `showEdges` 和 `showLabels` 优先于对应的预算。远景优先保留选中节点名称。未设置 `detailZoom` 时，24 个节点以内的小图缩小后仍可显示普通名称。近景按选中节点、邻接节点、其他节点的顺序尝试下、上、右、左四个位置。空间不足时跳过普通标签，选中标签在密集区域可能压住其他节点。
 
-## 事件
+## API 事件 {#事件}
 
 | Vue 事件 | React 回调 | 参数 |
 | --- | --- | --- |

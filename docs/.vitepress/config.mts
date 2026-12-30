@@ -1,4 +1,6 @@
 import { defineConfig } from 'vitepress'
+import { nav, sidebar, trails } from './navigation'
+import { posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { version } from '../../package.json'
 
@@ -19,86 +21,6 @@ const anchors:Record<string,string> = {
   'auditpanel-dtjoy-graphreactaudit':'auditpanel-dtjoy-graph-react-audit',
   '例子接管模式':'例子-接管模式',
 }
-const guide = [
-  { text:'快速上手', items:[
-    page('安装组件','guide/installation'), page('画出第一张图','guide/quick-start'),
-    page('分包安装与迁移','guide/packages'),
-  ]},
-  { text:'数据与节点', items:[
-    page('图数据格式','data.zh-CN'), page('定位导入问题','guide/import-checks'),
-    page('图实例与状态同步','guide/graph-instance'),
-    page('插件命令与浏览历史','guide/graph-plugins'),
-    page('按需加载子图','guide/graph-expansion'),
-    page('节点素材库','guide/node-palette'), page('业务卡片','guide/business-cards'),
-    page('自定义节点、连线与操作栏','guide/node-actions'),
-    page('实时指标与告警','guide/live-metrics'),
-    page('自动与增量布局','guide/layout'), page('排列与整理节点','guide/arrange'),
-    page('折叠与展开节点','guide/folding'),
-    page('搜索与定位','guide/search'),
-    page('筛选与隔离子图','guide/filtering'),
-    page('视图收藏与快照','guide/bookmarks'),
-  ]},
-  { text:'连线与分组', items:[
-    page('端口与连线规则','guide/connections'), page('多端口与改接','guide/ports'),
-    page('连线编辑与手动路径','guide/edge-editing'),
-    page('连线动画与分组框','guide/canvas-design'),
-    page('节点分组与批量编辑','guide/selection'),
-    page('嵌套容器与整体移动','guide/graph-containers'),
-  ]},
-  { text:'保存与分享', items:[
-    page('工作区文件','guide/workspaces'), page('保存与版本冲突','guide/workspace-session'),
-    page('历史版本与还原','guide/workspace-versions'), page('导出图片与演示','guide/sharing'),
-  ]},
-]
-const components = [
-  { text:'组件', items:[
-    page('选择组件','guide/choosing'),
-    page('二维与三维 · GraphCanvas','components/graph'),
-    page('局部画布 · WorkspaceCanvas','components/canvas'),
-    page('全图总览 · WorkspaceOverview','components/overview'),
-    page('三维分层 · StrataCanvas','components/strata'),
-  ]},
-  { text:'Vue', items:[
-    page('二维工作区','vue-workspace.zh-CN'), page('三维图谱','vue.zh-CN'),
-  ]},
-  { text:'React', items:[
-    page('二维工作区','workspace.zh-CN'), page('三维图谱','react.zh-CN'),
-  ]},
-  { text:'原生 TypeScript', items:[page('挂载三维引擎','getting-started.zh-CN')] },
-]
-const examples = [
-  { text:'示例中心', items:[
-    page('全部示例','examples/'), page('最短路径与影响分析','examples/analysis'),
-    page('多人编辑与冲突合并','examples/sync'),
-  ]},
-  { text:'在线工具', items:[page('画布配置器','playground')] },
-]
-const reference = [
-  { text:'API 参考', items:[
-    page('按功能查找 API','reference/'), page('Headless 图分析','headless.zh-CN'),
-    page('Strata 引擎','api.zh-CN'), page('插件开发','plugins.zh-CN'),
-    page('主题与国际化','theming-and-i18n.zh-CN'),
-  ]},
-  { text:'布局与连线', items:[
-    page('吸附、对齐与分布','workspace-align.zh-CN'), page('正交与智能避障','workspace-routing.zh-CN'),
-    page('Web Worker 布局','workspace-worker.zh-CN'),
-  ]},
-  { text:'更新与同步', items:[
-    page('增量更新','workspace-patch.zh-CN'), page('版本同步','workspace-sync.zh-CN'),
-    page('HTTP 条件保存','workspace-http.zh-CN'), page('三方合并','workspace-merge.zh-CN'),
-  ]},
-  { text:'项目', items:[page('分层设计','design.zh-CN'), page('更新记录','releases')] },
-]
-
-// Keep long-standing URLs while giving each section its own reading order.
-// VitePress matches sidebar keys by path prefix, with the first match winning at equal depth.
-const sidebar = {
-  '/guide/choosing': components, '/guide/': guide, '/data.': guide,
-  '/components/': components, '/vue': components, '/react.': components,
-  '/workspace.': components, '/getting-started.': components,
-  '/examples/': examples, '/': reference,
-}
-
 export default defineConfig({
   lang:'zh-CN',
   title:'dtjoy-graph',
@@ -137,8 +59,37 @@ export default defineConfig({
     server:{host:'127.0.0.1',port:5174,strictPort:true},
     preview:{host:'127.0.0.1',port:4174,strictPort:true},
   },
+  transformPageData(page) {
+    const path = '/' + page.relativePath.replace(/\/index\.md$/, '/').replace(/\.md$/, '')
+    const trail = trails.get(path)
+    if (trail && trail.home !== path) page.frontmatter.trail = trail
+    if (path === '/component-spec.zh-CN' || trails.has(path + '.zh-CN')) {
+      page.frontmatter.search = false
+    }
+  },
   markdown:{
     config(md) {
+      // Keep token attributes alongside VitePress's keyboard focus target.
+      md.renderer.rules.table_open = (tokens, index, options, _env, renderer) => {
+        tokens[index].attrSet('tabindex', '0')
+        return renderer.renderToken(tokens, index, options)
+      }
+      // Label Markdown cells at build time so narrow screens can keep each record together.
+      md.core.ruler.after('inline', 'table-fields', state => {
+        let headings: string[] = []
+        let column = 0
+        for (const [index, token] of state.tokens.entries()) {
+          if (token.type === 'table_open') {
+            token.attrJoin('class', 'dt-fields')
+            headings = []
+          } else if (token.type === 'th_open') {
+            const content = state.tokens[index + 1]
+            headings.push(content.children?.map(child => child.content).join('') || content.content)
+            token.attrSet('scope', 'col')
+          } else if (token.type === 'tr_open') column = 0
+          else if (token.type === 'td_open') token.attrSet('data-label', headings[column++] || '')
+        }
+      })
       // Existing guides also render on Git hosts. Resolve their repository paths only for the site.
       md.core.ruler.after('inline','local-examples',state=>{
         for(const block of state.tokens) for(const token of block.children ?? []) {
@@ -158,7 +109,8 @@ export default defineConfig({
             target='previews/index.html?view=components'
           } else if(relative==='../examples/plugin') {
             target='source/highlight-type.ts.txt'
-          } else if(relative.startsWith('../')) {
+          } else if(relative.startsWith('../') &&
+              posix.join(posix.dirname(state.env.relativePath ?? ''), relative).startsWith('../')) {
             target='source/'+relative.split('/').pop()+'.txt'
           }
           if(target) {
@@ -174,10 +126,7 @@ export default defineConfig({
     logo:'/graph.svg',
     socialLinks:[{ icon:'github', link:'https://github.com/ZhaoFxxkSky/dtjoy-graph' }],
     nav:[
-      {...page('指南','guide/installation'), activeMatch:'^/(guide/(?!choosing)|data\\.)'},
-      {...page('组件','guide/choosing'), activeMatch:'^/(guide/choosing|components/|vue|react\\.|workspace\\.|getting-started\\.)'},
-      {...page('示例','examples/'), activeMatch:'^/examples/'},
-      {...page('API 参考','reference/'), activeMatch:'^/(reference/|api\\.|headless\\.|plugins\\.|theming-|workspace-|design\\.)'},
+      ...nav,
       page('配置器','playground'),
       page('v'+version,'releases'),
     ],
@@ -195,7 +144,7 @@ export default defineConfig({
         searchOptions:{combineWith:'AND',fuzzy:false,prefix:true},
       },
     }},
-    outline:{level:[2,3],label:'本页目录'},
+    outline:{level:2,label:'本页目录'},
     docFooter:{prev:'上一篇',next:'下一篇'},returnToTopLabel:'回到顶部',sidebarMenuLabel:'文档目录',
     darkModeSwitchLabel:'切换主题',darkModeSwitchTitle:'切换到深色模式',lightModeSwitchTitle:'切换到浅色模式',
     skipToContentLabel:'跳到正文',

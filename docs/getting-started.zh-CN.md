@@ -1,8 +1,6 @@
-# 上手
+# 原生 TypeScript 接入
 
-[English](getting-started.md)
-
-这篇从一个空页面讲到画出两层的 3D 图，再讲容器尺寸、销毁，以及最容易碰到的几个问题。
+在普通网页中创建三维图谱，设置容器尺寸，并在页面卸载时释放引擎。使用组件的项目可以直接查看 [Vue 和 React 接入示例](./components/strata.md)。
 
 ## 安装
 
@@ -201,7 +199,7 @@ try {
 
 ### `setData` 返回了问题
 
-`setData` 先查一遍数据：有问题的项（重复的 id、指向不存在的节点的关系、成环的 parent）丢掉，其余的照常画，问题列表作为返回值。每个问题都有固定的 `code`，见[问题码表](data.zh-CN.md#校验)。
+`setData` 先查一遍数据：有问题的项（重复的 id、指向不存在的节点的关系、成环的 parent）丢掉，其余的照常画，问题列表作为返回值。每个问题都有固定的 `code`，见[问题码表](reference/issues.md)。
 
 ### WebAssembly 和 `dtjoy-graph/diff`
 
@@ -217,3 +215,5 @@ Vite 对超过 500 kB 的块会警告，大头是 three.js。嫌吵可以调大 
 - [api.zh-CN.md](api.zh-CN.md)：全部选项、方法和事件
 - [react.zh-CN.md](react.zh-CN.md)：`<StrataCanvas>` 和面板
 - [plugins.zh-CN.md](plugins.zh-CN.md)：路径回放、两版对比、自己写插件
+
+[English](getting-started.md)

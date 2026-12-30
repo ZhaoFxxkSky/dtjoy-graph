@@ -41,7 +41,7 @@ constructor(host: HTMLElement, options?: StrataOptions)
 | `colorBy` | `Record<string, string>` | 每层自己的维度 | 让一层按另一个维度着色（层的 id → 维度的 id），位置不动。之后用 `setColorBy` 换。见[按另一个维度着色](#按另一个维度着色)。 |
 | `childLimit` | `number` | `40` | 一个展开的节点最多画几个子节点。带关系的子节点都画；不带的按数据顺序补到上限，其余的仍收着（父节点的名字后面跟着 `+N`）。`Infinity` 全画。见 [data.zh-CN.md](data.zh-CN.md#包含和上卷)。 |
 | `labels` | `LabelOptions` | 处处 `auto` | 哪些名字出：一个缺省的模式，按层、按节点类型、按节点的覆盖，一屏的上限，和名字最宽多少。之后用 `setLabels` 换。见[名字](#名字)。 |
-| `nodeStyles` | `Record<string, NodeStyle>` | 内置的几种 | 节点的 `type` → `{ shape?, mono?, childNoun? }`，盖在 `DEFAULT_NODE_STYLES` 上。见 [data.zh-CN.md](data.zh-CN.md#节点nodespec)。 |
+| `nodeStyles` | `Record<string, NodeStyle>` | 内置的几种 | 节点的 `type` → `{ shape?, mono?, childNoun? }`，盖在 `DEFAULT_NODE_STYLES` 上。见 [data.zh-CN.md](reference/fields.md#nodespec)。 |
 | `locale` | `Locale`（`string`） | `'en'` | 问题描述、报错、面板和插件文字的语言。内置 `'en'`、`'zh-CN'`，别的先 `registerLocale`。code 不变。之后用 `setLocale` 换。 |
 | `messages` | `Partial<Record<MessageKey, string>>` | — | 按实例覆盖个别文案，不管现在是什么语言。见 [theming-and-i18n.zh-CN.md](theming-and-i18n.zh-CN.md)。 |
 | `theme` | `DeepPartial<Theme>` | `DARK` | 盖在夜景主题上的覆盖项，只对这个实例。之后用 `setTheme` 换。见 [theming-and-i18n.zh-CN.md](theming-and-i18n.zh-CN.md)。 |
@@ -379,7 +379,7 @@ type ShotName = 'overview' | 'top' | 'layer'
 | `locale-builtin` | `registerLocale('en' \| 'zh-CN', …)` |
 | `audit-layers` | `auditMappings()` 给的层不存在或者两个一样，或者数据不到两层（`dtjoy-graph/headless`；文案跟着 `opts.locale`） |
 
-数据的问题不抛，由 `setData` / `validate` 作为 `DataIssue` 返回（见 [data.zh-CN.md](data.zh-CN.md#校验)）。
+数据的问题不抛，由 `setData` / `validate` 作为 `DataIssue` 返回（见 [校验问题码](reference/issues.md)）。
 
 ## 注入布局
 

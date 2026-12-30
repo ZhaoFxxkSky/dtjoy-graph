@@ -1,8 +1,6 @@
 # Vue 3 二维工作区
 
-在编辑模式下给局部画布传入 `onConnect`，即可从节点右侧圆点拖出连线。通过 `connectionRules` 定义校验，`onConnectRejected` 接收拒绝原因。配置 `ports.inputs` 和 `ports.outputs` 后，将回调的第三个参数展开到新关系中即可保存端口名称。详见[连线规则](./guide/connections.md)和[多端口与改接](./guide/ports.md)。
-
-从 `dtjoy-graph/vue/workspace` 引入原生 Vue 3.5 组件，并在应用入口加载一次 `dtjoy-graph/vue/workspace.css`。这两个组件都无需 WebGL，也不依赖 React。[English](./vue-workspace.md)
+从 `dtjoy-graph/vue/workspace` 引入原生 Vue 3.5 组件，并在应用入口加载一次 `dtjoy-graph/vue/workspace.css`。这两个组件都无需 WebGL，也不依赖 React。
 
 - `WorkspaceOverview` 用 Canvas 2D 浏览全图，适合搜索定位、检查邻接关系和浏览大图。
 - `WorkspaceCanvas` 用 SVG 查看或编辑局部图，支持自定义节点、连线和分组框，最多显示 60 个节点、200 条关系。更大的图可先用 `extractNeighborhood` 提取子图。
@@ -123,6 +121,8 @@ function save(points: Map<string, WorkspacePosition> | null) {
 服务端渲染可输出画布容器、图谱统计和控件。浏览器挂载后才请求 Canvas 2D 上下文，创建失败时显示说明、节点与关系数量及前 6 个可选择的节点。
 
 ## 局部编辑
+
+在编辑模式下给局部画布传入 `onConnect`，即可从节点右侧圆点拖出连线。通过 `connectionRules` 定义校验，`onConnectRejected` 接收拒绝原因。配置 `ports.inputs` 和 `ports.outputs` 后，将回调的第三个参数展开到新关系中即可保存端口名称。详见[连线规则](./guide/connections.md)和[多端口与改接](./guide/ports.md)。
 
 默认只读。点击节点或关系分别触发 `@select(id)`、`@edge(id)`。传入 `selectedId`、`selectedIds` 或 `edgeId` 后，宿主负责同步选择，`edgeId` 优先。上例采用受控多选，点击关系会先触发 `@selection-change` 清空节点选择，再触发 `@edge`。重新选择节点时，`selectNodes` 会清空之前选中的关系。
 
@@ -265,3 +265,5 @@ function openMenu(x: number, y: number, hit: Hit) {
 命中节点时收到 `{ node: id }`，命中连线时收到 `{ edge: id }`，空白处和分组框标题收到 `{}`。打开菜单不会改变当前选择。处理命令时请核对 `hit`，尤其是用户右键点击了选区外的节点时。未监听 `@menu` 时保留浏览器原生菜单。
 
 [订单履约示例](../examples/vue/src/live.ts) 演示动态更新、切换视图、主题及保存布局。服务拓扑中的「正交连线」和「智能吸附」可独立切换，示例默认开启智能吸附。
+
+[English](./vue-workspace.md)

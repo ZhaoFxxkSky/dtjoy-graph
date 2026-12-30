@@ -1,8 +1,6 @@
-# React
+# React 三维图谱
 
-[English](react.md)
-
-这篇讲 `dtjoy-graph/react`：`<StrataCanvas>` 组件、hooks、每个面板和它的 props、样式表和 CSS 变量，以及服务端渲染。
+使用 `dtjoy-graph/react` 的 `StrataCanvas`、Hooks 和配套面板展示分层关系。需要编辑节点和连线时，请查看 [React 二维工作区](./workspace.zh-CN.md)。
 
 依赖与样式入口见[安装组件](./guide/installation.md)。
 
@@ -310,3 +308,5 @@ const PLUGINS = [auditPlugin()] as const
 数据引用变化时会调用 `setData`，无需传入 `onIssues`。首次同步布局事件或 Worker 的 pending 事件可能早于 `onReady`。需要图上数据时先等待 `strata.ready()`，再检查 `strata.layoutInfo?.error`。用 `useStrataState(strata, 'collapsedGroups')` 订阅折叠组。
 
 自行调用 `mountStrata` 时，第六个参数可传 `() => StrataEventProps`。成功后在销毁实例前调用返回的 `offEvents()`。
+
+[English](react.md)

@@ -113,7 +113,7 @@ strata.setTheme({}) // back to DARK
 
 The two differ in how the scene is drawn, not only in colours. `scheme` decides:
 
-| | `'dark'`: light on a dark ground | `'light'`: ink on paper |
+| Effect | `'dark'`: light on a dark ground | `'light'`: ink on paper |
 |---|---|---|
 | Lines, marks, dot grid | Additive blending; overlaps get brighter | Normal blending; overlaps get deeper |
 | Receding (dimmed, fog, supporting layers) | Darker | Fades into the background colour |

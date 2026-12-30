@@ -1,8 +1,6 @@
-# 插件
+# Strata 插件接口
 
-[English](plugins.md)
-
-这篇讲自带的三个插件（路径回放、两版对比、映射审计），以及怎么按 `packages/core/src/plugin.ts` 里的插件契约自己写一个。
+使用内置插件回放路径、比较两个版本或审计映射。需要绘制自己的叠加层时，可以[自定义插件](#自己写插件)。
 
 核心 `Strata` 只管画一张多层的图，别的都是插件，用 `strata.use(plugin)` 装上。`use` 原样交回插件自己的接口，类型是全的：
 
@@ -583,3 +581,5 @@ export function neighbourhoodPlugin(): StrataPlugin<NeighbourhoodApi> {
 - 颜色用 `ctx.theme`，文字用 `ctx.locale`。
 - 异步的活儿，用结果之前先看 `ctx.disposed`（和你自己的请求计数）。
 - 自己的监听在 `ctx.onDispose` 里清掉。
+
+[English](plugins.md)

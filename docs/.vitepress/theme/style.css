@@ -37,7 +37,7 @@
 .VPNavBarTitle .title .logo { height:29px; margin-right:10px }
 .VPNavBar .VPNavBarMenuLink { font-weight:550 }
 .VPNavBar .DocSearch-Button { border-radius:9px; background:var(--vp-c-bg-alt) }
-.VPSidebar .VPSidebarItem.level-1 .text { font-size:13px; font-weight:470; line-height:22px }
+.VPSidebar .VPSidebarItem.level-1 .text { font-weight:470 }
 .VPSidebar .VPSidebarItem.level-1.is-active .item { background:var(--vp-c-brand-soft); margin-inline:-10px; padding-inline:10px; border-radius:7px }
 .VPSidebar .VPSidebarItem.level-1.is-active .item .text { font-weight:640 }
 .vp-doc h1 { font-size:clamp(26px,3vw,34px); letter-spacing:-.7px; line-height:1.35 }

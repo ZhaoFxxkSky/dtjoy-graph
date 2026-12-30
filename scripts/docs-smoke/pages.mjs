@@ -347,7 +347,16 @@ export async function folding(page) {
 export async function reference(page) {
   await expect(page.locator('.VPSidebar')).toContainText('Strata 引擎')
   await expect(page.locator('.vp-doc')).toContainText('getRoutingReport()')
-  await page.locator('.vp-doc').getByRole('link', {name:'智能避障', exact:true}).click()
+  const finder = page.getByRole('search', { name: 'API 索引' })
+  const input = finder.getByRole('searchbox')
+  await input.fill('NoSuchEntry123')
+  await expect(finder.getByRole('status')).toContainText('没有匹配项')
+  await input.fill('NodeSpec')
+  await expect(finder.getByRole('link').first()).toHaveAttribute('href', /fields\.html#nodespec$/)
+  await input.press('Escape')
+  await expect(finder.getByRole('status')).toHaveCount(0)
+  await input.fill('getroutingreport')
+  await finder.getByRole('link', { name: /^智能避障/ }).click()
   await expect(page.getByRole('heading', {name:'智能避障'})).toBeVisible()
 }
 

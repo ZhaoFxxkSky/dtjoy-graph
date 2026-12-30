@@ -2,7 +2,9 @@
 
 在已有的 Vue 3 或 React 项目中使用 `dtjoy-graph`。只需要某个框架、图分析或图片导出时，可以[按需安装分包](./packages.md)。
 
-> 当前版本尚未发布到 npm，以下命令在发布后可用。现在可以直接[试用第一张图](./quick-start.md)或[打开画布配置器](/playground.md)。
+::: info 发布状态
+当前版本尚未发布到 npm。下方安装命令供发布后使用。现在可以直接[试用第一张图](./quick-start.md)或[打开画布配置器](/playground.md)。
+:::
 
 ## 安装依赖
 

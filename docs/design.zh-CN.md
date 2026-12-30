@@ -1,8 +1,6 @@
-# dtjoy-graph 设计
+# 三维分层设计
 
-[English](design.md)
-
-这篇记录 dtjoy-graph 背后的设计规则：要回答什么问题、层怎么对齐、数据契约的取舍、核心和插件的分工、构图、多层的比例、隐藏层和视觉规则。改样子之前先读它。
+了解多层图的对齐规则、图层比例和可见性，以及核心引擎与插件各自处理的任务。
 
 组件的整体目标规格和统一布局模型见[组件规格（目标草案）](component-spec.zh-CN.md)；本文继续记录当前实现的具体设计。
 
@@ -198,3 +196,5 @@
 | `audit/` | 映射审计：`auditMappings`（纯计算，在 headless 里）和审计插件：收起来的模型，缺口用缺口色，选中的一项在上下两层里一起亮 |
 
 入口：`index.ts`（核心，不带 kgdiff 和插件）、`path/index.ts`、`diff/index.ts`、`audit/index.ts`、`headless.ts`（不带 three、kgdiff），React 的 `react/index.ts`、`react/path.tsx`、`react/diff.tsx`、`react/audit.tsx`。契约在 `packages/core/src/types.ts`。引擎不依赖 React；`demo/` 是效果页。
+
+[English](design.md)

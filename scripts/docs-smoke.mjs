@@ -12,6 +12,7 @@ import {
   searchGuide, filterGuide, bookmarkGuide, selectionGuide, edgeEditingGuide, nodeActionsGuide,
   liveMetricsGuide,
 } from './docs-smoke/pages.mjs'
+import { directory, dataGuide, fields, problems, importJson } from './docs-smoke/navigation.mjs'
 import { playground } from './docs-smoke/playground.mjs'
 import {
   businessGuide, portsGuide, packageGuide, installation, quickStart, workspaceGuide, sharingGuide, designGuide, pluginGuide, expansionGuide, containerGuide, sessionGuide, versionGuide,
@@ -48,6 +49,8 @@ const server = createServer(async (req, res) => {
 const checks = {
   '': home, 'playground': playground, 'components/strata': strata,
   'components/canvas': canvas, 'components/overview': overview, 'components/graph': graph,
+  'guide/index': directory, 'data.zh-CN': dataGuide, 'guide/import-json': importJson,
+  'reference/fields': fields, 'reference/issues': problems,
   'guide/choosing': choosing, 'examples/index': exampleIndex, 'reference/index': reference,
   'examples/analysis': analysis, 'examples/sync': sync,
   'guide/layout': layout, 'guide/folding': folding, 'guide/search': searchGuide, 'guide/filtering': filterGuide,

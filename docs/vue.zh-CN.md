@@ -1,6 +1,6 @@
-# Vue 3
+# Vue 3 三维图谱
 
-[English](vue.md) · [Vue 二维组件](vue-workspace.zh-CN.md) · [订单履约示例](http://localhost:5207/live.html)
+通过 `StrataCanvas` 展示分层关系，参见[订单履约示例](http://localhost:5207/live.html)。需要编辑节点和连线时，请查看 [Vue 二维工作区](vue-workspace.zh-CN.md)。
 
 ## 三维组件
 
@@ -88,3 +88,5 @@ export function graphView(data: StrataData) {
 ## 服务端渲染
 
 服务端只生成外层容器、空的引擎宿主和默认插槽内容。创建引擎与访问 WebGL 都在 `onMounted` 中执行。请保持服务端和客户端的初始插槽内容一致，挂载后再读取 `strata`。如果只想在服务端校验或分析图数据，可参阅[无渲染用法](headless.zh-CN.md)。
+
+[English](vue.md)

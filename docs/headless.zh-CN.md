@@ -1,8 +1,6 @@
-# 不带渲染
+# 图分析与计算
 
-[English](headless.md)
-
-这篇讲怎么不渲染、只用 `dtjoy-graph/headless` 里的校验、布局和穿透计算：在 Node 里跑，在 Worker 里跑，或者交给你自己的渲染器。
+从 `dtjoy-graph/headless` 导入校验、布局和分析函数，在 Node.js、Worker 或自定义渲染器中处理关系图。
 
 ```ts
 import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph/headless'
@@ -12,13 +10,13 @@ import { validate, resolve, layoutStrata, bridgesOf, stageOf } from 'dtjoy-graph
 
 只用其中一部分时，可以[单独安装计算包](./guide/packages.md#单独安装计算包)。校验用 `@dtjoy-graph/model`，图分析用 `@dtjoy-graph/algorithm`，多层布局用 `@dtjoy-graph/layout`。二维入口 `@dtjoy-graph/layout/workspace` 无需加载多层布局的力导向求解器。
 
-## 里面有什么
+## 函数索引 {#里面有什么}
 
 多个画布需要共用编辑历史时，用 `bindGraphEditor(graph)` 将编辑器绑定到图实例。`apply`、`undo` 和 `redo` 均返回当前 `GraphState`。详见[批量编辑与撤销](./guide/graph-instance.md#批量编辑与撤销)。
 
 | 导出 | 用途 |
 |---|---|
-| `validate(data, { locale? })` | 返回 `DataIssue` 列表，不抛异常。见 [data.zh-CN.md](data.zh-CN.md#校验)。 |
+| `validate(data, { locale? })` | 返回 `DataIssue` 列表，不抛异常。见 [校验问题码](reference/issues.md)。 |
 | `normalize(data, { nodeStyles?, palette?, locale? })` | `{ data: Normalized, issues }`。丢掉有问题的项、补齐缺省，别的都留着（子节点和它们的关系也在）。按语言给的名字按 `locale`（缺省 `'en'`）挑，`Normalized`、`Resolved` 里都是字符串；见 [data.zh-CN.md](data.zh-CN.md#多种语言的名字)。 |
 | `project(normalized, expanded?, opts?)` | `Resolved`：按展开了哪些节点生成要画的图。子节点收进祖先，关系上卷。`opts.childLimit`（缺省 `CHILD_LIMIT`，40）：超过它的不带关系的子节点仍收着，个数记在父节点的 `more` 上。`opts.fold` 直接给出这个集合。 |
 | `foldBeyondLimit(versions, expanded, limit?)` | `childLimit` 让哪些子节点收着，在几版数据上一起定（一个子节点要么每版都画，要么都不画）。比较时对每一版 `project(v, expanded, { fold })`。 |
@@ -261,7 +259,7 @@ export function paymentNeighborhood(data: StrataData) {
 - `direction` 必填。`incoming` 从终点走向起点，`outgoing` 从起点走向终点，`both` 允许每一步任选方向。输出保留原始边方向。
 - `maxHops` 必填，为非负整数，0 表示只选中心。`maxNodes` 可选，为正整数，中心计入上限。`nodes` 中的 `{ id, distance }` 按最短距离、节点 ID 排序。只有上限确实挡住可达节点时 `truncated` 才为真。
 - 可传非空数组 `types` 同时限制遍历和输出的关系类型。省略时包含无类型的边。选中节点间所有符合条件的关系按输入顺序保留，包含回边、自环和平行边。需要解释有向影响的证据时，用 `traceImpact`。
-- 包含关系不参与遍历。未入选父节点的子节点提升为原层顶级节点，按维度向最近的有效祖先补齐缺失分组。移除空层，保留分组定义、多语言名称和属性。嵌套名称和属性对象按只读使用。[演示页下载](data.zh-CN.md#本地-json-导入)另行筛选字段。
+- 包含关系不参与遍历。未入选父节点的子节点提升为原层顶级节点，按维度向最近的有效祖先补齐缺失分组。移除空层，保留分组定义、多语言名称和属性。嵌套名称和属性对象按只读使用。[演示页下载](guide/import-json.md)另行筛选字段。
 - 查询参数无效、中心不存在或图数据有错误时会抛异常。需要逐条诊断时先用 `validate`。即使节点上限很小，每次调用也会读取原图。
 
 反复切换中心时，按数据版本建一次双向索引。构造时校验整张图，查询时沿邻接关系访问。结果沿用 `extractNeighborhood` 的选择规则和顺序，仍会复制全部分组定义。原图和共享的嵌套值都应按只读使用。更换数据或改名后需用最新数据重建索引，旧索引仍指向旧版图。
@@ -653,3 +651,5 @@ console.log(groups.map(g => [g.id, g.direct.length, g.hits.length]))
 - `hits` 还包含子组和容器节点覆盖到的命中。两份列表都保留命中顺序，组内同一 id 只计一次。不同组的覆盖范围可以重叠。
 
 示例中各组的 `hits.length` 相加为 6，实际只有 3 个命中节点。统计本次查询返回的总数请用 `current.hits.length`，其中也包含未分组节点。截断时仍可汇总已返回的命中，`current.truncated` 为 `true` 时应注明统计结果不完整。找不到分组维度、起点或命中节点时会抛出 `RangeError`。
+
+[English](headless.md)

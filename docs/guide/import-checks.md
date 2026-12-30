@@ -43,4 +43,4 @@ console.log(issues[0].code) // dangling-relation
 console.log(issues[0].path) // relations[0].target
 ```
 
-全量包使用 `dtjoy-graph/headless`。核心校验保留[数据契约](/data.zh-CN.md#校验)定义的级别。局部编辑器会额外检查容量和字段值，例如越界的 `importance` 会阻止应用。展示路径时将它当作文本，不要作为 JavaScript 表达式求值。
+全量包使用 `dtjoy-graph/headless`。核心校验保留[问题码表](/reference/issues.md)定义的级别。局部编辑器会额外检查容量和字段值，例如越界的 `importance` 会阻止应用。展示路径时将它当作文本，不要作为 JavaScript 表达式求值。

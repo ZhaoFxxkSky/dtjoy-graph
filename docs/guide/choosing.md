@@ -3,7 +3,7 @@ import { withBase } from 'vitepress'
 import ComponentArt from '../.vitepress/theme/ComponentArt.vue'
 </script>
 
-# 选择组件
+# 组件总览
 
 四种画布共用一份 [图数据](/data.zh-CN.md)，都提供 Vue 和 React 示例。点击组件即可试用、复制代码或查看参数。
 

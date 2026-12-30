@@ -1,5 +1,5 @@
 ---
-title: 局部画布 · WorkspaceCanvas
+title: WorkspaceCanvas 局部编辑
 description: 用 Vue 或 React 在 SVG 上设置连线样式、流动动画和分组框，拖动节点、编辑布局并定制卡片。
 ---
 
@@ -10,25 +10,17 @@ import CanvasDemo from '../.vitepress/demos/CanvasDemo.vue'
 const { isDark } = useData()
 </script>
 
-# 局部画布 WorkspaceCanvas
+# WorkspaceCanvas 局部编辑
 
 用 SVG 查看和编辑一小组节点。适合服务依赖、数据血缘和订单链路，每张图最多显示 **60 个节点、200 条关系**。更大的网络可以先用 [WorkspaceOverview](./overview.md) 定位。
+
+## 交互示例
 
 拖动「支付服务」，观察连线如何跟随卡片。切换「曲线」「正交」「智能」比较绕行效果。按住 Alt 拖动可临时关闭吸附，按住 Shift 点击可多选。要修改节点的模板、外形或图标，可直接[打开节点设计面板 →](/playground.md?panel=node)。
 
 <ClientOnly>
   <CanvasDemo :dark="isDark" />
 </ClientOnly>
-
-:::: details 查看示例源码
-将两个文件放在同一目录，在页面中引入 `CanvasDemo.vue`。示例按容器宽度分别保存横排和竖排坐标，通过 `dark` 属性切换配色。所有数据都在浏览器本地。
-
-::: code-group
-<<< ../.vitepress/demos/CanvasDemo.vue [CanvasDemo.vue]
-
-<<< ../.vitepress/demos/sample.ts [sample.ts]
-:::
-::::
 
 ## 快速接入
 
@@ -91,25 +83,25 @@ export function Editor({ data }: { data: StrataData }) {
 
 :::
 
-### React 接入
+### 框架差异 {#react-接入}
 
-React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与Vue 示例中的 Map 相同。React 局部画布默认暗色，下面显式使用浅色。
+React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提供 `positions`、`nodeStyles`，另可提供 `view.edgeStyles` 和 `view.frames`，格式与 Vue 示例中的 Map 相同。React 局部画布默认暗色，上例显式使用浅色。
 
 通过 [`extensions`](/guide/node-actions.md#按类型扩展节点与连线) 按类型绘制节点、连线路径装饰和标签，并在点选前处理业务操作。通用连线标签在 Vue 中用 `#edge-label`，在 React 中用 `renderEdgeLabel`。两端都可[定制节点内容、角标和操作栏](/guide/node-actions.md)。
 
-## Props
+## API 属性 {#props}
 
-以下为 Vue 接口。模板中用短横线书写多词属性，例如 `:read-only="false"`。
+Vue 模板使用短横线，例如 `:read-only="false"`。React 使用 `readOnly={false}`，并将坐标、样式和分组框放入 `view`。
 
 | 属性 | 类型和默认值 | 用途 |
 | --- | --- | --- |
 | `data` | `StrataData`，必传 | 完整的 v2 图或已提取的局部图。 |
 | `layout` | `WorkspaceLayoutOptions` | 默认按 `layered` 从左到右排列。也可选 `tree`、`force`、`grid`、`radial`，传入 `previous` 可[保留已有位置](/guide/layout.md)。 |
-| `positions` | `ReadonlyMap<string, WorkspacePosition>` | 按节点 ID 提供中心坐标。省略时由组件保留手动位置。 |
+| `positions` / `view.positions` | `ReadonlyMap<string, WorkspacePosition>` | 按节点 ID 提供中心坐标。省略时由组件保留手动位置。 |
 | `collapsedIds` | `readonly string[]` | 传入父节点 ID 收起其后代，传入空数组全部展开。用 [折叠与展开节点](/guide/folding.md) 中的绑定方式启用交互。 |
 | `projection` | `WorkspaceFilterResult` | 预览由同一份 `data` 计算的[筛选结果](/guide/filtering.md#独立计算)，期间保留原图位置并暂停编辑和折叠。移除后恢复原视图。 |
 | `lockedIds` | `readonly string[]` | 锁定指定节点的位置，仍允许选择、连线和查看菜单。 |
-| `nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
+| `nodeStyles` / `view.nodeStyles` | `ReadonlyMap<string, WorkspaceNodeStyle>` | 按 ID 设置颜色、外形、图标和模板。见 [Vue 样式与菜单示例](/vue-workspace.zh-CN.md)。 |
 | `extensions` | `WorkspaceExtensions` | 按类型注册[节点与连线扩展](/guide/node-actions.md#按类型扩展节点与连线)。`onActivate` 返回 `false` 可保留选区。 |
 | `incremental` | `boolean` | 默认 `false`。按 ID [保留已有位置](/guide/layout.md#保留已有位置)和手动视角，为新增节点寻找空位。 |
 | `showContainers` | `boolean` | 默认 `false`。为展开的 `type: 'container'` 父节点绘制[嵌套边界](/guide/graph-containers.md)。结合 `incremental` 时，新容器会优先在成员附近寻找空位。 |
@@ -117,33 +109,33 @@ React 入口使用 `selectedIds` 和 `onSelect(ids)`。传入 `view` 时需提�
 | `containerDrop` | `WorkspaceContainerDrop` | 可选。传入 `{ containers }` 开启[拖拽归组](/guide/graph-containers.md#拖拽归组)。`layout` 可设置列数与间距，传 `false` 保留拖入位置。 |
 | `motion` | `boolean` 或 `WorkspaceMotionOptions` | [控制重排、增删和连线动画](/guide/layout.md#控制画布动画)。省略时保留原有交互，`true` 开启布局过渡。 |
 | `metrics` | `WorkspaceMetricStore` | 按节点 ID 推送[实时指标与告警](/guide/live-metrics.md)。两个框架都直接传给画布。 |
-| `edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度、流动效果和[路径控制点](/guide/edge-editing.md)。 |
-| `frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |
+| `edgeStyles` / `view.edgeStyles` | `ReadonlyMap<string, WorkspaceEdgeStyle>` | 按 `relationId(relation)` 指定颜色、线型、宽度、流动效果和[路径控制点](/guide/edge-editing.md)。 |
+| `frames` / `view.frames` | `ReadonlyMap<string, WorkspaceFrame>` | 按分组框 ID 提供标题、颜色和成员列表，自动包围局部图中的成员。 |
 | `readOnly` | `boolean`，默认 `true` | 只读时可以选择、平移和缩放。设为 `false` 后可移动节点。 |
 | `routing` | `curve`、`orthogonal` 或 `smart` | 默认曲线。智能路由提供圆角绕行、命名端口避障和路线报告。 |
 | `snap` | `boolean`，默认 `false` | 拖动时吸附到其他卡片的中心或边缘，并显示辅助线。 |
 | `snapThreshold` | `number`，默认 `6` | 吸附距离，单位为 CSS 像素，缩放画布时保持不变。 |
-| `selectedId` | `string` | 受控单选的节点 ID。 |
+| `selectedId`（Vue） | `string` | 受控单选的节点 ID。 |
 | `selectedIds` | `readonly string[]` | 启用受控多选，优先于 `selectedId`。 |
 | `edgeId` | `string` | 受控关系 ID，优先于节点选择。可以通过 `relationId` 获取。 |
 | `showEdges` | `boolean`，默认 `true` | 控制连线、关系标签和流动效果。关闭时分组框仍可见。 |
 | `showLabels` | `boolean`，默认 `true` | 控制关系标签、内置卡片的层名称和详情 ID，保留节点名称和框标题。 |
 | `tokens` | `WorkspaceTokens` | 为当前实例覆盖卡片、背景、连线或图层配色。 |
-| `light` | `boolean`，默认 `true` | 设为 `false` 使用暗色背景。 |
+| `light` | `boolean` | Vue 默认浅色，React 默认暗色。 |
 | `locale` | `en` 或 `zh-CN` | 默认英文，控制按钮和多语言字段的显示。 |
 
-## 事件
+## API 事件 {#事件}
 
-| 事件 | 参数 | 触发时机 |
+| Vue 事件 | React 回调 | 参数与触发时机 |
 | --- | --- | --- |
-| `@select` | `id: string` | 普通点击或用 Enter、空格选中节点。仅使用 `selectedId` 单选时，选中分组框会返回首个可见成员。 |
-| `@selection-change` | `ids: string[]` | 选择分组框时返回可见成员 ID。传入 `selectedIds` 后，单选、多选和改选关系也会通知宿主。 |
-| `@selection-edit` / `onSelectionEdit` | `result: WorkspaceSelectionResult` | 调用实例方法 [editSelection()](/guide/selection.md#自定义工具栏) 后一次收到分组、样式和位置锁的改动。预览或无变化时不触发。 |
-| `@edge-edit` / `onEdgeEdit` | `result: WorkspaceEdgeResult` | 在编辑模式启用控制点。将 `result.data` 和 `result.edgeStyles` 一起写回，参见[连线编辑](/guide/edge-editing.md)。 |
-| `@edge` | `id: string` | 选择关系。 |
-| `@positions` | 坐标 `Map` 或 `null` | 移动后返回全部节点的位置，包括已折叠的后代。自动布局保留隐藏和锁定节点的坐标，无需保留时返回 `null`，可见节点全部锁定时只适应视图。 |
-| `@update:collapsed-ids` | `ids: string[]` | 请求切换分支，返回下一组收起的父节点 ID。React 使用 `onCollapsedChange`。 |
-| `@menu` | `x, y, hit` | 右键或键盘打开菜单。坐标相对视口，命中信息为 `{ node: id }`、`{ edge: id }`，空白处和分组框标题返回 `{}`。 |
+| `@select` | — | `id: string`。普通点击或用 Enter、空格选中节点。仅使用 `selectedId` 单选时，选中分组框会返回首个可见成员。 |
+| `@selection-change` | `onSelect` | `ids: string[]`。选择分组框时返回可见成员 ID。传入 `selectedIds` 后，单选、多选和改选关系也会通知宿主。 |
+| `@selection-edit` | `onSelectionEdit` | `result: WorkspaceSelectionResult`。调用实例方法 [editSelection()](/guide/selection.md#自定义工具栏) 后一次收到分组、样式和位置锁的改动。预览或无变化时不触发。 |
+| `@edge-edit` | `onEdgeEdit` | `result: WorkspaceEdgeResult`。在编辑模式启用控制点。将 `result.data` 和 `result.edgeStyles` 一起写回，参见[连线编辑](/guide/edge-editing.md)。 |
+| `@edge` | `onEdge` | `id: string`。选择关系。 |
+| `@positions` | `onPositions` | 坐标 `Map` 或 `null`。 移动后返回全部节点的位置，包括已折叠的后代。自动布局保留隐藏和锁定节点的坐标，无需保留时返回 `null`，可见节点全部锁定时只适应视图。 |
+| `@update:collapsed-ids` | `onCollapsedChange` | `ids: string[]`。请求切换分支，返回下一组收起的父节点 ID。 |
+| `@menu` | `onMenu` | `x, y, hit`。右键或键盘打开菜单。坐标相对视口，命中信息为 `{ node: id }`、`{ edge: id }`，空白处和分组框标题返回 `{}`。 |
 
 当前选中状态可以由组件自行管理。传入选择属性后，宿主应同步相应事件。选择节点时清空旧的 `edgeId`，否则关系仍会优先高亮。
 
@@ -262,6 +254,16 @@ Vue 模板引用和 React 的 `handleRef` 都可以调用 `focusNode(id, { durat
 返回的 `WorkspaceOverlapResult` 包含所有可见节点的目标坐标 `positions`、移动列表 `movedIds` 和整理前后的重叠对数 `overlaps`、`remaining`。两个节点都无法移动时，可通过 `firstRemaining` 定位第一对。确认后用同一组选项去掉 `preview` 再调用，组件按最新位置重新计算。有位移时通过 `@positions` 或 `onPositions` 一次回传所有可见坐标。
 
 查看[配置器操作步骤](/guide/arrange.md#整理重叠节点)或[直接在 Node.js 中计算](/headless.zh-CN.md#整理重叠节点)。
+
+:::: details 展开本站演示源码与布局数据
+将两个文件放在同一目录，在页面中引入 `CanvasDemo.vue`。示例按容器宽度分别保存横排和竖排坐标，通过 `dark` 属性切换配色。所有数据都在浏览器本地。
+
+::: code-group
+<<< ../.vitepress/demos/CanvasDemo.vue [CanvasDemo.vue]
+
+<<< ../.vitepress/demos/sample.ts [sample.ts]
+:::
+::::
 
 ## 画布配置器
 

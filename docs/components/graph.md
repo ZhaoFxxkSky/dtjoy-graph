@@ -1,5 +1,5 @@
 ---
-title: 二维与三维 · GraphCanvas
+title: GraphCanvas 二维与三维
 description: 同一张图在可编辑的二维拓扑和三维分层间切换。支持 Vue 和 React、受控选区、路径高亮和可反向播放的过渡。
 ---
 
@@ -7,9 +7,13 @@ description: 同一张图在可编辑的二维拓扑和三维分层间切换。�
 import GraphDemo from '../.vitepress/demos/GraphDemo.vue'
 </script>
 
-# 二维与三维 GraphCanvas
+# GraphCanvas 二维与三维
 
-选中「库存服务」，点 **定位选中节点**，再切到 **3D**。镜头仍然对准库存服务。试着在三维点选另一个节点，定位后回到 **2D**。两种视图保留橙色的订单服务和虚线调用关系。选「慢放」可以在过渡途中切换方向。
+需要在拓扑编辑和三维分层间切换时，使用同一个画布保留选区、路径和二维位置。
+
+## 交互示例
+
+选中“库存服务”，点击 **定位选中节点** 后切到 **3D**。镜头会跟随选中节点。开启 **慢放**，试试在过渡中途切回 **2D**。
 
 <ClientOnly>
   <GraphDemo />
@@ -64,7 +68,7 @@ export function Diagram({ data }: { data: StrataData }) {
 
 分包项目从 `@dtjoy-graph/vue/graph` 或 `@dtjoy-graph/react/graph` 导入，样式也换成对应分包的 `workspace.css`。详见[分包安装](/guide/packages.md)。
 
-## 参数与事件
+## API 参数与事件 {#参数与事件}
 
 | 参数 | 用法 |
 | --- | --- |

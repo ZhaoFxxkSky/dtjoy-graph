@@ -1,5 +1,5 @@
 ---
-title: 三维分层 · StrataCanvas
+title: StrataCanvas 三维分层
 description: 用 Vue、React 和 Three.js 呈现应用层、服务层与数据层之间的映射关系。
 ---
 
@@ -7,16 +7,20 @@ description: 用 Vue、React 和 Three.js 呈现应用层、服务层与数据�
 import StrataDemo from '../.vitepress/demos/StrataDemo.vue'
 </script>
 
-# 三维分层 StrataCanvas
+# StrataCanvas 三维分层
 
-当同一条业务链路跨越应用、服务和数据表时，可以把每类节点放在独立的层上。选中服务层的支付服务，顺着跨层连线查看它依赖的表，再切换到数据层查看表间关系。
+当同一条业务链路跨越应用、服务和数据表时，可以把每类节点放在独立的层上。
+
+## 交互示例
+
+选中服务层的支付服务，顺着跨层连线查看它依赖的表，再切换到数据层查看表间关系。
 
 <ClientOnly>
   <StrataDemo />
 </ClientOnly>
 
-::: details 查看完整 Vue 示例
-<<< @/.vitepress/demos/StrataDemo.vue
+::: details 查看示例数据（Vue 和 React 共用）
+<<< @/.vitepress/demos/strata-data.ts
 :::
 
 ## 快速接入 {#挂载组件}
@@ -53,7 +57,7 @@ export function Layers({ data }: { data: StrataData }) {
 
 :::
 
-## 常用参数与事件
+## API 参数与事件 {#常用参数与事件}
 
 | 名称 | 说明 |
 | --- | --- |

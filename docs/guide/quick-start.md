@@ -4,7 +4,7 @@ import QuickStart from '../.vitepress/demos/QuickStart.vue'
 
 # 画出第一张图
 
-点选「订单服务」，再按住 Shift 点「支付服务」。画布上方的 ID 会跟着变化。下面的 Vue 示例就是这张图的源码。
+点选「订单服务」，再按住 Shift 点「支付服务」。画布上方的 ID 会跟着变化。选择 Vue 或 React，复制下方代码即可在项目中运行。
 
 <ClientOnly>
   <div class="vp-raw dt-first-graph"><QuickStart /></div>
