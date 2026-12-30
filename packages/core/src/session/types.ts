@@ -3,6 +3,7 @@ import type { GraphPluginHost } from '@dtjoy-graph/interaction/plugins'
 import type { WorkspaceEditor, WorkspaceEditorOptions } from '../workspace-editor/index.js'
 import type { WorkspaceSyncState } from '../workspace-sync.js'
 import type { GraphWorkspace } from '../workspace.js'
+import type { WorkspaceSessionDraft } from './draft.js'
 import type { WorkspaceMergeResult } from '../workspace-merge.js'
 
 export interface WorkspaceAutosaveOptions {
@@ -19,6 +20,9 @@ export interface WorkspaceSessionOptions extends Omit<WorkspaceEditorOptions, 'v
   navigation?: Partial<GraphNavigation>
   /** Opt in to debounced writes. Errors, denial and conflicts pause automatic writes. */
   autosave?: WorkspaceAutosaveOptions | false
+  /** Subscribe to external change hints. Each burst schedules one read
+   * after pending I/O. The returned cleanup runs on session disposal. */
+  watch?: (invalidate: () => void) => () => void
   /** Hide the save button while retaining the command and shortcut. */
   showSave?: boolean
 }
@@ -47,6 +51,9 @@ export interface WorkspaceSession {
   subscribe(listener: () => void): () => void
   /** Detached base, local and pending remote documents for inspection or draft recovery. */
   snapshot(): WorkspaceSyncState
+  /** Return a detached recovery file, or null if nothing needs recovery.
+   * Use a stable key scoped to the current user and document. */
+  exportDraft(key: string): WorkspaceSessionDraft | null
   /** Save the current document, or join an in-flight request. Never overwrites a pending conflict. */
   save(): Promise<WorkspaceSessionState>
   /** Read the latest version. Adopting new remote content starts an independent undo stack. */

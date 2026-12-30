@@ -67,7 +67,7 @@ export default function App() {
 }
 ```
 
-需要编辑图时，可使用 [GraphCanvas](docs/components/graph.md) 和[工作区编辑器](docs/guide/graph-containers.md#统一撤销与重做)。需要保存到服务端时，用[工作区会话](docs/guide/workspace-session.md)接入自动保存、版本检查和冲突合并。
+需要编辑图时，可使用 [GraphCanvas](docs/components/graph.md) 和[工作区编辑器](docs/guide/graph-containers.md#统一撤销与重做)。[工作区会话](docs/guide/workspace-session.md)支持 HTTP 或 IndexedDB 存储、自动保存、冲突合并和草稿恢复。
 
 ## 按需选择分包
 

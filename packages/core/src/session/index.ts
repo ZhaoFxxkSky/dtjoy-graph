@@ -6,21 +6,35 @@ import { bindWorkspaceEditor } from '../workspace-editor/index.js'
 import { busy, encode, initialReplica, requests, snapshot, type Replica } from '../workspace-replica.js'
 import { mergeGraphWorkspaces } from '../workspace-merge.js'
 import type { WorkspaceStorage, WorkspaceVersion } from '../workspace-sync.js'
+import { exportDraft, readDraft } from './draft.js'
+import { requestQueue } from './queue.js'
 import { autosave } from './autosave.js'
 import type { WorkspaceSession, WorkspaceSessionOptions, WorkspaceSessionState } from './types.js'
 
 export type {
   WorkspaceAutosaveOptions, WorkspaceMergeChoices, WorkspaceSession, WorkspaceSessionOptions, WorkspaceSessionState,
 } from './types.js'
+export type { WorkspaceSessionDraft } from './draft.js'
 export type { WorkspaceStorage, WorkspaceVersion, WorkspaceSaveResult, WorkspaceSyncState } from '../workspace-sync.js'
 
 /** Bind one portable workspace to a graph, an undo stack and versioned storage.
  * The application owns this session and may share it across multiple viewers. */
 export function createWorkspaceSession(initial: WorkspaceVersion, storage: WorkspaceStorage,
   options: WorkspaceSessionOptions = {}): WorkspaceSession {
+  return attach(initialReplica(initial, storage, options.draft), storage, options)
+}
+
+/** Validate a detached draft for the expected document. No storage I/O.
+ * Call refresh() to reconcile changes and any unconfirmed write. */
+export function restoreWorkspaceSession(key: string, input: unknown, storage: WorkspaceStorage,
+  options: Omit<WorkspaceSessionOptions, 'draft'> = {}): WorkspaceSession {
+  if ('draft' in options) throw new TypeError('A restored session already contains its draft')
+  return attach(readDraft(key, input, storage), storage, options)
+}
+
+function attach(state: Replica, storage: WorkspaceStorage, options: WorkspaceSessionOptions): WorkspaceSession {
   const { canEdit, shortcuts = true, showSave = true } = options
   if (canEdit !== undefined && typeof canEdit !== 'function') throw new TypeError('Invalid workspace edit policy')
-  let state = initialReplica(initial, storage, options.draft)
   const { data, view } = readGraphWorkspace(JSON.parse(state.local))
   const instance = createGraphInstance(data, options.navigation)
   const plugins = createGraphPluginHost(instance)
@@ -30,7 +44,6 @@ export function createWorkspaceSession(initial: WorkspaceVersion, storage: Works
   let readLocal!: () => string
   let accept: (local: string, reset: boolean) => void
   let refreshCommands!: () => void
-  let flight: Promise<WorkspaceSessionState> | undefined
   const timer = autosave(options.autosave, () => { void save() })
 
   const binding = bindWorkspaceEditor(instance, { view, shortcuts, canEdit, historyLimit: options.historyLimit }, {
@@ -49,6 +62,16 @@ export function createWorkspaceSession(initial: WorkspaceVersion, storage: Works
     // A host policy can synchronously close or change the active document.
     return !disposed && graph === instance.getSnapshot()
   }
+  const io = requests({
+    load: async () => {
+      if (disposed) throw new WorkspaceHistoryError('stale')
+      return storage.load()
+    },
+    // Recheck after the saving notification, in case permissions changed.
+    save: async (file, version) => permitted(instance.getSnapshot())
+      ? storage.save(file, version) : { status: 'denied' },
+  }, read, publish)
+  const queue = requestQueue(io, getSnapshot)
   const editor = plugins.use({
     name: binding.name,
     install(ctx) {
@@ -63,8 +86,10 @@ export function createWorkspaceSession(initial: WorkspaceVersion, storage: Works
       ctx.onDispose(() => {
         disposed = true
         timer.cancel()
-        notify()
-        listeners.clear()
+        try { queue.dispose() } finally {
+          notify()
+          listeners.clear()
+        }
       })
       return api
     },
@@ -123,32 +148,11 @@ export function createWorkspaceSession(initial: WorkspaceVersion, storage: Works
     }
   }
 
-  const io = requests({
-    load: async () => {
-      if (disposed) throw new WorkspaceHistoryError('stale')
-      return storage.load()
-    },
-    // Recheck after the saving notification, in case permissions changed.
-    save: async (file, version) => permitted(instance.getSnapshot())
-      ? storage.save(file, version) : { status: 'denied' },
-  }, read, publish)
-
-  function run(action: () => Promise<void>): Promise<WorkspaceSessionState> {
-    if (disposed) return Promise.resolve(getSnapshot())
-    if (flight) return flight
-    // Install the shared promise before synchronously capturing the file.
-    // Reentrant save and refresh calls cannot start a second request.
-    let begin!: () => void
-    const pending = new Promise<void>((resolve, reject) => { begin = () => { action().then(resolve, reject) } })
-    flight = pending.finally(() => { flight = undefined }).then(getSnapshot)
-    begin()
-    return flight
-  }
-
   function save() {
-    if (!flight && (!editor.dirty || state.remote)) return Promise.resolve(getSnapshot())
-    if (!flight) timer.cancel()
-    return run(io.save)
+    if (queue.pending) return queue.pending
+    if (!editor.dirty || state.remote) return Promise.resolve(getSnapshot())
+    timer.cancel()
+    return queue.save()
   }
 
   function conflict(expected: WorkspaceSessionState) {
@@ -160,13 +164,14 @@ export function createWorkspaceSession(initial: WorkspaceVersion, storage: Works
   const session: WorkspaceSession = {
     instance, plugins, editor, getSnapshot, save, dispose: plugins.dispose,
     snapshot: () => snapshot(read()),
+    exportDraft: key => exportDraft(key, read()),
     subscribe(listener) {
       if (!disposed) listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    refresh: () => run(io.refresh),
+    refresh: queue.refresh,
     async flush() {
-      if (flight) await flight
+      if (queue.pending) await queue.pending
       return !disposed && state.status === 'ready' && editor.dirty ? save() : getSnapshot()
     },
     previewMerge(expected, choices) {
@@ -181,6 +186,12 @@ export function createWorkspaceSession(initial: WorkspaceVersion, storage: Works
       conflict(expected)
       publish({ base, local, status: 'ready' }, true)
     },
+  }
+  if (options.watch !== undefined) {
+    try { queue.watch(options.watch) } catch (error) {
+      plugins.dispose()
+      throw error
+    }
   }
   return Object.freeze(session)
 }

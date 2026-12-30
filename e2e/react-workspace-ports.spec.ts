@@ -124,6 +124,26 @@ test('React 整理基于拖动中的卡片位置，预览保留手势，应用�
   expect(await camera()).toBe(before)
 })
 
+test('React 在同一次指针移动中读取位置和整理预览，无需等待下一帧', async ({ page }) => {
+  const { node, button, events } = await ports(page, false, true)
+  const start = await center(node('b').locator('.ec-card')), end = await center(node('a').locator('.ec-card'))
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  // An embedding application can query the handle from its own pointer listener,
+  // before React has committed the concurrent update from the canvas.
+  await button('Preview B').evaluate(el => {
+    window.addEventListener('pointermove', () => (el as HTMLButtonElement).click(), { once: true })
+  })
+  await page.mouse.move(end.x, end.y)
+  await expect(page.locator('#resolution')).toContainText('"overlaps":1')
+  const { a, b } = JSON.parse((await page.locator('#measured').textContent())!)
+  expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(2)
+  await expect(node('b')).toHaveAttribute('data-drag', 'true')
+  await expect(events).toBeEmpty()
+  await page.mouse.up()
+  await expect(events).toHaveText('move')
+})
+
 test('React 锁定节点仍可选中、打开菜单和连线，只有显式基准参与对齐', async ({ page }) => {
   const { button, node, events, port, input } = await ports(page, true, true)
   const a = node('a'), b = node('b')

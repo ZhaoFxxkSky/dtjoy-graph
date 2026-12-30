@@ -28,6 +28,7 @@ const VUE_MINIMAP = 'vue/workspace-minimap'
 const WORKER = 'workspace-layout.worker'
 const IMAGE = 'workspace-image'
 const SESSION = 'session/index'
+const INDEXEDDB = 'indexeddb/index'
 const PLUGINS = 'interaction/plugins/index'
 const EXPANSION = 'interaction/expansion/index'
 const CONTAINERS = 'editor/containers/index'
@@ -35,7 +36,7 @@ const OVERVIEWS = ['react/overview', 'vue/overview']
 const GRAPH_ENTRIES = ['react/graph', 'vue/graph']
 const VUE_ENTRIES = [VUE, VUE_WORKSPACE, 'vue/graph', 'vue/overview']
 const REACT_ENTRIES = ['react/index', 'react/path', 'react/diff', 'react/audit', WORKSPACE, 'react/graph', 'react/overview']
-const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS, EXPANSION, CONTAINERS, SESSION]
+const ENTRIES = [...CORE_ENTRIES, ...REACT_ENTRIES, ...VUE_ENTRIES, WORKER, IMAGE, PLUGINS, EXPANSION, CONTAINERS, SESSION, INDEXEDDB]
 const STYLES = ['react/styles.css', 'react/workspace.css', 'vue/workspace.css']
 // 0.55 separates generated ESM linking statements from source budgets.
 // Rebuilding 0.54 with the same accounting gives 410259 bytes for the base,
@@ -87,7 +88,7 @@ for (const e of ENTRIES) {
   for (const ext of ['.js', '.d.ts']) if (!existsSync(join(DIST, e + ext))) fail(`缺 dist/${e}${ext}`)
 }
 for (const [name, target] of [['workspace-worker', WORKER], [IMAGE, IMAGE], [VUE_WORKSPACE, VUE_WORKSPACE],
-  ['session', SESSION], ['plugins', PLUGINS], ['expansion', EXPANSION], ['containers', CONTAINERS]]) {
+  ['session', SESSION], ['indexeddb', INDEXEDDB], ['plugins', PLUGINS], ['expansion', EXPANSION], ['containers', CONTAINERS]]) {
   if (import.meta.resolve('dtjoy-graph/' + name) !== new URL('../dist/' + target + '.js', import.meta.url).href ||
       manifest.exports['./' + name]?.types !== './dist/' + target + '.d.ts') fail(`dtjoy-graph/${name} 入口或类型指向错误`)
 }
@@ -285,7 +286,7 @@ for (const e of ENTRIES) {
         external.add(spec)
         if ((!REACT_ENTRIES.includes(e) && isReact(spec)) ||
             (!VUE_ENTRIES.includes(e) && isVue(spec)) ||
-            (['headless', SESSION, WORKSPACE, VUE_WORKSPACE, ...OVERVIEWS].includes(e) && isThree(spec)) ||
+            (['headless', SESSION, INDEXEDDB, WORKSPACE, VUE_WORKSPACE, ...OVERVIEWS].includes(e) && isThree(spec)) ||
             e === WORKER || e === IMAGE ||
             (e !== 'diff/index' && e !== 'react/diff' && isDiff(spec))) {
           fail(`dist/${e}${ext} 经 ${relative(DIST, file)} 引入了 ${spec}`)
@@ -296,6 +297,10 @@ for (const e of ENTRIES) {
     // A session owns a plugin host. The shared chunk may only contain plugin sources.
     if (e === PLUGINS && (external.size || files.some(file =>
       /^\/\/ packages\/(?!interaction\/src\/plugins\/)/m.test(read(file))))) fail('Graph plugins must be standalone')
+    if (e === INDEXEDDB && external.size) fail('IndexedDB storage must use native browser APIs only')
+    if (e !== INDEXEDDB && files.some(file => read(file).includes('// packages/core/src/indexeddb/'))) {
+      fail(e + ' includes the optional IndexedDB workspace storage')
+    }
     if (e === SESSION && external.size) fail('Workspace sessions must work without external peers')
     if (e !== SESSION && files.some(file => read(file).includes('// packages/core/src/session/'))) {
       fail(e + ' includes the optional workspace session runtime')
@@ -342,13 +347,17 @@ const vueFiles = extra(VUE)
 const vueWorkspaceFiles = extra(VUE_WORKSPACE)
 const imageFiles = extra(IMAGE)
 const graphFiles = new Set(GRAPH_ENTRIES.flatMap(e => [...extra(e)]).filter(f => !workspaceFiles.has(f) && !vueWorkspaceFiles.has(f) && !vueFiles.has(f)))
-const expansionFiles = new Set((runtime.get(EXPANSION) ?? []).filter(file => read(file).includes('// packages/interaction/src/expansion/')))
-if (!expansionFiles.size) fail('Missing graph expansion runtime')
+function optionalFiles(entry, folder) {
+  const files = new Set((runtime.get(entry) ?? []).filter(file => read(file).includes('// packages/' + folder + '/')))
+  if (!files.size) fail('Missing optional runtime for ' + entry)
+  return files
+}
 const pluginFiles = new Set(runtime.get(PLUGINS))
-const sessionFiles = new Set((runtime.get(SESSION) ?? []).filter(file => read(file).includes('// packages/core/src/session/')))
-if (!sessionFiles.size) fail('Missing workspace session runtime')
+const expansionFiles = optionalFiles(EXPANSION, 'interaction/src/expansion')
+const sessionFiles = optionalFiles(SESSION, 'core/src/session')
+const indexedDBFiles = optionalFiles(INDEXEDDB, 'core/src/indexeddb')
 const baseFiles = js.filter(f => !graphFiles.has(f) && !workspaceFiles.has(f) && !vueFiles.has(f) && !vueWorkspaceFiles.has(f) &&
-  !imageFiles.has(f) && !expansionFiles.has(f) && !pluginFiles.has(f) && !sessionFiles.has(f) && f !== join(DIST, CONTAINERS + '.js'))
+  !imageFiles.has(f) && !expansionFiles.has(f) && !pluginFiles.has(f) && !sessionFiles.has(f) && !indexedDBFiles.has(f) && f !== join(DIST, CONTAINERS + '.js'))
 // Rollup can move a named export table to any module at a chunk boundary.
 // Match complete, generated declarations only. Side effects remain in the
 // original budget. Count the imports and exports of each chunk exactly once.
@@ -489,7 +498,10 @@ for (const [name, size, limit] of [
   ['Graph focus', graphFocusBytes, 1_536],
   ['Graph plugin host and navigation', bytesOf(runtime.get(PLUGINS)), 6_144 + 1_536 + 512],
   ['Graph expansion (optional)', bytesOf([...expansionFiles]), 7_168],
-  ['Workspace session (optional)', bytesOf([...sessionFiles]), 5_120],
+  // External change notifications are coalesced behind pending storage requests.
+  // Include key-bound draft export, validation and recovery of uncertain writes.
+  ['Workspace session (optional)', bytesOf([...sessionFiles]), 5_120 + 576 + 1_536],
+  ['IndexedDB storage (optional)', bytesOf([...indexedDBFiles]), 4_096],
   ['Graph containers (optional)', bytesOf(runtime.get(CONTAINERS)), 5_760],
   ['Container placement, outlines and movement', subtreeBytes, 3_200],
   ['Graph plugin commands', commandBytes, 1_792 + 512],
@@ -592,7 +604,7 @@ const PUBLIC_DTS = [
   'workspace-edge/edit', 'workspace-edge/route',
   'workspace-metrics/store', 'workspace-metrics/card',
   'interaction/graph-instance/index', 'interaction/graph-instance/state',
-  SESSION, 'session/types',
+  SESSION, 'session/types', 'session/draft', INDEXEDDB, 'indexeddb/error',
   PLUGINS, 'interaction/plugins/types', 'interaction/plugins/host', 'interaction/plugins/navigation', 'interaction/plugins/command',
   EXPANSION, 'interaction/expansion/types', 'interaction/expansion/session', 'interaction/expansion/merge',
   CONTAINERS, 'editor/containers/plan', 'bindings/workspace-subtree', 'bindings/workspace-container',
@@ -636,7 +648,7 @@ const REQUIRED = [
   'dist/algorithm/analysis.d.ts', 'dist/editor/editor.d.ts', 'dist/workspace.d.ts', 'dist/workspace-history.d.ts',
   'dist/layout/workspace-layout.d.ts', 'dist/react/overview.d.ts',
   'dist/vue/workspace-css.d.ts', 'dist/vue/workspace-minimap.d.ts', 'dist/overview-types.d.ts', 'dist/workspace-worker.d.ts', 'dist/editor/workspace-patch.d.ts', 'dist/workspace-theme.d.ts',
-  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC, 'session/types'].map(name => 'dist/' + name + '.d.ts'),
+  ...[...CANVAS_TOOLS, ...WORKSPACE_SYNC, 'session/types', 'session/draft', 'indexeddb/error'].map(name => 'dist/' + name + '.d.ts'),
   ...new Set([...runtime.values()].flat().map(f => relative(ROOT, f).split('\\').join(posix.sep))),
   ...ENTRIES.flatMap((e) => [`dist/${e}.js`, `dist/${e}.d.ts`]),
 ]

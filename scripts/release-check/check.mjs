@@ -4,7 +4,9 @@ import { packageNames } from '../pack-packages.mjs'
 import { readEvidence, stepEnvironment } from './evidence.mjs'
 import { runTool } from '../run-tool.mjs'
 
-export function releaseSteps(offline) {
+export function releaseSteps(offline, allBrowsers = false, channel = 'chromium') {
+  const browser = ['pnpm', 'exec', 'playwright', 'test', '--workers=2', '--reporter=line,json']
+  const extra = allBrowsers ? ['chromium', 'firefox', 'webkit'].filter(engine => engine !== channel) : []
   const cache = offline ? ['--offline'] : []
   return [
     ['inventory', 'node', 'scripts/check-source.mjs', '--git'],
@@ -21,7 +23,8 @@ export function releaseSteps(offline) {
     ['docs-assets', 'node', 'scripts/docs-assets.mjs'],
     ['docs-build', 'pnpm', '--filter', '@dtjoy-graph/docs', 'build'],
     ['docs-links', 'node', 'scripts/docs-links.mjs'],
-    ['browser', 'pnpm', 'exec', 'playwright', 'test', '--workers=2', '--reporter=line,json'],
+    ['browser', ...browser],
+    ...extra.map(engine => ['browser-' + engine, ...browser, '--browser=' + engine]),
     ['docs-browser', 'pnpm', 'docs:check'],
   ]
 }
@@ -40,7 +43,7 @@ export function packageInventory(cwd) {
 /** Record the failing stage before propagating its nonzero exit. Never copy
  * tool stdout, environment values, private URLs or local paths into the report. */
 export function runChecks(report, persist, options, execute = runTool) {
-  for (const [id, command, ...args] of releaseSteps(report.offline)) {
+  for (const [id, command, ...args] of releaseSteps(report.offline, report.allBrowsers, report.browser)) {
     const step = { id, status: 'failed' }
     report.steps.push(step)
     const started = performance.now()

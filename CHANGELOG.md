@@ -1,5 +1,13 @@
 # dtjoy-graph changelog
 
+## 0.56.0-alpha.0 · local preview
+
+- Use `openIndexedDBWorkspaceStorage` from `dtjoy-graph/indexeddb` or `@dtjoy-graph/core/indexeddb` for a local, versioned document. Initialization and conditional writes are atomic across tabs. Existing demo documents keep their keys and version format.
+- Pass `watch: store.subscribe` to a workspace session to refresh on external commits. Coalesce notifications during I/O, retain dirty edits as conflicts and detach the observer at disposal. Broadcast messages contain no document data.
+- Save a portable, key-bound draft with `session.exportDraft(key)` and recover it with `restoreWorkspaceSession(key, draft, storage)`. An undo during an interrupted save survives reload, including when the previous request was already committed. Draft persistence remains opt-in.
+- React workspace handles read the latest pointer position for overlap previews and position queries, even within the same drag event.
+- Run `pnpm verify:release --all-browsers` to compare the full end-to-end suite across Chromium, Firefox and WebKit. An optional Edge or Chrome channel runs as an additional check.
+
 ## 0.55.0-alpha.0 · local preview
 
 - Open a versioned workspace with `createWorkspaceSession` from `dtjoy-graph/session` or `@dtjoy-graph/core/session`. Bind the same instance, editor and plugin host to React or Vue. The optional entry needs no DOM, renderer or UI framework.

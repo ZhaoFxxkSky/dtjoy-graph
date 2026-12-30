@@ -164,8 +164,17 @@ describe('引入闭包', () => {
     expect(packages.filter(name => name !== 'd3-force')).toEqual([])
     expect(files).toContain(ROOT + 'session/index.ts')
     expect(files.some(file => /\/(?:vue|react|bindings|engine)\//.test(file))).toBe(false)
-    for (const entry of ['core', 'core/headless', 'react/graph', 'vue/graph', 'interaction/plugins']) {
+    for (const entry of ['core', 'core/headless', 'react/graph', 'vue/graph', 'interaction/plugins', 'core/indexeddb']) {
       expect(closure('@dtjoy-graph/' + entry).files.filter(file => file.includes('/session/')), entry).toEqual([])
+    }
+  })
+
+  it('isolates IndexedDB from sessions and all ordinary workspace imports', () => {
+    const { files } = closure('@dtjoy-graph/core/indexeddb')
+    expect(files).toContain(ROOT + 'indexeddb/database.ts')
+    expect(files.filter(file => /\/(?:vue|react|bindings|engine|workspace-editor)\//.test(file))).toEqual([])
+    for (const entry of ['core', 'core/headless', 'react/graph', 'vue/graph', 'core/session']) {
+      expect(closure('@dtjoy-graph/' + entry).files.filter(file => file.includes('/indexeddb/')), entry).toEqual([])
     }
   })
 
@@ -330,7 +339,7 @@ describe('引入闭包', () => {
   })
 
   it('效果页只按包名引入 dtjoy-graph（和用的人一样），不碰库的源码，也不碰 kgdiff', () => {
-    const ENTRIES = ['dtjoy-graph', 'dtjoy-graph/headless', 'dtjoy-graph/path', 'dtjoy-graph/diff', 'dtjoy-graph/audit',
+    const ENTRIES = ['dtjoy-graph', 'dtjoy-graph/headless', 'dtjoy-graph/indexeddb', 'dtjoy-graph/path', 'dtjoy-graph/diff', 'dtjoy-graph/audit',
       'dtjoy-graph/react', 'dtjoy-graph/react/path', 'dtjoy-graph/react/diff', 'dtjoy-graph/react/audit', 'dtjoy-graph/react/styles.css',
       'dtjoy-graph/react/workspace', 'dtjoy-graph/react/workspace.css', 'dtjoy-graph/vue', 'dtjoy-graph/vue/workspace',
       'dtjoy-graph/vue/workspace.css', 'dtjoy-graph/workspace-worker?worker&inline']

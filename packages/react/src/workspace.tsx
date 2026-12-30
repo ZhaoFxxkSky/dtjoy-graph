@@ -146,7 +146,7 @@ export interface WorkspaceCanvasProps {
   style?: CSSProperties
 }
 
-type Gesture = { id: number, start: Point, view: View, dragged?: boolean } & (
+type Gesture = { id: number, start: Point, view: View, dragged?: boolean, preview?: Positions } & (
   { mode: 'node', key: string, origins: Positions, ids: string[], toggle: boolean, frame?: string[], targetPort?: string,
     drop?: ReturnType<typeof beginContainerDrag> }
   | { mode: 'port', key: string, sourcePort?: string } | { mode: 'edge', key: string }
@@ -266,6 +266,7 @@ function Scene(props: WorkspaceCanvasProps) {
   const gesture = useRef<Gesture | null>(null)
   const fingers = useRef(new Map<number, Point>())
   const hold = useRef(0)
+  const cancelHold = useCallback(() => window.clearTimeout(hold.current), [])
   const { mode, direction, root, gapX, gapY, previous } = props.layout ?? {}
   const customLayout = props.layout !== undefined
   const [generation, relayout] = useState(0)
@@ -286,7 +287,12 @@ function Scene(props: WorkspaceCanvasProps) {
     [initial, held, positions, card, placement])
   const layout = useMemo(() => visiblePositions(allPositions, fold, projection), [allPositions, fold, projection])
   useEffect(() => animateWorkspaceFold(svg.current, fold, layout), [fold, layout])
-  const destination = !readOnly && draft && draft.size === layout.size && data.nodes.every(n => draft.has(n.id)) ? draft : layout
+  const destinationFor = (preview?: Positions) => !readOnly && preview && preview.size === layout.size &&
+    data.nodes.every(n => preview.has(n.id)) ? preview : layout
+  const destination = destinationFor(draft)
+  // A host can call the handle from the same pointer event, before React commits
+  // setDraft. The gesture owns the latest preview and drops it on cancel or up.
+  const livePositions = () => destinationFor(gesture.current?.preview)
   const { points, fit: animatedFit, flowEnabled, particles } = useWorkspaceMotion(svg, props.motion, destination,
     !!draft || !!gesture.current, !!projection, fold?.collapsedIds, placement ? data : undefined)
   const heights = useMemo(() => cardHeights(data, nodeStyles, small), [data, nodeStyles, small])
@@ -294,7 +300,10 @@ function Scene(props: WorkspaceCanvasProps) {
   const boxes = useMemo(() => cardBoxes(points,card.w,heights), [points,card,heights])
   const outlines = useMemo(() => props.showContainers ? containerOutlines(data, boxes, nodeStyles) : [],
     [props.showContainers, data, boxes, nodeStyles])
-  const editBoxes = () => points === destination ? boxes : cardBoxes(destination,card.w,heights)
+  const editBoxes = () => {
+    const live = livePositions()
+    return points === live ? boxes : cardBoxes(live, card.w, heights)
+  }
   const allBoxes = (p: Positions) => cardBoxes(p, card.w, cardHeights(source, nodeStyles, small))
   const drop = draft && gesture.current?.mode === 'node' ? gesture.current.drop : undefined
   const dropHint = draft && drop?.preview(draft)
@@ -314,7 +323,7 @@ function Scene(props: WorkspaceCanvasProps) {
   [view,points,animatedFit,size,small,paths,groups,routing,data.nodes,edgeStyles,outlines])
   const cancel = useCallback(() => {
     cancelWorkspaceFocus(svg.current)
-    window.clearTimeout(hold.current)
+    cancelHold()
     fingers.current.clear()
     gesture.current = null
     setLink(undefined)
@@ -322,7 +331,7 @@ function Scene(props: WorkspaceCanvasProps) {
     setGuides([])
     setDraft(undefined)
     setMarquee(undefined)
-  }, [])
+  }, [cancelHold])
   const reset = () => {
     cancel()
     setView(undefined)
@@ -354,9 +363,9 @@ function Scene(props: WorkspaceCanvasProps) {
       observer?.disconnect()
       cancelWorkspaceFocus(el)
       window.removeEventListener('resize', measure)
-      window.clearTimeout(hold.current)
+      cancelHold()
     }
-  }, [])
+  }, [cancelHold])
   useEffect(() => { cancel() }, [readOnly, canConnect, cancel])
   useIsomorphicLayoutEffect(() => {
     cancel()
@@ -464,7 +473,7 @@ function Scene(props: WorkspaceCanvasProps) {
     const [a, b] = fingers.current.values()
     const base = { id, start, view: camera }
     if (b) {
-      window.clearTimeout(hold.current)
+      cancelHold()
       setGuides([])
       setDraft(undefined)
       setLink(undefined)
@@ -527,7 +536,7 @@ function Scene(props: WorkspaceCanvasProps) {
       return
     }
     if (g.id !== event.pointerId || (!g.dragged && distance(end, g.start) < 4)) return
-    window.clearTimeout(hold.current)
+    cancelHold()
     g.dragged = true
     const p = world(end, g.view)
     const x = end.x - g.start.x, y = end.y - g.start.y
@@ -537,13 +546,14 @@ function Scene(props: WorkspaceCanvasProps) {
     else if (g.mode === 'node' && g.ids.length && !link && !readOnly) {
       setView(g.view)
       const result = displaced(g,end,event.altKey)
-      setDraft(g.drop && Math.hypot(result.delta.x, result.delta.y) <= 1e-8 ? undefined : result.next)
+      g.preview = g.drop && Math.hypot(result.delta.x, result.delta.y) <= 1e-8 ? undefined : result.next
+      setDraft(g.preview)
       setGuides(result.guides)
     }
   }
   function up(event: PointerEvent<SVGSVGElement>) {
     const g = gesture.current
-    window.clearTimeout(hold.current)
+    cancelHold()
     fingers.current.delete(event.pointerId)
     if (!g || (g.mode !== 'pinch' && event.pointerId !== g.id)) return
     if (g.mode === 'pinch' && fingers.current.size) return
@@ -604,6 +614,9 @@ function Scene(props: WorkspaceCanvasProps) {
     }
     return commitMove(next, true)
   }
+  function centered(p: Point, zoom: number, offset = 0): View {
+    return { x: size.x / 2 - p.x * zoom, y: size.y / 2 - offset - p.y * zoom, zoom }
+  }
   useImperativeHandle(props.handleRef,()=>({
     editSelection: selectionEditor(source, { nodeStyles, frames, lockedIds: props.lockedIds ?? props.view?.lockedIds },
       activeIds, readOnly, result => props.onSelectionEdit?.(result)),
@@ -613,7 +626,7 @@ function Scene(props: WorkspaceCanvasProps) {
     setCamera(value) {
       const p = readWorkspaceCamera(value)
       cancel()
-      setView(p ? { x: size.x / 2 - p.x * p.zoom, y: size.y / 2 - p.y * p.zoom, zoom: p.zoom } : undefined)
+      setView(p ? centered(p, p.zoom) : undefined)
     },
     align(command,anchorId) {
       const distribute = command === 'distributeX' || command === 'distributeY'
@@ -644,14 +657,14 @@ function Scene(props: WorkspaceCanvasProps) {
     },
     nudge,
     getRoutingReport: () => smart ? paths.map(({ id, blocked, obstacleIds }) => ({ id, blocked, obstacleIds: [...obstacleIds] })) : [],
-    getPositions:()=>copyPositions(destination),
+    getPositions: () => copyPositions(livePositions()),
     focusNode(id,options) {
       const p = layout.get(id)
       if (!p) return false
       cancel()
       const zoom = Math.min(3, size.x/(card.w+36), size.y/(card.h+36),
         Math.max(camera.zoom, Math.min(size.x/460, size.y/260)))
-      const x = size.x/2-p.x*zoom, y = size.y/2-p.y*zoom
+      const { x, y } = centered(p, zoom)
       animateWorkspaceFocus(svg.current, options, t => setView({
         x:camera.x*(1-t)+x*t, y:camera.y*(1-t)+y*t, zoom:camera.zoom*(1-t)+zoom*t,
       }))
@@ -900,8 +913,7 @@ function Scene(props: WorkspaceCanvasProps) {
           {actions}
         </NodeActions>}
       {showMap && <MiniMap points={points} card={card} camera={camera} size={size} edges={showEdges ? data.relations : []}
-        active={activeIds} label={mapLabel} locate={p => setView({ zoom: camera.zoom, x: size.x / 2 - p.x * camera.zoom,
-          y: size.y / 2 - 24 - p.y * camera.zoom })} />}
+        active={activeIds} label={mapLabel} locate={p => setView(centered(p, camera.zoom, 24))} />}
       <div className="ec-controls">
         <button type="button" className="ec-box-toggle" aria-label={boxLabel} aria-pressed={boxing} title={boxLabel}
           onClick={() => { cancel(); setBoxing(!boxing) }}>

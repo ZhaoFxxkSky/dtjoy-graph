@@ -7,11 +7,14 @@ import { withCleanSource } from './source.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
-if (args.some(arg => arg !== '--offline')) throw new Error('Usage: pnpm verify:release [--offline]')
+if (args.some(arg => !['--offline', '--all-browsers'].includes(arg))) {
+  throw new Error('Usage: pnpm verify:release [--offline] [--all-browsers]')
+}
 const channel = process.env.PLAYWRIGHT_CHANNEL || 'chromium'
 const report = {
   schema: 'dtjoy-graph/release-check-v1',
   status: 'running', startedAt: new Date().toISOString(), offline: args.includes('--offline'),
+  allBrowsers: args.includes('--all-browsers'),
   platform: process.platform, architecture: process.arch, node: process.version,
   browser: /^(chromium|msedge|chrome)(-(beta|dev|canary))?$/.test(channel) ? channel : 'custom', steps: [],
 }

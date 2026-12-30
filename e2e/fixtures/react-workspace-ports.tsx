@@ -46,6 +46,7 @@ function Fixture() {
   const [rules, setRules] = useState<WorkspaceConnectionRules | undefined>(strict)
   const [events, setEvents] = useState<string[]>([])
   const [resolution, setResolution] = useState('')
+  const [measured, setMeasured] = useState('')
   const [routing, setRouting] = useState<WorkspaceCanvasProps['routing']>(smart ? 'smart' : undefined)
   const [report, setReport] = useState('')
   const [lockedIds, setLockedIds] = useState<string[]>()
@@ -64,6 +65,7 @@ function Fixture() {
   }
   function resolve(options?: Parameters<WorkspaceCanvasHandle['resolveOverlaps']>[0]) {
     try {
+      setMeasured(JSON.stringify(Object.fromEntries(canvas.current!.getPositions())))
       const result = canvas.current!.resolveOverlaps(options)
       setResolution(JSON.stringify({ ...result, positions: Object.fromEntries(result.positions) }))
       // A caller can edit or discard the returned plan without changing the canvas or the positions callback.
@@ -101,6 +103,7 @@ function Fixture() {
       <button onClick={() => resolve({ lockedIds: ['c'], gap: 24 })}>Keep C</button>
       <button onClick={() => resolve({ gap: 100_001 })}>Huge gap</button>
       <button onClick={() => resolve()}>Resolve</button>
+      <output id="measured" hidden>{measured}</output>
       <output id="resolution" hidden>{resolution}</output>
       <output id="positions">{JSON.stringify(Object.fromEntries(positions))}</output>
     </>}

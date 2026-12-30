@@ -70,7 +70,7 @@ export function trace(graph: StrataData, source: string, target: string) {
 
 ## 工作区持久化
 
-需要把编辑器、画布和存储连起来时，从 `dtjoy-graph/session` 导入 [createWorkspaceSession](/guide/workspace-session.md)。支持手动保存、自动保存和冲突预览。
+需要把编辑器、画布和存储连起来时，从 `dtjoy-graph/session` 导入 [createWorkspaceSession](/guide/workspace-session.md)。支持手动保存、自动保存和冲突预览。用 [restoreWorkspaceSession](/guide/workspace-session.md#恢复未确认的修改) 恢复草稿。浏览器本地存储使用 `dtjoy-graph/indexeddb` 的 [openIndexedDBWorkspaceStorage](/guide/workspace-session.md#在浏览器中保存)。
 
 用 `createGraphWorkspace(data, view)` 生成可序列化快照，用 `readGraphWorkspace(input)` 读回并校验。下面三个方法都从 headless 入口导入。
 

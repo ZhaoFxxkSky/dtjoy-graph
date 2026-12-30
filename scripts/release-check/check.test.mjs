@@ -119,3 +119,44 @@ test('keeps only counts from complete suites and rejects skipped or empty suites
   }))
   assert.deepEqual(readEvidence('build-and-test', root), { passed: 15 })
 })
+
+test('the optional browser matrix uses distinct engines without leaking the primary channel', () => {
+  const browsers = (channel, all = true) => releaseSteps(true, all, channel).filter(([id]) => id.startsWith('browser'))
+  assert.equal(browsers('msedge', false).length, 1)
+  assert.deepEqual(browsers('chromium').map(([id]) => id), ['browser', 'browser-firefox', 'browser-webkit'])
+  const all = browsers('msedge')
+  assert.equal(all.length, 4)
+  const env = { PLAYWRIGHT_CHANNEL: 'msedge', DTJOY_TEST_PORT: '5432' }
+  for (const [id, , ...args] of all.slice(1)) {
+    const current = stepEnvironment(id, 'repo', env)
+    assert.equal(current.PLAYWRIGHT_CHANNEL, undefined)
+    assert.equal(current.DTJOY_TEST_PORT, env.DTJOY_TEST_PORT)
+    assert.equal(current.PLAYWRIGHT_JSON_OUTPUT_FILE, join('repo', 'artifacts', id + '.json'))
+    assert.ok(args.includes('--browser=' + id.slice('browser-'.length)))
+  }
+  assert.equal(stepEnvironment('docs-browser', 'repo', env).PLAYWRIGHT_CHANNEL, 'msedge')
+})
+
+test('browser evidence requires the same cases with one passing result per engine', t => {
+  const { root } = fixture(t)
+  mkdirSync(join(root, 'artifacts'))
+  const write = (id, names, projectName, status = 'passed') => {
+    const specs = names.map(title => ({
+      title, file: 'private.spec.ts', line: 2, column: 1,
+      tests: [{ projectName, status: 'expected', results: [{ status }] }],
+    }))
+    const stats = { expected: names.length, unexpected: 0, skipped: 0, flaky: 0 }
+    const suites = [{ title: 'file', specs: [], suites: [{ title: 'group', specs }] }]
+    writeFileSync(join(root, 'artifacts', id + '.json'), JSON.stringify({ suites, stats }))
+  }
+  write('browser', ['one', 'two'], '')
+  const read = () => readEvidence('browser-firefox', root)
+  write('browser-firefox', ['two', 'one'], 'firefox')
+  assert.deepEqual(read(), { passed: 2 })
+  write('browser-firefox', ['one', 'different'], 'firefox')
+  assert.throws(read, /same test cases/)
+  write('browser-firefox', ['one', 'two'], 'webkit')
+  assert.throws(read, /requested browser/)
+  write('browser-firefox', ['one', 'two'], 'firefox', 'failed')
+  assert.throws(read, /successful run/)
+})

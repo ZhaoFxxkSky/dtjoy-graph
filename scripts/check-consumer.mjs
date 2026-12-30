@@ -103,7 +103,8 @@ try {
     import { Worker } from 'node:worker_threads'
     import * as core from 'dtjoy-graph'
     import * as headless from 'dtjoy-graph/headless'
-    import { createWorkspaceSession } from 'dtjoy-graph/session'
+    import { createWorkspaceSession, restoreWorkspaceSession } from 'dtjoy-graph/session'
+    import { openIndexedDBWorkspaceStorage, IndexedDBWorkspaceError } from 'dtjoy-graph/indexeddb'
     import { exportWorkspaceImage, WorkspaceImageError } from 'dtjoy-graph/workspace-image'
     import { auditPlugin } from 'dtjoy-graph/audit'
     import { pathPlugin } from 'dtjoy-graph/path'
@@ -142,6 +143,9 @@ try {
       relations: [{source:'a',target:'b',type:'reads'}],
     }
     assert.ok(!('createWorkspaceSession' in core) && !('createWorkspaceSession' in headless))
+    assert.ok(!('openIndexedDBWorkspaceStorage' in core) && !('openIndexedDBWorkspaceStorage' in headless))
+    await assert.rejects(openIndexedDBWorkspaceStorage('orders'), error =>
+      error instanceof IndexedDBWorkspaceError && error.code === 'unavailable')
     const original = headless.createGraphWorkspace(data)
     const session = createWorkspaceSession({version:'v1', workspace:original}, {
       load: async () => ({version:'v1', workspace:original}),
@@ -157,6 +161,14 @@ try {
     session.editor.undo()
     assert.equal(session.getSnapshot().dirty, true)
     assert.deepEqual(session.snapshot().local, original)
+    const record = JSON.parse(JSON.stringify(session.exportDraft('tenant/payment')))
+    const recovered = restoreWorkspaceSession('tenant/payment', record, {
+      load: async () => record.base, save: async () => ({status:'denied'}),
+    })
+    assert.equal(recovered.getSnapshot().dirty, true)
+    assert.deepEqual(recovered.editor.snapshot(), original)
+    assert.equal(recovered.editor.canUndo, false)
+    recovered.dispose()
     session.dispose()
     const local = extractNeighborhood(data, {root:'b', direction:'both', maxHops:1})
     assert.deepEqual(local.nodes, [{id:'b',distance:0}, {id:'a',distance:1}])
@@ -630,6 +642,8 @@ try {
       type StrataData, type WorkspaceLayoutResult, type WorkspaceBox, type WorkspaceView,
     } from 'dtjoy-graph/headless'
     import { createWorkspaceSession, type WorkspaceSession, type WorkspaceSessionState } from 'dtjoy-graph/session'
+    import { openIndexedDBWorkspaceStorage, type IndexedDBWorkspaceStorage } from 'dtjoy-graph/indexeddb'
+    export const openLocal = (key: string): Promise<IndexedDBWorkspaceStorage> => openIndexedDBWorkspaceStorage(key)
     export const openSession = (storage: WorkspaceStorage, workspace: GraphWorkspace): WorkspaceSession =>
       createWorkspaceSession({version:'v1', workspace}, storage, {autosave:{delayMs:200}})
     export const flush = (session: WorkspaceSession): Promise<WorkspaceSessionState> => session.flush()

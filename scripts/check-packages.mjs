@@ -20,7 +20,7 @@ const packages = {
   layout: ['', 'workspace', 'internals'],
   interaction: ['', 'gestures', 'plugins', 'expansion'],
   editor: ['', 'connections', 'containers'],
-  core: ['', 'overview', 'headless', 'session', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
+  core: ['', 'overview', 'headless', 'session', 'indexeddb', 'workspace-worker', 'path', 'audit', 'diff', 'internals', 'workspace', 'bindings', 'workspace.css', 'graph'],
   react: ['', 'overview', 'workspace', 'workspace.css', 'styles.css', 'path', 'audit', 'diff', 'graph'],
   vue: ['', 'overview', 'workspace', 'workspace.css', 'graph'],
   'workspace-image': [''],
@@ -378,7 +378,10 @@ try {
     import { layoutWorkspace as shared, alignWorkspace, resolveWorkspaceOverlaps, createSmartWorkspaceRouter } from '@dtjoy-graph/core/workspace'
     const instance = createGraphInstance(data)
     assert.deepEqual(instance.update({selectedIds:['pay']}).selectedIds,['pay'])
-    import { createWorkspaceSession } from '@dtjoy-graph/core/session'
+    import { createWorkspaceSession, restoreWorkspaceSession } from '@dtjoy-graph/core/session'
+    import { openIndexedDBWorkspaceStorage, IndexedDBWorkspaceError } from '@dtjoy-graph/core/indexeddb'
+    await assert.rejects(openIndexedDBWorkspaceStorage('tenant/document'), error =>
+      error instanceof IndexedDBWorkspaceError && error.code === 'unavailable')
     const locked = createGraphWorkspace(data, { lockedIds:['pay'] })
     const session = createWorkspaceSession({version:'v1', workspace:locked}, {
       load: async () => ({version:'v2', workspace:createGraphWorkspace(data)}),
@@ -389,6 +392,13 @@ try {
     session.editor.commit({lockedIds:['pay']})
     assert.equal((await session.save()).status, 'denied')
     assert.equal(session.getSnapshot().dirty, true)
+    const record = session.exportDraft('tenant/payment')
+    assert.equal(record.schema, 'dtjoy-graph/session-draft-v1')
+    const restored = restoreWorkspaceSession('tenant/payment', record, {
+      load: async () => record.base, save: async () => ({status:'denied'}),
+    })
+    assert.deepEqual(restored.editor.snapshot(), locked)
+    restored.dispose()
     session.dispose()
     assert.deepEqual(readGraphWorkspace(locked).view.lockedIds, ['pay'])
     const boxes = new Map([['a',{x:5,y:2,w:20,h:8}],['b',{x:35,y:1,w:30,h:6}]])
@@ -415,6 +425,8 @@ try {
   `, { 'headless.ts': `
     import { shortestPath, validate, type GraphPath, type StrataData } from '@dtjoy-graph/core/headless'
     import { createWorkspaceSession, type WorkspaceSession, type WorkspaceStorage, type WorkspaceVersion } from '@dtjoy-graph/core/session'
+    import { openIndexedDBWorkspaceStorage } from '@dtjoy-graph/core/indexeddb'
+    export const local = (key: string): Promise<WorkspaceStorage> => openIndexedDBWorkspaceStorage(key)
     export const open = (base: WorkspaceVersion, storage: WorkspaceStorage): WorkspaceSession => createWorkspaceSession(base, storage)
     export const firstProblem = (data: unknown): string | undefined => validate(data)[0]?.path
     export const path = (data: StrataData): GraphPath | null => shortestPath(data, {source:'order',target:'pay'})

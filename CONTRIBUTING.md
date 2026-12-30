@@ -201,12 +201,21 @@ git write-tree
 
 On Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` in PowerShell and skip the Chromium installation. For a Pages rehearsal set `$env:DOCS_BASE = '/dtjoy-graph/'` before verification. An empty `DOCS_BASE` tests a site at the domain root.
 
+To compare Chromium, Firefox and WebKit, install all three engines and run the extended matrix. When `PLAYWRIGHT_CHANNEL` selects Edge or Chrome, that channel runs as an additional primary browser. The VitePress checks run once on the primary browser.
+
+```sh
+pnpm exec playwright install chromium firefox webkit
+pnpm verify:release --all-browsers
+```
+
+Each engine must pass the same source cases. A missing test, wrong project, skipped case or retry fails the check. Playwright WebKit coverage leaves native Safari and iOS device testing to the consuming application.
+
 The command writes `artifacts/release-check.json` after each stage. Accept a result only when `status` is `passed` and `tree` equals `git write-tree` before the commit or `git rev-parse "HEAD^{tree}"` afterwards. If verification fails, inspect the first failing stage in the terminal, fix the cause, stage the change and rerun. Temporary installs and raw test reports are removed on exit.
 
 | Check | Scope |
 | --- | --- |
 | Source and builds | File inventory, frozen install, peer checks, package types, Playwright fixture types, unit tests, package budgets, example server, example apps and demo |
-| Real installs | The full archive and nine scoped packages in separate projects. Headless consumers, Vue 3.5, React 18 and 19, server rendering, CSS, and the actual code from both READMEs |
+| Real installs | The full archive and nine scoped packages in separate projects. Headless consumers, Vue 3.5, React 18 and 19, server rendering, CSS, and the actual code from both READMEs and the workspace session guide |
 | Type compatibility | TypeScript 5.4, 5.6 and 7.0 with `@types/three` 0.187, both `bundler` and `NodeNext`. This strict subset allows no declaration errors |
 | Browser and docs | Playwright on the selected Chromium channel, VitePress links and anchors, desktop and mobile widths, WebGL fallback. The site must contain no package archives |
 
@@ -221,4 +230,5 @@ All packages are private during alpha. The check has no deployment or publishing
 1. 使用 Node 24 和 pnpm 11.25.0，在 Git 仓库中运行 `pnpm install --frozen-lockfile` 和 `pnpm exec playwright install chromium`。Windows 已安装 Edge 时，可改用 `$env:PLAYWRIGHT_CHANNEL = 'msedge'`。
 2. 新增或删除文件时同步维护 `scripts/source-files.txt`。检查并暂存本次修改，执行 `pnpm check:git --staged` 和 `pnpm verify:release`。模拟项目站点时先设置 `$env:DOCS_BASE = '/dtjoy-graph/'`。缓存齐全后可运行 `pnpm verify:release --offline`。
 3. 打开 `artifacts/release-check.json`，确认 `status` 为 `passed`，且 `tree` 与 `git write-tree` 一致。提交后可用 `git rev-parse "HEAD^{tree}"` 再次核对。命令只做本地检查，所有包仍处于私有状态。
-4. 报告记录了实际验证的版本和浏览器。接入团队还需在目标浏览器、显卡和业务数据规模下复测。权限、并发写入和服务端持久化由应用负责。
+4. 运行 `pnpm exec playwright install chromium firefox webkit` 后，用 `pnpm verify:release --all-browsers` 逐项比较三种引擎的结果。已经安装依赖时可追加 `--offline`。设置了 Edge 或 Chrome 通道时也会单独运行该通道。
+5. 报告记录了实际验证的版本和浏览器。接入团队还需在目标浏览器、显卡和业务数据规模下复测。权限、并发写入和服务端持久化由应用负责。

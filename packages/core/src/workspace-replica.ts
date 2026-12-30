@@ -15,7 +15,7 @@ function token(value: string): string {
   return value
 }
 
-function revision(input: WorkspaceVersion): Revision {
+export function revision(input: WorkspaceVersion): Revision {
   return { version: token(input.version), workspace: encode(input.workspace) }
 }
 
@@ -62,12 +62,12 @@ export function requests(storage: WorkspaceStorage, read: () => Replica, write: 
     const start = read()
     const { base, local: sent } = start
     if (busy(start) || start.remote || sent === base.workspace) return
-    write({ ...start, status: 'saving', error: undefined })
+    write({ ...start, unconfirmed: sent, status: 'saving', error: undefined })
     let next: Replica
     try {
       const result = await storage.save(JSON.parse(sent), base.version)
       if (result.status === 'denied') {
-        next = { ...read(), status: 'denied' }
+        next = { ...read(), unconfirmed: start.unconfirmed, status: 'denied' }
       } else if (result.status === 'saved') {
         const version = token(result.version)
         next = { base: { version, workspace: sent }, local: read().local, status: 'ready' }
@@ -80,7 +80,7 @@ export function requests(storage: WorkspaceStorage, read: () => Replica, write: 
           : { base, local, remote: current, status: 'conflict' }
       } else throw new TypeError('Invalid workspace save result')
     } catch (cause) {
-      next = failed({ ...read(), unconfirmed: sent }, cause)
+      next = failed(read(), cause)
     }
     write(next)
   }

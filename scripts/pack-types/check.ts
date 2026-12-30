@@ -138,7 +138,16 @@ export const findPayment = (d: StrataData): SearchHit[] => searchNodes(d, {query
 import { createGraphPluginHost, navigationHistoryPlugin, type GraphPlugin, type GraphCommandTarget, type NavigationHistory } from 'dtjoy-graph/plugins'
 import { graphExpansionPlugin, type GraphExpansion, type GraphFragment } from 'dtjoy-graph/expansion'
 import { graphContainerPlugin, type GraphContainers } from 'dtjoy-graph/containers'
-import { createWorkspaceSession, type WorkspaceSessionState } from 'dtjoy-graph/session'
+import { createWorkspaceSession, restoreWorkspaceSession, type WorkspaceSessionDraft, type WorkspaceSessionState } from 'dtjoy-graph/session'
+
+import { openIndexedDBWorkspaceStorage, type IndexedDBWorkspaceOptions } from 'dtjoy-graph/indexeddb'
+export async function openOffline(key: string, options: IndexedDBWorkspaceOptions) {
+  const store = await openIndexedDBWorkspaceStorage(key, options)
+  const session = createWorkspaceSession(await store.load(), store, { watch: store.subscribe })
+  const draft: WorkspaceSessionDraft | null = session.exportDraft(key)
+  if (draft) restoreWorkspaceSession(key, draft, store).dispose()
+  return () => { session.dispose(); store.close() }
+}
 
 export function openSession(initial: WorkspaceVersion, storage: WorkspaceStorage) {
   const session = createWorkspaceSession(initial, storage, { autosave: { delayMs: 200, maxWaitMs: 3000 } })

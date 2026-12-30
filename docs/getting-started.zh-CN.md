@@ -101,7 +101,7 @@ import.meta.hot?.dispose(() => strata.dispose())
 | esbuild | 不用配置 | 加载不了：大图在主线程布局 | `--loader:.wasm=file` 加 `wasm` 选项（见下） |
 | Parcel 2 | 要开 `packageExports`（见下） | 不用配置 | 要开 `packageExports` |
 
-Safari 和 Firefox 没有测过。
+打包器兼容性与浏览器兼容性需要分别验证。仓库的 `pnpm verify:release --all-browsers` 会在 Playwright 的 Chromium、Firefox 和 WebKit 上运行同一套端到端用例。面向 Safari 或 iOS 时还需在目标设备上验证。
 
 **Vite 6** 的开发服务器：依赖预构建会把代码挪离它指向的文件。为了布局的 worker 把 `dtjoy-graph` 排除掉，用 `dtjoy-graph/diff` 的话 kgdiff 也排除掉：
 

@@ -237,6 +237,7 @@ e2e/fixtures/graph-expansion.tsx
 e2e/fixtures/graph-instance.tsx
 e2e/fixtures/graph-plugins.tsx
 e2e/fixtures/graph.tsx
+e2e/fixtures/indexeddb.tsx
 e2e/fixtures/live-metrics.tsx
 e2e/fixtures/node-actions.tsx
 e2e/fixtures/open-graph.ts
@@ -257,6 +258,7 @@ e2e/impact-files.spec.ts
 e2e/impact-groups.spec.ts
 e2e/import-mapping.spec.ts
 e2e/incremental.spec.ts
+e2e/indexeddb.spec.ts
 e2e/live-metrics.spec.ts
 e2e/live.spec.ts
 e2e/motion.spec.ts
@@ -437,6 +439,9 @@ packages/core/src/engine/view.ts
 packages/core/src/headless.ts
 packages/core/src/impact-badges.ts
 packages/core/src/index.ts
+packages/core/src/indexeddb/database.ts
+packages/core/src/indexeddb/error.ts
+packages/core/src/indexeddb/index.ts
 packages/core/src/internals.ts
 packages/core/src/layout/background.ts
 packages/core/src/layout/worker.ts
@@ -458,7 +463,9 @@ packages/core/src/renderer/plates.ts
 packages/core/src/renderer/text.ts
 packages/core/src/ripple/index.ts
 packages/core/src/session/autosave.ts
+packages/core/src/session/draft.ts
 packages/core/src/session/index.ts
+packages/core/src/session/queue.ts
 packages/core/src/session/types.ts
 packages/core/src/styler.ts
 packages/core/src/types.ts
@@ -735,6 +742,7 @@ tests/workspace-connections.test.ts
 tests/workspace-container.test.ts
 tests/workspace-copy.test.ts
 tests/workspace-data.test.ts
+tests/workspace-draft.test.ts
 tests/workspace-edge.test.ts
 tests/workspace-editor.test.ts
 tests/workspace-extensions.test.tsx
@@ -758,6 +766,7 @@ tests/workspace-session.test.ts
 tests/workspace-smart.test.ts
 tests/workspace-sync.test.ts
 tests/workspace-theme.test.ts
+tests/workspace-watch.test.ts
 tests/workspace-worker.test.ts
 tests/workspace.test.ts
 tsconfig.build.json

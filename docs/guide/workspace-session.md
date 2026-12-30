@@ -21,7 +21,7 @@ import WorkspaceSessionDemo from '../.vitepress/demos/WorkspaceSessionDemo.vue'
 
 `createWorkspaceSession` 把图实例、撤销历史和版本存储连接起来。需要将图保存为本地文件时，见[保存和打开工作区](./workspaces.md)。已有自己的编辑器，只想接入版本检查时，见[版本同步](/workspace-sync.zh-CN.md)。
 
-将下面的代码放入 `session.ts`，在路由加载文档时调用 `await openDocument(url)`。服务端需要支持[基于 ETag 的条件保存](/workspace-http.zh-CN.md)。使用 pnpm 分包时，把 `dtjoy-graph/session` 和 `dtjoy-graph/headless` 换成 `@dtjoy-graph/core/session` 和 `@dtjoy-graph/core/headless`。
+将下面的代码放入 `session.ts`，在路由加载文档时调用 `await openDocument(url)`。服务端需要支持[基于 ETag 的条件保存](/workspace-http.zh-CN.md)。只在本机使用时，可以改为[在浏览器中保存](#在浏览器中保存)。使用 pnpm 分包时，把 `dtjoy-graph/session` 和 `dtjoy-graph/headless` 换成 `@dtjoy-graph/core/session` 和 `@dtjoy-graph/core/headless`。
 
 ```ts [session.ts]
 import { createHttpWorkspaceStorage } from 'dtjoy-graph/headless'
@@ -136,12 +136,88 @@ export function review(session: WorkspaceSession) {
 - 预览期间再次编辑、撤销或刷新，旧选择会抛出 `WorkspaceHistoryError`，错误码为 `stale`。重新获取状态并让用户检查最新差异。
 - 即使刷新失败，已知的远端副本也会保留。存在冲突或错误时不要自动离开页面。
 
-## 关闭和恢复
+## 离开页面
 
 路由离开前等待 `canLeave(session)`。`flush()` 等待当前请求结束，必要时再提交一次。若仍有修改或出现错误，保留会话并提示用户。路由确认离开且所有视图卸载后调用 `session.dispose()`，它会取消定时器并忽略迟到的响应，已发送的请求仍可能在存储端完成。
 
-需要恢复草稿时，持久化 `session.snapshot()` 的 `base` 和 `local`。下次用 `createWorkspaceSession(base, storage, { draft: local })` 打开，再调用 `refresh()` 检查远端变化。不要用新下载的版本替换草稿的原始基准。
+如需支持意外刷新，使用下方的[草稿恢复接口](#恢复未确认的修改)。
 
 ::: tip 已在使用工作区编辑器
 会话已创建 `instance`、`plugins` 和 `editor`。继续用 `session.plugins.use(graphContainerPlugin(session.editor))` 安装[容器命令](./graph-containers.md)。会话负责确认写入，手动调用 `session.editor.markSaved(revision)` 会被拒绝。隐藏保存按钮可传 `showSave: false`，关闭内置保存与撤销快捷键可传 `shortcuts: false`。
 :::
+
+## 在浏览器中保存
+
+同一浏览器、同一站点的多个标签页可以用 `openIndexedDBWorkspaceStorage` 共用文档。跨设备共享时使用上面的 HTTP 方式。两种方式都把 `session` 传给[同一套 Vue 和 React 视图](#接入画布)。
+
+下面的 `local.ts` 把已确认的版本存到 IndexedDB，把尚未确认的修改存到当前标签页的 `sessionStorage`。应用明确调用它才会写入浏览器存储。`key` 应同时区分账号和文档，例如 `JSON.stringify([accountId, documentId])`。
+
+```ts [local.ts]
+import type { GraphWorkspace } from 'dtjoy-graph/headless'
+import { openIndexedDBWorkspaceStorage } from 'dtjoy-graph/indexeddb'
+import { createWorkspaceSession, restoreWorkspaceSession } from 'dtjoy-graph/session'
+
+export async function openLocalDocument(
+  key: string, initial: GraphWorkspace, onDraftError: (cause: unknown) => void,
+) {
+  const slot = 'my-app:workspace:' + key
+  const raw = sessionStorage.getItem(slot)
+  const store = await openIndexedDBWorkspaceStorage(key, { initial })
+  try {
+    const options = { watch: store.subscribe }
+    const session = raw === null
+      ? createWorkspaceSession(await store.load(), store, options)
+      : restoreWorkspaceSession(key, JSON.parse(raw), store, options)
+
+    function remember() {
+      try {
+        const draft = session.exportDraft(key)
+        if (draft) sessionStorage.setItem(slot, JSON.stringify(draft))
+        else sessionStorage.removeItem(slot)
+      } catch (cause) { onDraftError(cause) }
+    }
+    const stop = session.subscribe(remember)
+    // 建立监听后再核对一次，覆盖页面打开期间发生的修改。
+    await session.refresh()
+    return {
+      session,
+      close() {
+        stop()
+        session.dispose()
+        store.close()
+      },
+    }
+  } catch (cause) {
+    store.close()
+    throw cause
+  }
+}
+```
+
+- `initial` 只在键不存在时写入。下次打开同一份文档可以省略它。默认数据库名为 `dtjoy-graph-workspaces-v1`，要自定义时请传入专用的 `database` 名称。分包入口是 `@dtjoy-graph/core/indexeddb`。
+- 每次保存都在同一个读写事务中比较版本和更新内容。两个标签页用同一版本写入时，只会有一个成功。另一个收到当前版本，进入[冲突处理](#处理冲突)。
+- `watch: store.subscribe` 监听其他连接提交的变更。通知只用于触发读取。读写期间收到多次通知会合并为一次后续刷新。`store.notifications` 为 `false` 时，应用可在窗口重新获得焦点时调用 `session.refresh()`，条件写入仍然生效。
+- 先调用 `canLeave(session)`，确认离开后调用上例返回的 `close()`。`store.closed` 为 `true` 时需重新打开连接。
+
+::: details 浏览器存储不可用时如何处理
+从同一入口导入 `IndexedDBWorkspaceError`，检查 `error.code`。
+
+| 错误码 | 推荐处理 |
+| --- | --- |
+| `unavailable` | 提示浏览器存储不可用，允许用户改用服务端或导出文件。 |
+| `missing` | 文档不存在，请检查键。确认要新建后再传入初始文件。 |
+| `blocked`、`schema` | 检查其他标签页和数据库版本，不要清空现有数据。 |
+| `invalid-record` | 记录无法读取。保留原文档，提示用户检查或恢复备份。 |
+| `transaction` | 本次事务失败。保留草稿并提示用户重试。 |
+| `closed` | 连接已经关闭。重新打开数据库并读取最新版本。 |
+
+直接调用存储方法时会收到错误对象。会话发起读写时，`getSnapshot()` 的 `status` 和 `error` 用于显示失败状态。草稿缓存的写入错误由上例的 `onDraftError` 处理。
+:::
+
+## 恢复未确认的修改
+
+即使 `dirty` 为 `false`，保存中的一次撤销仍可能需要恢复。例如，服务器已经写入新坐标，但用户在收到回执前撤销并刷新页面。`session.exportDraft(key)` 会同时保留原始基准、本地撤销结果和刚才提交的内容。只有返回 `null` 时才可删除缓存。
+
+`restoreWorkspaceSession(key, draft, storage, options)` 会检查 `dtjoy-graph/session-draft-v1` 格式、文档标识和每一份工作区。恢复结果没有旧的撤销栈，也不会沿用上一次的权限。待确认的写入会先显示为 `error`，调用 `refresh()` 后，如果已提交的内容和远端一致，会话将其设为新基准，同时保留本地撤销结果。已有的冲突副本在离线时仍可查看。
+
+草稿含完整图数据。按应用的数据保留要求决定是否启用，退出账号时清理相应缓存。当前标签页的 `sessionStorage` 适合刷新后恢复，关闭标签页后不保证保留。缓存解析失败时保留原值并向用户说明，避免用空图覆盖草稿。

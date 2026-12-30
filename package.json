@@ -1,6 +1,6 @@
 {
   "name": "dtjoy-graph",
-  "version": "0.55.0-alpha.0",
+  "version": "0.56.0-alpha.0",
   "description": "Multilayer graphs, dependency analysis and editable SVG workspaces with Three.js, React and Vue.",
   "keywords": [
     "knowledge-graph",
@@ -47,6 +47,10 @@
     "./session": {
       "types": "./dist/session/index.d.ts",
       "default": "./dist/session/index.js"
+    },
+    "./indexeddb": {
+      "types": "./dist/indexeddb/index.d.ts",
+      "default": "./dist/indexeddb/index.js"
     },
     "./headless": {
       "types": "./dist/headless.d.ts",

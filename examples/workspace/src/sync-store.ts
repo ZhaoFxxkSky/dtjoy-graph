@@ -2,6 +2,9 @@ import {
   createHttpWorkspaceStorage, createWorkspaceSync, readGraphWorkspace,
   type WorkspaceStorage, type WorkspaceSyncState, type WorkspaceVersion,
 } from 'dtjoy-graph/headless'
+import {
+  openIndexedDBWorkspaceStorage, IndexedDBWorkspaceError, type IndexedDBWorkspaceStorage,
+} from 'dtjoy-graph/indexeddb'
 import { shared } from './sample'
 
 const seed:WorkspaceVersion = {version:'"v1"',workspace:shared}
@@ -9,49 +12,6 @@ const seed:WorkspaceVersion = {version:'"v1"',workspace:shared}
 function nextVersion(version:string) {
   if (!/^"v[1-9]\d*"$/.test(version)) throw new Error('Invalid version')
   return '"v'+(BigInt(version.slice(2,-1))+1n)+'"'
-}
-
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve,reject)=>{
-    const request=indexedDB.open('dtjoy-graph-demo-v1',1)
-    let blocked=false
-    request.onupgradeneeded=()=>request.result.createObjectStore('documents')
-    request.onsuccess=()=>blocked ? request.result.close() : resolve(request.result)
-    request.onerror=()=>reject(request.error)
-    request.onblocked=()=>{blocked=true;reject(new Error('Blocked'))}
-  })
-}
-
-// Both the version comparison and mutation run in one readwrite transaction.
-// A write is acknowledged only after the transaction completes.
-function localStorageAdapter(db:IDBDatabase):WorkspaceStorage {
-  function readOrWrite(update?:WorkspaceVersion) {
-    return new Promise<{current:WorkspaceVersion,written:boolean}>((resolve,reject)=>{
-      const tx=db.transaction('documents',update?'readwrite':'readonly')
-      const store=tx.objectStore('documents')
-      const request=store.get('payment')
-      let current:WorkspaceVersion, written=false
-      request.onsuccess=()=>{
-        current=request.result ?? seed
-        if(update && update.version===current.version) {
-          try {
-            current={workspace:update.workspace,version:nextVersion(current.version)}
-            store.put(current,'payment')
-            written=true
-          } catch {tx.abort()}
-        }
-      }
-      tx.oncomplete=()=>resolve({current,written})
-      tx.onabort=()=>reject(tx.error ?? new Error('Transaction aborted'))
-    })
-  }
-  return {
-    async load(){return (await readOrWrite()).current},
-    async save(workspace,version){
-      const {current,written}=await readOrWrite({workspace,version})
-      return written ? {status:'saved',version:current.version} : {status:'conflict',current}
-    },
-  }
 }
 
 function temporaryStore():WorkspaceStorage {
@@ -70,12 +30,18 @@ export interface Controls {offline:boolean,readOnly:boolean}
 export type Connection = Awaited<ReturnType<typeof connectWorkspace>>
 
 export async function connectWorkspace(controls:Controls,http:boolean) {
-  let db:IDBDatabase|undefined
+  let db: IndexedDBWorkspaceStorage | undefined
   if (!http) {
-    try { db=await openDatabase() } catch { /* file: and private windows may restrict IndexedDB */ }
+    try {
+      db = await openIndexedDBWorkspaceStorage('payment', { database: 'dtjoy-graph-demo-v1', initial: shared })
+    } catch (cause) {
+      // Only restricted environments may use a temporary document. Never hide
+      // a damaged or incompatible existing document behind a new empty store.
+      if (!(cause instanceof IndexedDBWorkspaceError) || cause.code !== 'unavailable') throw cause
+    }
   }
-  const mode=http?'http':db?'indexedDB':'memory'
-  const adapter=http?createHttpWorkspaceStorage('/api/payment'):db?localStorageAdapter(db):temporaryStore()
+  const mode = http ? 'http' : db ? 'indexedDB' : 'memory'
+  const adapter = http ? createHttpWorkspaceStorage('/api/payment') : db ?? temporaryStore()
   const key='dtjoy-graph:sync:payment:'+mode+':1'
   const storage:WorkspaceStorage={
     async load(){

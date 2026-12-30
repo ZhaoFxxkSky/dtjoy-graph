@@ -101,7 +101,7 @@ The core entries (`dtjoy-graph`, `/path`, `/headless`, `/react`…) are plain ES
 | esbuild | no configuration | not loaded: large layouts run on the main thread | `--loader:.wasm=file` and the `wasm` option (below) |
 | Parcel 2 | needs `packageExports` (below) | no configuration | needs `packageExports` |
 
-Safari and Firefox have not been tested.
+The bundler checks and the browser matrix cover different scenarios. Run `pnpm verify:release --all-browsers` to compare the same end-to-end suite on Playwright Chromium, Firefox and WebKit. Verify Safari and iOS separately on target devices.
 
 **Vite 6**, dev server: its dependency pre-bundling moves the code away from the files it points to. Exclude `dtjoy-graph` for the layout worker, and kgdiff for `dtjoy-graph/diff`:
 

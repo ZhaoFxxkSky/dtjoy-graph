@@ -32,6 +32,7 @@ function sessionGuide(cwd, vue, entry) {
   const view = vue ? 'DocumentView.ts' : 'DocumentView.tsx'
   writeFileSync(join(cwd, view), vue ? compileVue(cwd, source, 'DocumentView.vue') : source)
   writeFileSync(join(cwd, 'session.ts'), block(guide, 'ts', filename, 'session.ts'))
+  writeFileSync(join(cwd, 'local.ts'), block(guide, 'ts', filename, 'local.ts'))
   writeFileSync(join(cwd, 'review.ts'), block(guide, 'ts', filename))
   entry.push(
     "import { createGraphWorkspace } from 'dtjoy-graph/headless'",
@@ -50,7 +51,7 @@ function sessionGuide(cwd, vue, entry) {
     "  assert.equal(await canLeave(session), true)",
     "} finally { session.dispose() }",
   )
-  return [view, 'session.ts', 'review.ts']
+  return [view, 'session.ts', 'local.ts', 'review.ts']
 }
 
 export async function verifyReadmes(cwd, framework) {
